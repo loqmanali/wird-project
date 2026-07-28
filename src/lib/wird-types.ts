@@ -62,7 +62,10 @@ export type ReadingSession = {
   planId: number
   scheduledDate: string
   scheduledTime: string
+  sessionOrder?: number
   durationMinutes: number
+  postponedUntil?: string | null
+  notificationShownAt?: string | null
   startedAt: string | null
   completedAt: string | null
   startSurah?: number
@@ -81,6 +84,9 @@ export type WirdSettings = {
   quranFontSize: number
   showAyahNumbers: boolean
   lastOpenedPage: number
+  startupEnabled: boolean
+  notificationsEnabled: boolean
+  closeBehavior: 'tray' | 'quit'
 }
 
 export type Statistics = {
@@ -113,6 +119,7 @@ export type WirdApi = {
       globalNumber: number,
     ) => Promise<{ session: ReadingSession; nextAyah: QuranAyah | null; reachedEnd: boolean }>
     saveProgress: (sessionId: number, globalNumber: number) => Promise<ReadingSession>
+    openScheduled: (sessionId: number) => Promise<ReadingSession>
   }
   statistics: {
     get: () => Promise<Statistics | null>
@@ -121,6 +128,23 @@ export type WirdApi = {
     get: () => Promise<WirdSettings>
     update: (settings: Partial<WirdSettings>) => Promise<WirdSettings>
   }
+  reminders: {
+    getStatus: () => Promise<ReminderStatus>
+    postpone: (sessionId: number, until: string) => Promise<ReadingSession>
+    testNotification: () => Promise<{ success: true }>
+  }
+  desktop: {
+    getStartupEnabled: () => Promise<boolean>
+    setStartupEnabled: (enabled: boolean) => Promise<boolean>
+    getCloseBehavior: () => Promise<'tray' | 'quit'>
+    setCloseBehavior: (behavior: 'tray' | 'quit') => Promise<'tray' | 'quit'>
+    onOpenSession: (callback: (sessionId: number) => void) => () => void
+  }
+}
+
+export type ReminderStatus = {
+  dueSession: ReadingSession | null
+  nextSession: ReadingSession | null
 }
 
 export const WEEKDAYS = [

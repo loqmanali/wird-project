@@ -1,7 +1,7 @@
 import { ipcMain } from 'electron'
 import { WirdService, type PlanInput, type SettingsInput } from '../services/wird-service'
 
-export function registerWirdIpc(service: WirdService): void {
+export function registerWirdIpc(service: WirdService, onScheduleChanged?: () => void): void {
   ipcMain.handle('wird:quran:get-surahs', () => service.getSurahs())
   ipcMain.handle('wird:quran:get-page', (_event, page: unknown) => service.getPage(page))
   ipcMain.handle('wird:quran:get-ayah', (_event, surah: unknown, ayah: unknown) =>
@@ -12,8 +12,16 @@ export function registerWirdIpc(service: WirdService): void {
   )
 
   ipcMain.handle('wird:plan:get', () => service.getPlan())
-  ipcMain.handle('wird:plan:save', (_event, plan: PlanInput) => service.savePlan(plan))
-  ipcMain.handle('wird:plan:reset', () => service.resetPlan())
+  ipcMain.handle('wird:plan:save', (_event, plan: PlanInput) => {
+    const saved = service.savePlan(plan)
+    onScheduleChanged?.()
+    return saved
+  })
+  ipcMain.handle('wird:plan:reset', () => {
+    const result = service.resetPlan()
+    onScheduleChanged?.()
+    return result
+  })
 
   ipcMain.handle('wird:session:get-today', () => service.getTodaySessions())
   ipcMain.handle('wird:session:start', (_event, sessionId: unknown) =>
@@ -22,7 +30,11 @@ export function registerWirdIpc(service: WirdService): void {
   ipcMain.handle(
     'wird:session:complete',
     (_event, sessionId: unknown, globalNumber: unknown) =>
-      service.completeSession(sessionId, globalNumber),
+      {
+        const result = service.completeSession(sessionId, globalNumber)
+        onScheduleChanged?.()
+        return result
+      },
   )
   ipcMain.handle(
     'wird:session:save-progress',

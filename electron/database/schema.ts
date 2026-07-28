@@ -41,7 +41,10 @@ export const USER_DATABASE_SCHEMA = `
     plan_id INTEGER NOT NULL,
     scheduled_date TEXT NOT NULL,
     scheduled_time TEXT NOT NULL,
+    session_order INTEGER,
     duration_minutes INTEGER NOT NULL,
+    postponed_until TEXT,
+    notification_shown_at TEXT,
     started_at TEXT,
     completed_at TEXT,
     start_surah INTEGER,
@@ -62,7 +65,10 @@ export const USER_DATABASE_SCHEMA = `
     theme TEXT NOT NULL DEFAULT 'light' CHECK (theme IN ('light', 'dark')),
     quran_font_size INTEGER NOT NULL DEFAULT 28 CHECK (quran_font_size BETWEEN 18 AND 64),
     show_ayah_numbers INTEGER NOT NULL DEFAULT 1 CHECK (show_ayah_numbers IN (0, 1)),
-    last_opened_page INTEGER NOT NULL DEFAULT 1 CHECK (last_opened_page BETWEEN 1 AND 604)
+    last_opened_page INTEGER NOT NULL DEFAULT 1 CHECK (last_opened_page BETWEEN 1 AND 604),
+    startup_enabled INTEGER NOT NULL DEFAULT 0 CHECK (startup_enabled IN (0, 1)),
+    notifications_enabled INTEGER NOT NULL DEFAULT 1 CHECK (notifications_enabled IN (0, 1)),
+    close_behavior TEXT NOT NULL DEFAULT 'tray' CHECK (close_behavior IN ('tray', 'quit'))
   );
 
   CREATE INDEX IF NOT EXISTS idx_sessions_plan_date

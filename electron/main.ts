@@ -1,13 +1,24 @@
-import { app, BrowserWindow, ipcMain, shell } from 'electron'
+import { app, BrowserWindow, ipcMain, powerMonitor, shell } from 'electron'
 import path from 'node:path'
 import { QuranDatabase } from './database/quran-database'
 import { UserDatabase } from './database/user-database'
 import { registerWirdIpc } from './ipc/register-ipc'
+import { registerReminderIpc } from './ipc/reminder-ipc'
+import { registerDesktopSettingsIpc } from './ipc/desktop-settings-ipc'
 import { WirdService } from './services/wird-service'
+import { ReminderService } from './services/reminder-service'
+import { StartupService } from './services/startup-service'
+import { TrayService } from './services/tray-service'
+import { WindowsTaskScheduler } from './services/windows-task-scheduler'
 
 let mainWindow: BrowserWindow | null = null
 let quranDatabase: QuranDatabase | null = null
 let userDatabase: UserDatabase | null = null
+let wirdService: WirdService | null = null
+let reminderService: ReminderService | null = null
+let trayService: TrayService | null = null
+let isQuitting = false
+let pendingSessionId: number | null = null
 
 app.setName('Wird')
 const hasSingleInstanceLock = app.requestSingleInstanceLock()
@@ -20,6 +31,41 @@ function getQuranDatabasePath(): string {
   return app.isPackaged
     ? path.join(process.resourcesPath, 'quran.db')
     : path.join(app.getAppPath(), 'resources', 'quran.db')
+}
+
+function getTrayIconPath(): string {
+  return app.isPackaged
+    ? path.join(app.getAppPath(), 'dist', 'icon-light-32x32.png')
+    : path.join(app.getAppPath(), 'public', 'icon-light-32x32.png')
+}
+
+function commandLineSessionId(argv = process.argv): number | null {
+  const argument = argv.find((value) => value.startsWith('--open-session='))
+  if (!argument) return null
+  const value = Number(argument.slice('--open-session='.length))
+  return Number.isSafeInteger(value) && value > 0 ? value : null
+}
+
+function showMainWindow(): void {
+  if (!mainWindow || mainWindow.isDestroyed()) return
+  if (mainWindow.isMinimized()) mainWindow.restore()
+  mainWindow.show()
+  mainWindow.focus()
+}
+
+function openScheduledSession(sessionId: number): void {
+  if (!Number.isSafeInteger(sessionId) || sessionId < 1) return
+  try {
+    wirdService?.openScheduledSession(sessionId)
+  } catch {
+    return
+  }
+  pendingSessionId = sessionId
+  showMainWindow()
+  if (mainWindow && !mainWindow.webContents.isLoading()) {
+    mainWindow.webContents.send('wird:open-session', sessionId)
+    pendingSessionId = null
+  }
 }
 
 function openExternalHttps(targetUrl: string): void {
@@ -77,6 +123,19 @@ async function createMainWindow(): Promise<void> {
     mainWindow = null
   })
 
+  mainWindow.on('close', (event) => {
+    if (isQuitting || wirdService?.getSettings().closeBehavior === 'quit') return
+    event.preventDefault()
+    mainWindow?.hide()
+  })
+
+  mainWindow.webContents.on('did-finish-load', () => {
+    if (pendingSessionId !== null) {
+      mainWindow?.webContents.send('wird:open-session', pendingSessionId)
+      pendingSessionId = null
+    }
+  })
+
   const devServerUrl = process.env.VITE_DEV_SERVER_URL
   if (devServerUrl) {
     await mainWindow.loadURL(devServerUrl)
@@ -88,11 +147,10 @@ async function createMainWindow(): Promise<void> {
 if (!hasSingleInstanceLock) {
   app.quit()
 } else {
-  app.on('second-instance', () => {
-    if (!mainWindow) return
-    if (mainWindow.isMinimized()) mainWindow.restore()
-    mainWindow.show()
-    mainWindow.focus()
+  app.on('second-instance', (_event, argv) => {
+    const sessionId = commandLineSessionId(argv)
+    if (sessionId) openScheduledSession(sessionId)
+    else showMainWindow()
   })
 
   app.whenReady().then(async () => {
@@ -102,9 +160,44 @@ if (!hasSingleInstanceLock) {
 
     quranDatabase = new QuranDatabase(getQuranDatabasePath())
     userDatabase = new UserDatabase(getUserDatabasePath())
-    registerWirdIpc(new WirdService(quranDatabase, userDatabase))
+    wirdService = new WirdService(quranDatabase, userDatabase)
+    const taskScheduler = new WindowsTaskScheduler()
+    const startupService = new StartupService()
+    reminderService = new ReminderService(
+      wirdService,
+      taskScheduler,
+      openScheduledSession,
+      () => trayService?.refresh(),
+    )
+
+    registerWirdIpc(wirdService, () => {
+      void reminderService?.rescheduleTask()
+      trayService?.refresh()
+    })
+    registerReminderIpc(wirdService, reminderService, openScheduledSession)
+    registerDesktopSettingsIpc(wirdService, startupService)
 
     await createMainWindow()
+
+    trayService = new TrayService(
+      getTrayIconPath(),
+      wirdService,
+      showMainWindow,
+      () => mainWindow?.hide(),
+      openScheduledSession,
+      () => {
+        isQuitting = true
+        app.quit()
+      },
+    )
+    trayService.create()
+    await reminderService.start()
+    powerMonitor.on('resume', () => {
+      void reminderService?.checkNow()
+    })
+
+    const requestedSessionId = commandLineSessionId()
+    if (requestedSessionId) openScheduledSession(requestedSessionId)
 
     app.on('activate', () => {
       if (BrowserWindow.getAllWindows().length === 0) {
@@ -114,12 +207,21 @@ if (!hasSingleInstanceLock) {
   })
 
   app.on('window-all-closed', () => {
-    app.quit()
+    if (isQuitting || wirdService?.getSettings().closeBehavior === 'quit') app.quit()
+  })
+
+  app.on('before-quit', () => {
+    isQuitting = true
   })
 
   app.on('will-quit', () => {
+    reminderService?.stop()
+    trayService?.destroy()
     quranDatabase?.close()
     userDatabase?.close()
+    reminderService = null
+    trayService = null
+    wirdService = null
     quranDatabase = null
     userDatabase = null
   })

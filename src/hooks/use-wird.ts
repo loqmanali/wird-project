@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import type {
   PlanInput,
+  ReminderStatus,
   ReadingPlan,
   ReadingSession,
   Statistics,
@@ -12,6 +13,9 @@ const defaultSettings: WirdSettings = {
   quranFontSize: 28,
   showAyahNumbers: true,
   lastOpenedPage: 1,
+  startupEnabled: false,
+  notificationsEnabled: true,
+  closeBehavior: 'tray',
 }
 
 export function useWird() {
@@ -21,6 +25,11 @@ export function useWird() {
   const [statistics, setStatistics] = useState<Statistics | null>(null)
   const [settings, setSettings] = useState<WirdSettings>(defaultSettings)
   const [activeSession, setActiveSession] = useState<ReadingSession | null>(null)
+  const [reminderStatus, setReminderStatus] = useState<ReminderStatus>({
+    dueSession: null,
+    nextSession: null,
+  })
+  const [requestedSessionId, setRequestedSessionId] = useState<number | null>(null)
   const [error, setError] = useState<string | null>(null)
 
   const applyTheme = useCallback((theme: 'light' | 'dark') => {
@@ -37,13 +46,15 @@ export function useWird() {
       return
     }
     try {
-      const [nextPlan, nextSettings] = await Promise.all([
+      const [nextPlan, nextSettings, nextReminderStatus] = await Promise.all([
         window.wird.plan.get(),
         window.wird.settings.get(),
+        window.wird.reminders.getStatus(),
       ])
       setPlan(nextPlan)
       setSettings(nextSettings)
       applyTheme(nextSettings.theme)
+      setReminderStatus(nextReminderStatus)
       if (nextPlan) {
         const [nextSessions, nextStatistics] = await Promise.all([
           window.wird.session.getToday(),
@@ -72,6 +83,16 @@ export function useWird() {
 
   useEffect(() => {
     void refresh()
+  }, [refresh])
+
+  useEffect(() => {
+    if (!window.wird) return
+    return window.wird.desktop.onOpenSession((sessionId) => {
+      void window.wird?.session.openScheduled(sessionId).then(async () => {
+        setRequestedSessionId(sessionId)
+        await refresh(false)
+      })
+    })
   }, [refresh])
 
   const createPlan = useCallback(
@@ -145,6 +166,37 @@ export function useWird() {
     [activeSession, refresh],
   )
 
+  const postponeSession = useCallback(
+    async (sessionId: number, until: string) => {
+      if (!window.wird) return
+      await window.wird.reminders.postpone(sessionId, until)
+      await refresh(false)
+    },
+    [refresh],
+  )
+
+  const testNotification = useCallback(async () => {
+    await window.wird?.reminders.testNotification()
+  }, [])
+
+  const setStartupEnabled = useCallback(
+    async (enabled: boolean) => {
+      if (!window.wird) return
+      const actual = await window.wird.desktop.setStartupEnabled(enabled)
+      await updateSettings({ startupEnabled: actual })
+    },
+    [updateSettings],
+  )
+
+  const setCloseBehavior = useCallback(
+    async (behavior: 'tray' | 'quit') => {
+      if (!window.wird) return
+      const actual = await window.wird.desktop.setCloseBehavior(behavior)
+      await updateSettings({ closeBehavior: actual })
+    },
+    [updateSettings],
+  )
+
   return {
     ready,
     plan,
@@ -152,6 +204,8 @@ export function useWird() {
     statistics,
     settings,
     activeSession,
+    reminderStatus,
+    requestedSessionId,
     error,
     createPlan,
     resetPlan,
@@ -160,5 +214,9 @@ export function useWird() {
     startSession,
     saveSessionProgress,
     completeSession,
+    postponeSession,
+    testNotification,
+    setStartupEnabled,
+    setCloseBehavior,
   }
 }

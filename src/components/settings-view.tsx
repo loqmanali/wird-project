@@ -1,5 +1,16 @@
 import { useState } from 'react'
-import { Eye, Info, Moon, Pencil, Settings2, Sun, Trash2, Type } from 'lucide-react'
+import {
+  Bell,
+  Eye,
+  Info,
+  Moon,
+  Pencil,
+  Power,
+  Settings2,
+  Sun,
+  Trash2,
+  Type,
+} from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { OrnamentDivider, toArabicDigits } from '@/components/ornaments'
 import { getSurah } from '@/lib/quran-data'
@@ -30,6 +41,9 @@ export function SettingsView({
   settings,
   onToggleTheme,
   onUpdateSettings,
+  onSetStartupEnabled,
+  onSetCloseBehavior,
+  onTestNotification,
   onEditPlan,
   onReset,
 }: {
@@ -37,6 +51,9 @@ export function SettingsView({
   settings: WirdSettings
   onToggleTheme: () => void
   onUpdateSettings: (change: Partial<WirdSettings>) => void | Promise<void>
+  onSetStartupEnabled: (enabled: boolean) => void | Promise<void>
+  onSetCloseBehavior: (behavior: 'tray' | 'quit') => void | Promise<void>
+  onTestNotification: () => void | Promise<void>
   onEditPlan: () => void
   onReset: () => void | Promise<void>
 }) {
@@ -137,6 +154,81 @@ export function SettingsView({
               حذف
             </Button>
           )}
+        </Row>
+      </div>
+
+      <OrnamentDivider className="my-6" />
+
+      <div className="mb-3 flex items-center gap-2 font-semibold text-foreground">
+        <Bell className="h-5 w-5 text-primary" />
+        التشغيل والتذكيرات
+      </div>
+      <div className="divide-y divide-border rounded-2xl border border-border bg-card px-6">
+        <Row
+          title="تشغيل وِرد مع Windows"
+          description="تشغيل التطبيق عند تسجيل الدخول"
+        >
+          <Button
+            variant={settings.startupEnabled ? 'default' : 'secondary'}
+            onClick={() => void onSetStartupEnabled(!settings.startupEnabled)}
+          >
+            <Power className="h-4 w-4" />
+            {settings.startupEnabled ? 'مفعّل' : 'معطّل'}
+          </Button>
+        </Row>
+
+        <Row
+          title="إشعارات الجلسات"
+          description="عرض تذكير Windows عند حلول موعد الجلسة"
+        >
+          <Button
+            variant={settings.notificationsEnabled ? 'default' : 'secondary'}
+            onClick={() =>
+              void onUpdateSettings({
+                notificationsEnabled: !settings.notificationsEnabled,
+              })
+            }
+          >
+            {settings.notificationsEnabled ? 'مفعّلة' : 'معطّلة'}
+          </Button>
+        </Row>
+
+        <Row title="عند إغلاق النافذة" description="حدد سلوك زر الإغلاق X">
+          <div className="flex flex-col gap-2 text-sm text-foreground">
+            <label className="flex items-center gap-2">
+              <input
+                type="radio"
+                checked={settings.closeBehavior === 'tray'}
+                onChange={() => void onSetCloseBehavior('tray')}
+              />
+              تصغير إلى شريط النظام
+            </label>
+            <label className="flex items-center gap-2">
+              <input
+                type="radio"
+                checked={settings.closeBehavior === 'quit'}
+                onChange={() => void onSetCloseBehavior('quit')}
+              />
+              إغلاق البرنامج بالكامل
+            </label>
+          </div>
+        </Row>
+
+        <Row
+          title="اختبار الإشعار"
+          description="يرسل إشعارًا تجريبيًا دون إنشاء جلسة"
+        >
+          <Button variant="outline" onClick={() => void onTestNotification()}>
+            <Bell className="h-4 w-4" />
+            إرسال إشعار تجريبي
+          </Button>
+        </Row>
+
+        <Row
+          title="فتح وِرد من Tray"
+          description="انقر مرتين على أيقونة وِرد بجانب ساعة Windows"
+        >
+          <span className="text-xs text-muted-foreground">الأيقونة تعمل في الخلفية</span>
         </Row>
       </div>
 

@@ -24,6 +24,9 @@ export type SettingsInput = Partial<{
   quranFontSize: number
   showAyahNumbers: boolean
   lastOpenedPage: number
+  startupEnabled: boolean
+  notificationsEnabled: boolean
+  closeBehavior: 'tray' | 'quit'
 }>
 
 function isoNow(): string {
@@ -177,6 +180,13 @@ export class WirdService {
               now,
               planId,
             )
+        } else {
+          this.userDb
+            .prepare(
+              `DELETE FROM reading_sessions
+               WHERE plan_id = ? AND status IN ('scheduled', 'skipped')`,
+            )
+            .run(planId)
         }
       } else {
         const result = this.userDb
@@ -277,37 +287,66 @@ export class WirdService {
     return plan.repeatMode === 'daily' || plan.repeatDays.includes(date.getDay())
   }
 
-  getTodaySessions() {
+  private ensureSessionsForDate(
+    plan: NonNullable<ReturnType<WirdService['getPlan']>>,
+    date: Date,
+  ) {
+    if (!this.isPlanActiveToday(plan, date)) return
+    const scheduledDate = dateKey(date)
+    const insert = this.userDb.prepare(
+      `INSERT OR IGNORE INTO reading_sessions (
+        plan_id, scheduled_date, scheduled_time, session_order, duration_minutes, status
+      ) VALUES (?, ?, ?, ?, ?, 'scheduled')`,
+    )
+    for (const time of plan.times as Array<Record<string, unknown>>) {
+      insert.run(
+        plan.id,
+        scheduledDate,
+        String(time.startTime),
+        Number(time.sessionOrder),
+        Number(time.durationMinutes),
+      )
+    }
+  }
+
+  ensureUpcomingSessions(days = 8): void {
     const plan = this.getPlan()
-    if (!plan || !this.isPlanActiveToday(plan, new Date())) return []
-    const today = dateKey()
-    const now = isoNow()
+    if (!plan) return
+    const today = new Date()
     this.userDb
       .prepare(
         `UPDATE reading_sessions SET status = 'skipped'
          WHERE plan_id = ? AND status = 'scheduled' AND scheduled_date < ?`,
       )
-      .run(plan.id, today)
-
-    const insert = this.userDb.prepare(
-      `INSERT OR IGNORE INTO reading_sessions (
-        plan_id, scheduled_date, scheduled_time, duration_minutes, status
-      ) VALUES (?, ?, ?, ?, 'scheduled')`,
-    )
-    for (const time of plan.times as Array<Record<string, unknown>>) {
-      insert.run(plan.id, today, String(time.startTime), Number(time.durationMinutes))
+      .run(plan.id, dateKey(today))
+    for (let offset = 0; offset < days; offset += 1) {
+      const date = new Date(today)
+      date.setDate(today.getDate() + offset)
+      this.ensureSessionsForDate(plan, date)
     }
+  }
+
+  getTodaySessions() {
+    const plan = this.getPlan()
+    if (!plan || !this.isPlanActiveToday(plan, new Date())) return []
+    const today = dateKey()
+    const now = isoNow()
+    this.ensureUpcomingSessions()
 
     return this.userDb
       .prepare(
-        `SELECT id, plan_id AS planId, scheduled_date AS scheduledDate,
-                scheduled_time AS scheduledTime, duration_minutes AS durationMinutes,
+         `SELECT id, plan_id AS planId, scheduled_date AS scheduledDate,
+                scheduled_time AS scheduledTime, session_order AS sessionOrder,
+                duration_minutes AS durationMinutes,
+                postponed_until AS postponedUntil,
+                notification_shown_at AS notificationShownAt,
                 started_at AS startedAt, completed_at AS completedAt,
                 start_global_ayah AS startGlobalAyah, end_global_ayah AS endGlobalAyah,
                 status, ? AS queriedAt
          FROM reading_sessions
          WHERE plan_id = ? AND scheduled_date = ?
-         ORDER BY CASE status WHEN 'in_progress' THEN 0 ELSE 1 END, scheduled_time`,
+         ORDER BY CASE status WHEN 'in_progress' THEN 0 ELSE 1 END,
+                  COALESCE(postponed_until, scheduled_date || 'T' || scheduled_time || ':00')`,
       )
       .all(now, plan.id, today)
   }
@@ -343,11 +382,14 @@ export class WirdService {
     return this.getSession(sessionId)
   }
 
-  private getSession(sessionId: number) {
+  getSession(sessionId: number) {
     const session = this.userDb
       .prepare(
-        `SELECT id, plan_id AS planId, scheduled_date AS scheduledDate,
-                scheduled_time AS scheduledTime, duration_minutes AS durationMinutes,
+         `SELECT id, plan_id AS planId, scheduled_date AS scheduledDate,
+                scheduled_time AS scheduledTime, session_order AS sessionOrder,
+                duration_minutes AS durationMinutes,
+                postponed_until AS postponedUntil,
+                notification_shown_at AS notificationShownAt,
                 started_at AS startedAt, completed_at AS completedAt,
                 start_surah AS startSurah, start_ayah AS startAyah,
                 start_page AS startPage, start_global_ayah AS startGlobalAyah,
@@ -358,6 +400,85 @@ export class WirdService {
       .get(sessionId)
     if (!session) throw new Error('Session not found')
     return session
+  }
+
+  openScheduledSession(sessionIdValue: unknown) {
+    const sessionId = assertInteger(sessionIdValue, 1, Number.MAX_SAFE_INTEGER, 'session')
+    const session = this.getSession(sessionId) as Record<string, unknown>
+    if (!['scheduled', 'in_progress'].includes(String(session.status))) {
+      throw new Error('Session is not available')
+    }
+    return session
+  }
+
+  postponeSession(sessionIdValue: unknown, untilValue: unknown) {
+    const sessionId = assertInteger(sessionIdValue, 1, Number.MAX_SAFE_INTEGER, 'session')
+    if (typeof untilValue !== 'string') throw new Error('Invalid postponement time')
+    const until = new Date(untilValue)
+    if (!Number.isFinite(until.getTime()) || until.getTime() <= Date.now()) {
+      throw new Error('Postponement time must be in the future')
+    }
+    if (until.getTime() > Date.now() + 7 * 24 * 60 * 60 * 1000) {
+      throw new Error('Postponement time is too far in the future')
+    }
+    const session = this.getSession(sessionId) as Record<string, unknown>
+    if (session.status !== 'scheduled') throw new Error('Only scheduled sessions can be postponed')
+    this.userDb
+      .prepare(
+        `UPDATE reading_sessions
+         SET postponed_until = ?, notification_shown_at = NULL
+         WHERE id = ?`,
+      )
+      .run(until.toISOString(), sessionId)
+    return this.getSession(sessionId)
+  }
+
+  getReminderStatus() {
+    this.ensureUpcomingSessions()
+    const sessions = (
+      this.userDb
+        .prepare(
+          `SELECT id FROM reading_sessions
+           WHERE status IN ('scheduled', 'in_progress')`,
+        )
+        .all() as Array<{ id: number }>
+    ).map((row) => this.getSession(Number(row.id)) as Record<string, unknown>)
+    sessions.sort((first, second) => {
+      if (first.status === 'in_progress' && second.status !== 'in_progress') return -1
+      if (second.status === 'in_progress' && first.status !== 'in_progress') return 1
+      return this.sessionEffectiveTime(first) - this.sessionEffectiveTime(second)
+    })
+    const due = sessions.find(
+      (session) =>
+        session.status === 'scheduled' && this.sessionEffectiveTime(session) <= Date.now(),
+    )
+    return {
+      dueSession: due ?? null,
+      nextSession: sessions[0] ?? null,
+    }
+  }
+
+  private sessionEffectiveTime(session: Record<string, unknown>): number {
+    const value =
+      session.postponedUntil ??
+      `${String(session.scheduledDate)}T${String(session.scheduledTime)}:00`
+    return new Date(String(value)).getTime()
+  }
+
+  getSessionNeedingNotification() {
+    const status = this.getReminderStatus()
+    const due = status.dueSession as Record<string, unknown> | null
+    return due && !due.notificationShownAt ? due : null
+  }
+
+  markNotificationShown(sessionIdValue: unknown): void {
+    const sessionId = assertInteger(sessionIdValue, 1, Number.MAX_SAFE_INTEGER, 'session')
+    this.userDb
+      .prepare(
+        `UPDATE reading_sessions SET notification_shown_at = ?
+         WHERE id = ? AND notification_shown_at IS NULL`,
+      )
+      .run(isoNow(), sessionId)
   }
 
   saveSessionProgress(sessionIdValue: unknown, globalNumberValue: unknown) {
@@ -453,6 +574,9 @@ export class WirdService {
       quranFontSize: Number(row.quran_font_size),
       showAyahNumbers: Boolean(row.show_ayah_numbers),
       lastOpenedPage: Number(row.last_opened_page),
+      startupEnabled: Boolean(row.startup_enabled),
+      notificationsEnabled: Boolean(row.notifications_enabled),
+      closeBehavior: row.close_behavior === 'quit' ? 'quit' : 'tray',
     }
   }
 
@@ -479,13 +603,36 @@ export class WirdService {
       input.lastOpenedPage === undefined
         ? current.lastOpenedPage
         : assertInteger(input.lastOpenedPage, 1, 604, 'last opened page')
+    const startupEnabled =
+      input.startupEnabled === undefined ? current.startupEnabled : Boolean(input.startupEnabled)
+    const notificationsEnabled =
+      input.notificationsEnabled === undefined
+        ? current.notificationsEnabled
+        : Boolean(input.notificationsEnabled)
+    const closeBehavior =
+      input.closeBehavior === undefined
+        ? current.closeBehavior
+        : input.closeBehavior === 'tray' || input.closeBehavior === 'quit'
+          ? input.closeBehavior
+          : (() => {
+              throw new Error('Invalid close behavior')
+            })()
     this.userDb
       .prepare(
         `UPDATE settings SET
-          theme = ?, quran_font_size = ?, show_ayah_numbers = ?, last_opened_page = ?
+          theme = ?, quran_font_size = ?, show_ayah_numbers = ?, last_opened_page = ?,
+          startup_enabled = ?, notifications_enabled = ?, close_behavior = ?
          WHERE id = 1`,
       )
-      .run(theme, quranFontSize, showAyahNumbers ? 1 : 0, lastOpenedPage)
+      .run(
+        theme,
+        quranFontSize,
+        showAyahNumbers ? 1 : 0,
+        lastOpenedPage,
+        startupEnabled ? 1 : 0,
+        notificationsEnabled ? 1 : 0,
+        closeBehavior,
+      )
     return this.getSettings()
   }
 }

@@ -7,13 +7,13 @@ import {
   Clock,
   Loader2,
   LogOut,
-  Play,
   Timer,
 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { AyahMarker, OrnamentDivider, toArabicDigits } from '@/components/ornaments'
 import type {
   QuranAyah,
+  ReminderStatus,
   ReadingPlan,
   ReadingSession,
   WirdSettings,
@@ -33,7 +33,10 @@ export function ReaderView({
   sessions,
   activeSession,
   settings,
+  reminderStatus,
+  requestedSessionId,
   onStart,
+  onPostpone,
   onSaveProgress,
   onComplete,
 }: {
@@ -41,7 +44,10 @@ export function ReaderView({
   sessions: ReadingSession[]
   activeSession: ReadingSession | null
   settings: WirdSettings
+  reminderStatus: ReminderStatus
+  requestedSessionId: number | null
   onStart: (sessionId: number) => Promise<ReadingSession | null>
+  onPostpone: (sessionId: number, until: string) => Promise<void>
   onSaveProgress: (globalNumber: number) => Promise<void>
   onComplete: (globalNumber: number) => Promise<unknown>
 }) {
@@ -55,11 +61,23 @@ export function ReaderView({
   const [continueAfterTime, setContinueAfterTime] = useState(false)
   const [confirming, setConfirming] = useState(false)
   const [reachedEnd, setReachedEnd] = useState(false)
+  const [showPostpone, setShowPostpone] = useState(false)
+  const [customPostpone, setCustomPostpone] = useState('')
 
   const availableSession = useMemo(
     () => {
+      const requested = sessions.find(
+        (session) =>
+          session.id === requestedSessionId &&
+          (session.status === 'scheduled' || session.status === 'in_progress'),
+      )
+      if (requested) return requested
       const inProgress = sessions.find((session) => session.status === 'in_progress')
       if (inProgress) return inProgress
+      if (reminderStatus.dueSession) return reminderStatus.dueSession
+      if (reminderStatus.nextSession?.scheduledDate === sessions[0]?.scheduledDate) {
+        return reminderStatus.nextSession
+      }
       const scheduled = sessions.filter((session) => session.status === 'scheduled')
       const now = new Date()
       const currentTime = `${String(now.getHours()).padStart(2, '0')}:${String(
@@ -70,7 +88,7 @@ export function ReaderView({
         scheduled[scheduled.length - 1]
       )
     },
-    [sessions],
+    [reminderStatus, requestedSessionId, sessions],
   )
 
   useEffect(() => {
@@ -128,6 +146,18 @@ export function ReaderView({
     if (session?.startGlobalAyah) setSelectedGlobal(session.startGlobalAyah)
   }
 
+  async function postponeMinutes(minutes: number) {
+    if (!availableSession) return
+    await onPostpone(availableSession.id, new Date(Date.now() + minutes * 60_000).toISOString())
+    setShowPostpone(false)
+  }
+
+  async function postponeCustom() {
+    if (!availableSession || !customPostpone) return
+    await onPostpone(availableSession.id, new Date(customPostpone).toISOString())
+    setShowPostpone(false)
+  }
+
   async function complete() {
     const result = (await onComplete(selectedGlobal)) as
       | { reachedEnd?: boolean }
@@ -159,6 +189,86 @@ export function ReaderView({
           </div>
         )}
       </div>
+
+      {!activeSession && (
+        <div className="mb-5 rounded-2xl border border-primary/25 bg-card p-5 text-center">
+          {availableSession?.status === 'in_progress' ? (
+            <>
+              <h3 className="font-semibold text-foreground">لديك جلسة غير مكتملة</h3>
+              <Button className="mt-3" onClick={() => void start()}>
+                استكمال الجلسة
+              </Button>
+            </>
+          ) : reminderStatus.dueSession?.id === availableSession?.id ? (
+            <>
+              <h3 className="font-semibold text-foreground">حان وقت وردك</h3>
+              <p className="mt-1 text-sm text-muted-foreground">
+                الساعة {availableSession?.scheduledTime} —{' '}
+                {toArabicDigits(availableSession?.durationMinutes ?? 0)} دقيقة
+              </p>
+              <div className="mt-3 flex justify-center gap-2">
+                <Button onClick={() => void start()}>ابدأ الآن</Button>
+                <Button variant="outline" onClick={() => setShowPostpone(true)}>
+                  تأجيل
+                </Button>
+              </div>
+            </>
+          ) : availableSession ? (
+            <>
+              <h3 className="font-semibold text-foreground">جلستك القادمة</h3>
+              <p className="mt-1 text-sm text-muted-foreground">
+                الساعة {availableSession.scheduledTime} —{' '}
+                {toArabicDigits(availableSession.durationMinutes)} دقيقة
+              </p>
+              {availableSession.postponedUntil && (
+                <p className="mt-2 text-sm font-medium text-primary">
+                  تم تأجيل الجلسة إلى{' '}
+                  {new Date(availableSession.postponedUntil).toLocaleTimeString('ar', {
+                    hour: '2-digit',
+                    minute: '2-digit',
+                  })}
+                </p>
+              )}
+              <div className="mt-3 flex justify-center gap-2">
+                <Button onClick={() => void start()}>ابدأ مبكرًا</Button>
+                <Button variant="outline" onClick={() => setShowPostpone(true)}>
+                  تأجيل
+                </Button>
+              </div>
+            </>
+          ) : (
+            <p className="font-medium text-muted-foreground">لا توجد جلسات مقررة اليوم</p>
+          )}
+        </div>
+      )}
+
+      {showPostpone && availableSession && (
+        <div className="mb-5 rounded-2xl border border-gold/30 bg-gold/10 p-5">
+          <h3 className="mb-3 text-center font-semibold text-foreground">تأجيل الجلسة</h3>
+          <div className="flex flex-wrap justify-center gap-2">
+            {[10, 15, 30, 60].map((minutes) => (
+              <Button
+                key={minutes}
+                variant="outline"
+                onClick={() => void postponeMinutes(minutes)}
+              >
+                {toArabicDigits(minutes)} دقيقة
+              </Button>
+            ))}
+          </div>
+          <div className="mx-auto mt-3 flex max-w-md gap-2">
+            <input
+              type="datetime-local"
+              value={customPostpone}
+              onChange={(event) => setCustomPostpone(event.target.value)}
+              className="h-10 flex-1 rounded-lg border border-input bg-background px-3 text-foreground"
+            />
+            <Button onClick={() => void postponeCustom()} disabled={!customPostpone}>
+              اختيار وقت
+            </Button>
+          </div>
+        </div>
+      )}
 
       {timeExpired && (
         <div className="mb-5 rounded-2xl border border-gold/40 bg-gold/10 p-5 text-center">
@@ -235,17 +345,7 @@ export function ReaderView({
         </Button>
       </div>
 
-      {!activeSession ? (
-        <Button
-          size="lg"
-          className="mx-auto flex h-12 px-8"
-          onClick={() => void start()}
-          disabled={!availableSession}
-        >
-          <Play className="h-5 w-5" />
-          {availableSession ? 'ابدأ الجلسة' : 'لا توجد جلسة اليوم'}
-        </Button>
-      ) : (
+      {activeSession && (
         <div className="flex flex-wrap justify-center gap-3">
           <Button
             variant="outline"

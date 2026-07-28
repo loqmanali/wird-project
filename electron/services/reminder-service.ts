@@ -1,0 +1,87 @@
+import type { Notification } from 'electron'
+import { showSessionNotification, showTestNotification } from '../notifications/session-notification'
+import { WirdService } from './wird-service'
+import { WindowsTaskScheduler } from './windows-task-scheduler'
+
+type SessionRecord = {
+  id: number
+  scheduledDate: string
+  scheduledTime: string
+  durationMinutes: number
+  postponedUntil?: string | null
+  status: string
+}
+
+export class ReminderService {
+  private interval: NodeJS.Timeout | null = null
+  private notification: Notification | null = null
+  private scheduledTaskKey: string | null = null
+  private taskStateInitialized = false
+
+  constructor(
+    private readonly wird: WirdService,
+    private readonly taskScheduler: WindowsTaskScheduler,
+    private readonly openSession: (sessionId: number) => void,
+    private readonly onStatusChanged: () => void,
+  ) {}
+
+  async start(): Promise<void> {
+    await this.checkNow()
+    this.interval = setInterval(() => {
+      void this.checkNow().catch((error) => console.error('Reminder check failed', error))
+    }, 30_000)
+  }
+
+  stop(): void {
+    if (this.interval) clearInterval(this.interval)
+    this.interval = null
+    this.notification?.close()
+    this.notification = null
+  }
+
+  async checkNow(): Promise<void> {
+    this.wird.ensureUpcomingSessions()
+    const settings = this.wird.getSettings()
+    const session = this.wird.getSessionNeedingNotification() as SessionRecord | null
+    if (settings.notificationsEnabled && session) {
+      this.wird.markNotificationShown(session.id)
+      this.notification = showSessionNotification(session, this.openSession)
+      this.onStatusChanged()
+    }
+    await this.rescheduleTask()
+  }
+
+  async rescheduleTask(): Promise<void> {
+    const status = this.wird.getReminderStatus()
+    const session = status.nextSession as SessionRecord | null
+    if (!session || session.status !== 'scheduled') {
+      if (!this.taskStateInitialized || this.scheduledTaskKey !== null) {
+        await this.taskScheduler.remove()
+      }
+      this.scheduledTaskKey = null
+      this.taskStateInitialized = true
+      return
+    }
+    const scheduledAt = new Date(
+      session.postponedUntil ??
+        `${session.scheduledDate}T${session.scheduledTime}:00`,
+    )
+    const taskKey = `${session.id}:${scheduledAt.toISOString()}`
+    if (taskKey === this.scheduledTaskKey) return
+    await this.taskScheduler.schedule(session.id, scheduledAt)
+    this.scheduledTaskKey = taskKey
+    this.taskStateInitialized = true
+  }
+
+  async postpone(sessionId: number, until: string) {
+    const session = this.wird.postponeSession(sessionId, until)
+    await this.rescheduleTask()
+    this.onStatusChanged()
+    return session
+  }
+
+  testNotification(): { success: true } {
+    showTestNotification()
+    return { success: true }
+  }
+}

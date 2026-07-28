@@ -26,6 +26,8 @@ contextBridge.exposeInMainWorld('wird', {
       ipcRenderer.invoke('wird:session:complete', sessionId, globalNumber),
     saveProgress: (sessionId: number, globalNumber: number) =>
       ipcRenderer.invoke('wird:session:save-progress', sessionId, globalNumber),
+    openScheduled: (sessionId: number) =>
+      ipcRenderer.invoke('wird:session:open-scheduled', sessionId),
   },
   statistics: {
     get: () => ipcRenderer.invoke('wird:statistics:get'),
@@ -33,5 +35,25 @@ contextBridge.exposeInMainWorld('wird', {
   settings: {
     get: () => ipcRenderer.invoke('wird:settings:get'),
     update: (settings: unknown) => ipcRenderer.invoke('wird:settings:update', settings),
+  },
+  reminders: {
+    getStatus: () => ipcRenderer.invoke('wird:reminders:get-status'),
+    postpone: (sessionId: number, until: string) =>
+      ipcRenderer.invoke('wird:reminders:postpone', sessionId, until),
+    testNotification: () => ipcRenderer.invoke('wird:reminders:test-notification'),
+  },
+  desktop: {
+    getStartupEnabled: () => ipcRenderer.invoke('wird:desktop:get-startup-enabled'),
+    setStartupEnabled: (enabled: boolean) =>
+      ipcRenderer.invoke('wird:desktop:set-startup-enabled', enabled),
+    getCloseBehavior: () => ipcRenderer.invoke('wird:desktop:get-close-behavior'),
+    setCloseBehavior: (behavior: 'tray' | 'quit') =>
+      ipcRenderer.invoke('wird:desktop:set-close-behavior', behavior),
+    onOpenSession: (callback: (sessionId: number) => void) => {
+      const listener = (_event: Electron.IpcRendererEvent, sessionId: number) =>
+        callback(sessionId)
+      ipcRenderer.on('wird:open-session', listener)
+      return () => ipcRenderer.removeListener('wird:open-session', listener)
+    },
   },
 })

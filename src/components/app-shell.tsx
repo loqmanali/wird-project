@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { BarChart3, BookOpen, Moon, Settings2, Sun } from 'lucide-react'
 import { SetupWizard } from '@/components/setup-wizard'
 import { ReaderView } from '@/components/reader-view'
@@ -19,6 +19,10 @@ const navigation = [
 export function AppShell({ wird }: { wird: ReturnType<typeof useWird> }) {
   const [view, setView] = useState<View>('reader')
   const [editing, setEditing] = useState(false)
+
+  useEffect(() => {
+    if (wird.requestedSessionId !== null) setView('reader')
+  }, [wird.requestedSessionId])
 
   if (!wird.plan) return null
 
@@ -95,7 +99,10 @@ export function AppShell({ wird }: { wird: ReturnType<typeof useWird> }) {
             sessions={wird.sessions}
             activeSession={wird.activeSession}
             settings={wird.settings}
+            reminderStatus={wird.reminderStatus}
+            requestedSessionId={wird.requestedSessionId}
             onStart={wird.startSession}
+            onPostpone={wird.postponeSession}
             onSaveProgress={wird.saveSessionProgress}
             onComplete={wird.completeSession}
           />
@@ -107,6 +114,9 @@ export function AppShell({ wird }: { wird: ReturnType<typeof useWird> }) {
             settings={wird.settings}
             onToggleTheme={() => void wird.toggleTheme()}
             onUpdateSettings={wird.updateSettings}
+            onSetStartupEnabled={wird.setStartupEnabled}
+            onSetCloseBehavior={wird.setCloseBehavior}
+            onTestNotification={wird.testNotification}
             onEditPlan={() => setEditing(true)}
             onReset={wird.resetPlan}
           />
