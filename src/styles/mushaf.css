@@ -1,0 +1,258 @@
+@font-face {
+  font-family: 'Thmanyah Display';
+  src: url('/font/thmanyahserifdisplay/thmanyahserifdisplay-Bold.woff2') format('woff2');
+  font-weight: 700;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Thmanyah Text';
+  src: url('/font/thmanyahseriftext/thmanyahseriftext-Regular.woff2') format('woff2');
+  font-weight: 400;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Kitab';
+  src: url('/font/Kitab-Regular.ttf') format('truetype');
+  font-weight: 400;
+  font-display: swap;
+}
+
+.mushaf-shell {
+  width: min(100%, 96rem);
+  margin-inline: auto;
+}
+
+.mushaf-spread {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 1.25rem minmax(0, 1fr);
+  min-height: min(72vh, 52rem);
+  border: 1px solid color-mix(in srgb, var(--gold) 42%, var(--border));
+  border-radius: 1.15rem;
+  overflow: hidden;
+  background: #f8efdE;
+  box-shadow: 0 20px 60px rgb(55 37 15 / .16), inset 0 0 0 5px rgb(255 255 255 / .3);
+}
+
+.dark .mushaf-spread {
+  background: #292c30;
+  box-shadow: 0 20px 60px rgb(0 0 0 / .34), inset 0 0 0 5px rgb(255 255 255 / .025);
+}
+
+.mushaf-page {
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  min-width: 0;
+  min-height: 100%;
+  padding: 1rem clamp(1rem, 2.3vw, 2.25rem) .8rem;
+  color: #17130e;
+  background:
+    radial-gradient(circle at 20% 10%, rgb(255 255 255 / .45), transparent 35%),
+    linear-gradient(100deg, #fffaf0, #f8edd8);
+}
+
+.dark .mushaf-page {
+  color: #f5f1e7;
+  background:
+    radial-gradient(circle at 20% 10%, rgb(255 255 255 / .035), transparent 38%),
+    linear-gradient(100deg, #30343a, #292d32);
+}
+
+.mushaf-left-page .mushaf-page {
+  background:
+    radial-gradient(circle at 80% 10%, rgb(255 255 255 / .45), transparent 35%),
+    linear-gradient(80deg, #f8edd8, #fffaf0);
+}
+
+.dark .mushaf-left-page .mushaf-page {
+  background:
+    radial-gradient(circle at 80% 10%, rgb(255 255 255 / .035), transparent 38%),
+    linear-gradient(80deg, #292d32, #30343a);
+}
+
+.mushaf-center-binding {
+  position: relative;
+  z-index: 2;
+  background: linear-gradient(90deg, rgb(44 30 13 / .15), rgb(255 255 255 / .3) 48%, rgb(44 30 13 / .15));
+  box-shadow: inset 5px 0 8px rgb(0 0 0 / .08), inset -5px 0 8px rgb(0 0 0 / .08);
+}
+
+.dark .mushaf-center-binding {
+  background: linear-gradient(90deg, rgb(0 0 0 / .28), rgb(255 255 255 / .035) 48%, rgb(0 0 0 / .28));
+}
+
+.mushaf-page-header {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  min-height: 2rem;
+  padding-bottom: .55rem;
+  border-bottom: 1px solid color-mix(in srgb, var(--gold) 40%, transparent);
+  font: 700 .78rem 'Thmanyah Text', sans-serif;
+  color: color-mix(in srgb, currentColor 68%, transparent);
+}
+
+.mushaf-page-content {
+  padding-block: 1.15rem;
+  text-align: justify;
+  text-align-last: center;
+  direction: rtl;
+  font-family: 'Kitab', 'Amiri', serif;
+  font-size: clamp(20px, var(--mushaf-font-size), 54px);
+  line-height: 2.15;
+  overflow-wrap: normal;
+  word-break: normal;
+}
+
+.mushaf-ayah {
+  position: relative;
+  display: inline;
+  padding: .1em .08em;
+  border-radius: .32rem;
+  color: inherit;
+  text-align: right;
+  transition: background-color 150ms ease, box-shadow 150ms ease;
+}
+
+.mushaf-ayah:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--gold) 10%, transparent);
+}
+
+.mushaf-ayah:disabled {
+  cursor: default;
+  opacity: .55;
+}
+
+.mushaf-ayah.is-session-start {
+  box-shadow: inset 0 -2px color-mix(in srgb, var(--gold) 62%, transparent);
+}
+
+.mushaf-ayah.is-selected {
+  background: color-mix(in srgb, var(--primary) 14%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--primary) 45%, transparent);
+}
+
+.ayah-label {
+  display: inline-flex;
+  margin-inline: .25rem;
+  padding: .15rem .4rem;
+  border-radius: 999px;
+  font: 700 .62rem 'Thmanyah Text', sans-serif;
+  line-height: 1.25;
+  vertical-align: middle;
+}
+
+.start-label {
+  border: 1px solid color-mix(in srgb, var(--gold) 55%, transparent);
+  color: var(--gold-foreground);
+}
+
+.dark .start-label {
+  color: var(--gold);
+}
+
+.selected-label {
+  background: var(--primary);
+  color: var(--primary-foreground);
+}
+
+.surah-divider {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  gap: .75rem;
+  margin: .7rem 0 .55rem;
+  padding: .45rem .7rem;
+  border: 1px solid color-mix(in srgb, var(--gold) 40%, transparent);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--gold) 8%, transparent);
+  text-align: center;
+  text-align-last: center;
+  font: 700 1rem 'Thmanyah Display', serif;
+}
+
+.surah-divider svg:last-of-type {
+  justify-self: end;
+}
+
+.basmala {
+  grid-column: 1 / -1;
+  margin-top: .25rem;
+  font-family: 'Kitab', serif;
+  font-size: .95em;
+  font-weight: 400;
+}
+
+.mushaf-page-footer {
+  justify-self: center;
+  min-width: 2rem;
+  padding-top: .45rem;
+  border-top: 1px solid color-mix(in srgb, var(--gold) 35%, transparent);
+  text-align: center;
+  font: 700 .8rem 'Thmanyah Text', sans-serif;
+}
+
+.mushaf-loading {
+  display: flex;
+  min-height: 25rem;
+  align-items: center;
+  justify-content: center;
+  gap: .7rem;
+  border: 1px solid var(--border);
+  border-radius: 1rem;
+  color: var(--muted-foreground);
+}
+
+.reading-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: .45rem 1rem;
+  margin-bottom: .75rem;
+  padding: .45rem .65rem;
+  border: 1px solid var(--border);
+  border-radius: .9rem;
+  background: color-mix(in srgb, var(--card) 88%, transparent);
+  backdrop-filter: blur(12px);
+  color: var(--foreground);
+}
+
+.toolbar-group,
+.page-jump {
+  display: flex;
+  align-items: center;
+  gap: .2rem;
+}
+
+.page-jump {
+  color: var(--muted-foreground);
+  font-size: .8rem;
+}
+
+.page-jump svg {
+  width: 1rem;
+}
+
+.page-jump input {
+  width: 4.3rem;
+  height: 2rem;
+  border: 1px solid var(--input);
+  border-radius: .45rem;
+  background: var(--background);
+  text-align: center;
+  color: var(--foreground);
+}
+
+.reading-navigation {
+  display: flex;
+  justify-content: center;
+  gap: .75rem;
+  margin-top: 1rem;
+}
+
+.single-label {
+  display: none;
+}

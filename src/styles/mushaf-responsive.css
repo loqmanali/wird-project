@@ -1,0 +1,53 @@
+@media (max-width: 1199px) {
+  .mushaf-spread {
+    display: block;
+    min-height: auto;
+  }
+
+  .mushaf-left-page,
+  .mushaf-center-binding {
+    display: none;
+  }
+
+  .mushaf-page {
+    min-height: min(76vh, 52rem);
+  }
+
+  .wide-label {
+    display: none;
+  }
+
+  .single-label {
+    display: inline;
+  }
+}
+
+@media (max-width: 700px) {
+  .mushaf-page {
+    min-height: 70vh;
+    padding: .65rem .7rem .55rem;
+  }
+
+  .mushaf-page-content {
+    font-size: clamp(20px, calc(var(--mushaf-font-size) * .88), 42px);
+    line-height: 2;
+  }
+
+  .mushaf-page-header {
+    font-size: .68rem;
+  }
+
+  .reading-toolbar {
+    justify-content: space-between;
+    gap: .35rem;
+  }
+
+  .reading-toolbar > button:last-child {
+    flex-basis: 100%;
+  }
+
+  .surah-divider {
+    gap: .35rem;
+    font-size: .9rem;
+  }
+}

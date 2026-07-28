@@ -105,6 +105,8 @@ export function AppShell({ wird }: { wird: ReturnType<typeof useWird> }) {
             onPostpone={wird.postponeSession}
             onSaveProgress={wird.saveSessionProgress}
             onComplete={wird.completeSession}
+            onToggleTheme={wird.toggleTheme}
+            onUpdateSettings={wird.updateSettings}
           />
         )}
         {view === 'stats' && <StatsView statistics={wird.statistics} />}

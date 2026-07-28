@@ -4,6 +4,7 @@ import { WirdService, type PlanInput, type SettingsInput } from '../services/wir
 export function registerWirdIpc(service: WirdService, onScheduleChanged?: () => void): void {
   ipcMain.handle('wird:quran:get-surahs', () => service.getSurahs())
   ipcMain.handle('wird:quran:get-page', (_event, page: unknown) => service.getPage(page))
+  ipcMain.handle('wird:quran:get-pages', (_event, pages: unknown) => service.getPages(pages))
   ipcMain.handle('wird:quran:get-ayah', (_event, surah: unknown, ayah: unknown) =>
     service.getAyah(surah, ayah),
   )
@@ -40,6 +41,12 @@ export function registerWirdIpc(service: WirdService, onScheduleChanged?: () => 
     'wird:session:save-progress',
     (_event, sessionId: unknown, globalNumber: unknown) =>
       service.saveSessionProgress(sessionId, globalNumber),
+  )
+  ipcMain.handle('wird:session:save-reader-state', (_event, sessionId: unknown, state: unknown) =>
+    service.saveReaderState(sessionId, state),
+  )
+  ipcMain.handle('wird:session:get-reader-state', (_event, sessionId: unknown) =>
+    service.getReaderState(sessionId),
   )
 
   ipcMain.handle('wird:statistics:get', () => service.getStatistics())

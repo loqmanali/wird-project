@@ -71,6 +71,14 @@ export class WirdService {
     return this.quran.getPage(assertInteger(page, 1, 604, 'page'))
   }
 
+  getPages(pagesValue: unknown) {
+    if (!Array.isArray(pagesValue) || pagesValue.length < 1 || pagesValue.length > 2) {
+      throw new Error('One or two pages are required')
+    }
+    const pages = [...new Set(pagesValue.map((page) => assertInteger(page, 1, 604, 'page')))]
+    return pages.map((page) => ({ page, ayahs: this.quran.getPage(page) }))
+  }
+
   getAyah(surah: unknown, ayah: unknown) {
     const surahNumber = assertInteger(surah, 1, 114, 'surah')
     const ayahNumber = assertInteger(ayah, 1, 286, 'ayah')
@@ -502,6 +510,51 @@ export class WirdService {
       )
       .run(ayah.surahNumber, ayah.ayahNumber, ayah.page, ayah.globalNumber, sessionId)
     return this.getSession(sessionId)
+  }
+
+  saveReaderState(sessionIdValue: unknown, stateValue: unknown) {
+    const sessionId = assertInteger(sessionIdValue, 1, Number.MAX_SAFE_INTEGER, 'session')
+    const session = this.getSession(sessionId) as Record<string, unknown>
+    if (session.status !== 'in_progress') throw new Error('Reader state requires an active session')
+    if (!stateValue || typeof stateValue !== 'object') throw new Error('Invalid reader state')
+    const state = stateValue as Record<string, unknown>
+    const page = assertInteger(state.page, 1, 604, 'page')
+    const selectedGlobalAyah =
+      state.selectedGlobalAyah === null || state.selectedGlobalAyah === undefined
+        ? null
+        : assertInteger(state.selectedGlobalAyah, 1, 6236, 'global ayah')
+    if (selectedGlobalAyah !== null && selectedGlobalAyah < Number(session.startGlobalAyah)) {
+      throw new Error('Reader position cannot precede the session start')
+    }
+    const scrollPosition = Number(state.scrollPosition ?? 0)
+    if (!Number.isFinite(scrollPosition) || scrollPosition < 0 || scrollPosition > 10_000_000) {
+      throw new Error('Invalid scroll position')
+    }
+    this.userDb
+      .prepare(
+        `INSERT INTO reader_state (session_id, page, selected_global_ayah, scroll_position, updated_at)
+         VALUES (?, ?, ?, ?, ?)
+         ON CONFLICT(session_id) DO UPDATE SET
+           page = excluded.page,
+           selected_global_ayah = excluded.selected_global_ayah,
+           scroll_position = excluded.scroll_position,
+           updated_at = excluded.updated_at`,
+      )
+      .run(sessionId, page, selectedGlobalAyah, scrollPosition, isoNow())
+    return this.getReaderState(sessionId)
+  }
+
+  getReaderState(sessionIdValue: unknown) {
+    const sessionId = assertInteger(sessionIdValue, 1, Number.MAX_SAFE_INTEGER, 'session')
+    this.getSession(sessionId)
+    const row = this.userDb
+      .prepare(
+        `SELECT page, selected_global_ayah AS selectedGlobalAyah,
+                scroll_position AS scrollPosition, updated_at AS updatedAt
+         FROM reader_state WHERE session_id = ?`,
+      )
+      .get(sessionId)
+    return row ?? null
   }
 
   completeSession(sessionIdValue: unknown, globalNumberValue: unknown) {

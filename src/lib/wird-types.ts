@@ -49,6 +49,13 @@ export type QuranAyah = {
   quarter: number | null
 }
 
+export type ReaderState = {
+  page: number
+  selectedGlobalAyah: number | null
+  scrollPosition: number
+  updatedAt?: string
+}
+
 export type Surah = {
   number: number
   name: string
@@ -103,6 +110,7 @@ export type WirdApi = {
   quran: {
     getSurahs: () => Promise<Surah[]>
     getPage: (page: number) => Promise<QuranAyah[]>
+    getPages: (pages: number[]) => Promise<Array<{ page: number; ayahs: QuranAyah[] }>>
     getAyah: (surah: number, ayah: number) => Promise<QuranAyah | null>
     getNextAyah: (globalNumber: number) => Promise<QuranAyah | null>
   }
@@ -120,6 +128,8 @@ export type WirdApi = {
     ) => Promise<{ session: ReadingSession; nextAyah: QuranAyah | null; reachedEnd: boolean }>
     saveProgress: (sessionId: number, globalNumber: number) => Promise<ReadingSession>
     openScheduled: (sessionId: number) => Promise<ReadingSession>
+    saveReaderState: (sessionId: number, state: ReaderState) => Promise<ReaderState>
+    getReaderState: (sessionId: number) => Promise<ReaderState | null>
   }
   statistics: {
     get: () => Promise<Statistics | null>

@@ -5,6 +5,7 @@ import type {
   ReadingPlan,
   ReadingSession,
   Statistics,
+  ReaderState,
   WirdSettings,
 } from '@/lib/wird-types'
 
@@ -142,9 +143,12 @@ export function useWird() {
   }, [])
 
   const saveSessionProgress = useCallback(
-    async (globalNumber: number) => {
+    async (globalNumber: number | null, readerState: ReaderState) => {
       if (!window.wird || !activeSession) return
-      await window.wird.session.saveProgress(activeSession.id, globalNumber)
+      await window.wird.session.saveReaderState(activeSession.id, readerState)
+      if (globalNumber !== null) {
+        await window.wird.session.saveProgress(activeSession.id, globalNumber)
+      }
       await window.wird.focus.exit()
       setActiveSession(null)
       await refresh(false)

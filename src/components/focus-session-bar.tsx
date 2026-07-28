@@ -2,10 +2,11 @@ import { CheckCircle2, Clock3, LogOut } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { toArabicDigits } from '@/components/ornaments'
 
-export function FocusSessionBar({ sessionNumber, startTime, duration, timeLabel, overtime, onLeave, onComplete }: {
+export function FocusSessionBar({ sessionNumber, startTime, duration, page, timeLabel, overtime, onLeave, onComplete }: {
   sessionNumber: number
   startTime: string
   duration: number
+  page?: number
   timeLabel: string
   overtime: boolean
   onLeave: () => void
@@ -15,7 +16,7 @@ export function FocusSessionBar({ sessionNumber, startTime, duration, timeLabel,
     <div className="focus-session-bar" role="status" aria-label="بيانات جلسة الورد">
       <div className="focus-session-identity">
         <strong>جلسة الورد {toArabicDigits(sessionNumber)}</strong>
-        <span>البداية {startTime} · {toArabicDigits(duration)} دقيقة</span>
+        <span>البداية {startTime} · {toArabicDigits(duration)} دقيقة{page ? ` · الصفحة ${toArabicDigits(page)}` : ''}</span>
       </div>
       <div className={overtime ? 'focus-timer is-overtime' : 'focus-timer'}>
         <Clock3 aria-hidden="true" />

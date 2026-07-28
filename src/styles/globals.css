@@ -3,6 +3,8 @@
 @import 'shadcn/tailwind.css';
 @import './responsive.css';
 @import './focus-mode.css';
+@import './mushaf.css';
+@import './mushaf-responsive.css';
 
 @custom-variant dark (&:is(.dark *));
 
@@ -41,9 +43,9 @@
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-ring: var(--sidebar-ring);
 
-  --font-sans: 'Segoe UI', Tahoma, Arial, sans-serif;
-  --font-serif: 'Segoe UI', Tahoma, Arial, sans-serif;
-  --font-quran: 'Traditional Arabic', 'Arabic Typesetting', serif;
+  --font-sans: 'Thmanyah Text', 'Segoe UI', Tahoma, Arial, sans-serif;
+  --font-serif: 'Thmanyah Display', 'Segoe UI', Tahoma, Arial, sans-serif;
+  --font-quran: 'Kitab', 'Amiri', 'Traditional Arabic', serif;
 
   --radius-sm: calc(var(--radius) * 0.6);
   --radius-md: calc(var(--radius) * 0.8);

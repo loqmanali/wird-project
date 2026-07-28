@@ -1,0 +1,77 @@
+import assert from 'node:assert/strict'
+import fs from 'node:fs'
+import os from 'node:os'
+import path from 'node:path'
+import { createRequire } from 'node:module'
+
+const require = createRequire(import.meta.url)
+const { QuranDatabase } = require('../electron/dist/database/quran-database.js')
+const { UserDatabase } = require('../electron/dist/database/user-database.js')
+const { WirdService } = require('../electron/dist/services/wird-service.js')
+
+const temporaryDirectory = fs.mkdtempSync(path.join(os.tmpdir(), 'wird-phase5-'))
+let quran
+let user
+try {
+  quran = new QuranDatabase(path.resolve('resources/quran.db'))
+  user = new UserDatabase(path.join(temporaryDirectory, 'user.db'))
+  const service = new WirdService(quran, user)
+
+  const pages = service.getPages([1, 2])
+  assert.equal(pages.length, 2)
+  assert.equal(pages[0].page, 1)
+  assert.equal(pages[1].page, 2)
+  assert.ok(pages[0].ayahs.length > 0 && pages[1].ayahs.length > 0)
+  assert.throws(() => service.getPages([1, 2, 3]))
+  assert.throws(() => service.getPages([605]))
+
+  service.savePlan({
+    startType: 'ayah',
+    startSurah: 2,
+    startAyah: 25,
+    sessionsPerDay: 1,
+    repeatMode: 'daily',
+    repeatDays: [0, 1, 2, 3, 4, 5, 6],
+    times: [{ sessionOrder: 1, startTime: '06:00', durationMinutes: 20 }],
+  })
+  const session = service.startSession(Number(service.getTodaySessions()[0].id))
+  const state = service.saveReaderState(Number(session.id), {
+    page: 6,
+    selectedGlobalAyah: Number(session.startGlobalAyah) + 3,
+    scrollPosition: 412.5,
+  })
+  assert.equal(state.page, 6)
+  assert.equal(state.scrollPosition, 412.5)
+  assert.throws(() =>
+    service.saveReaderState(Number(session.id), {
+      page: 5,
+      selectedGlobalAyah: Number(session.startGlobalAyah) - 1,
+      scrollPosition: 0,
+    }),
+  )
+
+  user.close()
+  user = new UserDatabase(path.join(temporaryDirectory, 'user.db'))
+  const reopened = new WirdService(quran, user)
+  assert.equal(reopened.getReaderState(Number(session.id)).page, 6)
+
+  const mushafCss = fs.readFileSync('src/styles/mushaf-responsive.css', 'utf8')
+  const mushafPage = fs.readFileSync('src/components/mushaf/mushaf-page.tsx', 'utf8')
+  const divider = fs.readFileSync('src/components/mushaf/surah-divider.tsx', 'utf8')
+  assert.match(mushafCss, /max-width:\s*1199px/)
+  assert.match(mushafPage, /disabled=\{startGlobal !== null && ayah\.globalNumber < startGlobal\}/)
+  assert.match(divider, /number !== 1 && number !== 9/)
+
+  console.log('Phase 5 integration tests passed')
+  console.log('')
+  console.log('Two-page ordered loading: passed')
+  console.log('Page request validation: passed')
+  console.log('Reader state persistence: passed')
+  console.log('Pre-start ayah protection: passed')
+  console.log('At-Tawbah basmala exclusion: passed')
+  console.log('1200px responsive breakpoint: passed')
+} finally {
+  user?.close()
+  quran?.close()
+  fs.rmSync(temporaryDirectory, { recursive: true, force: true })
+}

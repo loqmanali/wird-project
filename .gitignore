@@ -17,3 +17,5 @@ release/
 .DS_Store
 release-electron-runtime/
 release-electron-runtime/win-unpacked/
+release-phase4-final
+release-phase5-pre-contrast-fix

@@ -71,6 +71,15 @@ export const USER_DATABASE_SCHEMA = `
     close_behavior TEXT NOT NULL DEFAULT 'tray' CHECK (close_behavior IN ('tray', 'quit'))
   );
 
+  CREATE TABLE IF NOT EXISTS reader_state (
+    session_id INTEGER PRIMARY KEY,
+    page INTEGER NOT NULL CHECK (page BETWEEN 1 AND 604),
+    selected_global_ayah INTEGER,
+    scroll_position REAL NOT NULL DEFAULT 0,
+    updated_at TEXT NOT NULL,
+    FOREIGN KEY (session_id) REFERENCES reading_sessions(id) ON DELETE CASCADE
+  );
+
   CREATE INDEX IF NOT EXISTS idx_sessions_plan_date
   ON reading_sessions(plan_id, scheduled_date, scheduled_time);
 

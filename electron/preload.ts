@@ -9,6 +9,7 @@ contextBridge.exposeInMainWorld('wird', {
   quran: {
     getSurahs: () => ipcRenderer.invoke('wird:quran:get-surahs'),
     getPage: (page: number) => ipcRenderer.invoke('wird:quran:get-page', page),
+    getPages: (pages: number[]) => ipcRenderer.invoke('wird:quran:get-pages', pages),
     getAyah: (surah: number, ayah: number) =>
       ipcRenderer.invoke('wird:quran:get-ayah', surah, ayah),
     getNextAyah: (globalNumber: number) =>
@@ -28,6 +29,10 @@ contextBridge.exposeInMainWorld('wird', {
       ipcRenderer.invoke('wird:session:save-progress', sessionId, globalNumber),
     openScheduled: (sessionId: number) =>
       ipcRenderer.invoke('wird:session:open-scheduled', sessionId),
+    saveReaderState: (sessionId: number, state: unknown) =>
+      ipcRenderer.invoke('wird:session:save-reader-state', sessionId, state),
+    getReaderState: (sessionId: number) =>
+      ipcRenderer.invoke('wird:session:get-reader-state', sessionId),
   },
   statistics: {
     get: () => ipcRenderer.invoke('wird:statistics:get'),
