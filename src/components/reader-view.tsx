@@ -10,6 +10,7 @@ import { ReadingToolbar } from '@/components/mushaf/reading-toolbar'
 import { toArabicDigits } from '@/components/ornaments'
 import type {
   QuranAyah,
+  MushafPageLayout,
   ReaderState,
   ReminderStatus,
   ReadingPlan,
@@ -53,8 +54,10 @@ export function ReaderView({
   onUpdateSettings: (change: Partial<WirdSettings>) => void | Promise<void>
 }) {
   const [page, setPage] = useState(plan.progress.currentPage)
-  const [pages, setPages] = useState<Map<number, QuranAyah[]>>(new Map())
-  const cacheRef = useRef<Map<number, QuranAyah[]>>(new Map())
+  const [layouts, setLayouts] = useState<Map<number, MushafPageLayout>>(new Map())
+  const layoutCacheRef = useRef<Map<number, MushafPageLayout>>(new Map())
+  const [quranPages, setQuranPages] = useState<Map<number, QuranAyah[]>>(new Map())
+  const quranCacheRef = useRef<Map<number, QuranAyah[]>>(new Map())
   const [selectedGlobal, setSelectedGlobal] = useState<number | null>(null)
   const [loading, setLoading] = useState(true)
   const [remaining, setRemaining] = useState(0)
@@ -91,8 +94,17 @@ export function ReaderView({
 
   const step = isWide ? 2 : 1
   const startGlobal = activeSession?.startGlobalAyah ?? null
-  const allLoadedAyahs = useMemo(() => [...pages.values()].flat(), [pages])
+  const allLoadedAyahs = useMemo(() => [...quranPages.values()].flat(), [quranPages])
   const selectedAyah = allLoadedAyahs.find((ayah) => ayah.globalNumber === selectedGlobal)
+  const verseGlobals = useMemo(
+    () => new Map(allLoadedAyahs.map((ayah) => [`${ayah.surahNumber}:${ayah.ayahNumber}`, ayah.globalNumber])),
+    [allLoadedAyahs],
+  )
+  const selectedVerseKey = selectedAyah ? `${selectedAyah.surahNumber}:${selectedAyah.ayahNumber}` : null
+  const startVerseKey =
+    activeSession?.startSurah && activeSession?.startAyah
+      ? `${activeSession.startSurah}:${activeSession.startAyah}`
+      : null
 
   const loadSpread = useCallback(async (currentPage: number) => {
     if (!window.wird) {
@@ -101,18 +113,28 @@ export function ReaderView({
     }
     const wanted = [currentPage]
     if (currentPage < 604) wanted.push(currentPage + 1)
-    const missing = wanted.filter((number) => !cacheRef.current.has(number))
+    const missingLayouts = wanted.filter((number) => !layoutCacheRef.current.has(number))
+    const missingQuran = wanted.filter((number) => !quranCacheRef.current.has(number))
     setLoading(true)
     try {
-      if (missing.length) {
-        const loaded = await window.wird.quran.getPages(missing.slice(0, 2))
-        for (const result of loaded) cacheRef.current.set(result.page, result.ayahs)
-        while (cacheRef.current.size > 6) {
-          const oldest = cacheRef.current.keys().next().value
-          if (typeof oldest === 'number') cacheRef.current.delete(oldest)
+      const [loadedLayouts, loadedQuran] = await Promise.all([
+        missingLayouts.length
+          ? window.wird.mushaf.getPagesLayout(missingLayouts.slice(0, 2))
+          : Promise.resolve([]),
+        missingQuran.length
+          ? window.wird.quran.getPages(missingQuran.slice(0, 2))
+          : Promise.resolve([]),
+      ])
+      for (const layout of loadedLayouts) layoutCacheRef.current.set(layout.pageNumber, layout)
+      for (const result of loadedQuran) quranCacheRef.current.set(result.page, result.ayahs)
+      for (const cache of [layoutCacheRef.current, quranCacheRef.current]) {
+        while (cache.size > 6) {
+          const oldest = cache.keys().next().value
+          if (typeof oldest === 'number') cache.delete(oldest)
         }
       }
-      setPages(new Map(cacheRef.current))
+      setLayouts(new Map(layoutCacheRef.current))
+      setQuranPages(new Map(quranCacheRef.current))
     } finally {
       setLoading(false)
     }
@@ -150,7 +172,7 @@ export function ReaderView({
 
   useEffect(() => {
     const restore = pendingRestoreRef.current
-    if (!restore || !pages.has(restore.page)) return
+    if (!restore || !layouts.has(restore.page)) return
     window.requestAnimationFrame(() => {
       if (restore.scrollPosition > 0) {
         window.scrollTo({ top: restore.scrollPosition })
@@ -159,7 +181,7 @@ export function ReaderView({
       }
       pendingRestoreRef.current = null
     })
-  }, [pages])
+  }, [layouts])
 
   useEffect(() => {
     if (!activeSession?.startedAt) {
@@ -304,14 +326,19 @@ export function ReaderView({
       {selectionRequired && <p role="alert" className="mb-3 rounded-lg bg-gold/10 px-4 py-2 text-center text-sm font-medium">حدد الآية التي وصلت إليها أولًا.</p>}
       <MushafSpread
         currentPage={page}
-        pages={pages}
+        layouts={layouts}
         loading={loading}
-        showNumbers={settings.showAyahNumbers}
-        fontSize={settings.quranFontSize}
+        selectedVerseKey={selectedVerseKey}
+        startVerseKey={startVerseKey}
         startGlobal={startGlobal}
-        selectedGlobal={selectedGlobal}
-        onSelect={(ayah) => {
-          if (!activeSession || (startGlobal !== null && ayah.globalNumber < startGlobal)) return
+        verseGlobals={verseGlobals}
+        onSelect={(verseKey) => {
+          const [surahNumber, ayahNumber] = verseKey.split(':').map(Number)
+          const ayah = allLoadedAyahs.find(
+            (candidate) =>
+              candidate.surahNumber === surahNumber && candidate.ayahNumber === ayahNumber,
+          )
+          if (!activeSession || !ayah || (startGlobal !== null && ayah.globalNumber < startGlobal)) return
           setSelectedGlobal(ayah.globalNumber)
           setSelectionRequired(false)
         }}

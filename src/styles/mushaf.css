@@ -256,3 +256,145 @@
 .single-label {
   display: none;
 }
+
+/* QCF V2 exact-line canvas. Responsive scaling changes the canvas size only. */
+.qcf-spread {
+  min-height: 0;
+  align-items: start;
+}
+
+.mushaf-page-canvas {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 2 / 3;
+  container-type: inline-size;
+  overflow: hidden;
+  padding: 5.5cqw 5.4cqw 4.6cqw;
+  color: #17130e;
+  background:
+    radial-gradient(circle at 20% 10%, rgb(255 255 255 / .45), transparent 35%),
+    linear-gradient(100deg, #fffaf0, #f8edd8);
+}
+
+.dark .mushaf-page-canvas {
+  color: #f5f1e7;
+  background:
+    radial-gradient(circle at 20% 10%, rgb(255 255 255 / .035), transparent 38%),
+    linear-gradient(100deg, #30343a, #292d32);
+}
+
+.mushaf-left-page .mushaf-page-canvas {
+  background:
+    radial-gradient(circle at 80% 10%, rgb(255 255 255 / .45), transparent 35%),
+    linear-gradient(80deg, #f8edd8, #fffaf0);
+}
+
+.dark .mushaf-left-page .mushaf-page-canvas {
+  background:
+    radial-gradient(circle at 80% 10%, rgb(255 255 255 / .035), transparent 38%),
+    linear-gradient(80deg, #292d32, #30343a);
+}
+
+.mushaf-lines {
+  display: grid;
+  width: 100%;
+  height: 100%;
+  direction: rtl;
+  font-size: 5.25cqw;
+  line-height: 1;
+}
+
+.mushaf-line {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  justify-content: center;
+  direction: rtl;
+  white-space: nowrap;
+  overflow: visible;
+}
+
+.mushaf-line--normal {
+  justify-content: center;
+}
+
+.mushaf-line--centered,
+.mushaf-line--bismillah,
+.mushaf-line--surah-header {
+  justify-content: center;
+}
+
+.mushaf-line--surah-header {
+  margin-block: .08em;
+  border: 1px solid color-mix(in srgb, var(--gold) 48%, transparent);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--gold) 8%, transparent);
+  font-family: 'Thmanyah Display', serif;
+  font-size: .7em;
+  font-weight: 700;
+}
+
+.mushaf-line--bismillah {
+  font-family: 'Kitab', serif;
+  font-size: .78em;
+}
+
+.qcf-word {
+  display: inline-block;
+  flex: 0 0 auto;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: .12em;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  line-height: 1;
+  white-space: nowrap;
+  transition: color 120ms ease, background-color 120ms ease;
+}
+
+.qcf-word:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--gold) 12%, transparent);
+}
+
+.qcf-word:disabled {
+  cursor: default;
+  opacity: .48;
+}
+
+.qcf-word.is-selected {
+  color: var(--primary);
+  background: color-mix(in srgb, var(--primary) 13%, transparent);
+}
+
+.dark .qcf-word.is-selected {
+  color: #6fd1d8;
+}
+
+.qcf-word.is-session-start {
+  box-shadow: inset 0 -.09em color-mix(in srgb, var(--gold) 65%, transparent);
+}
+
+.qcf-page-number {
+  position: absolute;
+  inset: auto 0 1.7cqw;
+  text-align: center;
+  font: 700 2.2cqw 'Thmanyah Text', sans-serif;
+  color: color-mix(in srgb, currentColor 72%, transparent);
+}
+
+.mushaf-page-state {
+  display: flex;
+  width: 100%;
+  aspect-ratio: 2 / 3;
+  align-items: center;
+  justify-content: center;
+  gap: .5rem;
+  background: var(--card);
+  color: var(--muted-foreground);
+}
+
+.mushaf-page-state.is-error {
+  color: var(--destructive);
+}

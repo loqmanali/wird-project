@@ -56,6 +56,32 @@ export type ReaderState = {
   updatedAt?: string
 }
 
+export type MushafWord = {
+  id: number
+  verseKey: string
+  surahNumber: number
+  ayahNumber: number
+  wordPosition: number
+  charType: string
+  codeV2: string
+  fallbackText: string
+}
+
+export type MushafLine = {
+  lineNumber: number
+  lineType: 'normal' | 'centered' | 'surah-header' | 'bismillah'
+  surahNumber: number | null
+  words: MushafWord[]
+}
+
+export type MushafPageLayout = {
+  pageNumber: number
+  lineCount: number
+  fontFile: string
+  fontName: string
+  lines: MushafLine[]
+}
+
 export type Surah = {
   number: number
   name: string
@@ -107,6 +133,10 @@ export type Statistics = {
 }
 
 export type WirdApi = {
+  mushaf: {
+    getPageLayout: (page: number) => Promise<MushafPageLayout>
+    getPagesLayout: (pages: number[]) => Promise<MushafPageLayout[]>
+  }
   quran: {
     getSurahs: () => Promise<Surah[]>
     getPage: (page: number) => Promise<QuranAyah[]>

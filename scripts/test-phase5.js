@@ -8,12 +8,15 @@ const require = createRequire(import.meta.url)
 const { QuranDatabase } = require('../electron/dist/database/quran-database.js')
 const { UserDatabase } = require('../electron/dist/database/user-database.js')
 const { WirdService } = require('../electron/dist/services/wird-service.js')
+const { MushafLayoutDatabase } = require('../electron/dist/database/mushaf-layout-database.js')
 
 const temporaryDirectory = fs.mkdtempSync(path.join(os.tmpdir(), 'wird-phase5-'))
 let quran
 let user
+let mushaf
 try {
   quran = new QuranDatabase(path.resolve('resources/quran.db'))
+  mushaf = new MushafLayoutDatabase(path.resolve('resources/mushaf-layout.db'))
   user = new UserDatabase(path.join(temporaryDirectory, 'user.db'))
   const service = new WirdService(quran, user)
 
@@ -56,11 +59,22 @@ try {
   assert.equal(reopened.getReaderState(Number(session.id)).page, 6)
 
   const mushafCss = fs.readFileSync('src/styles/mushaf-responsive.css', 'utf8')
-  const mushafPage = fs.readFileSync('src/components/mushaf/mushaf-page.tsx', 'utf8')
-  const divider = fs.readFileSync('src/components/mushaf/surah-divider.tsx', 'utf8')
+  const exactCss = fs.readFileSync('src/styles/mushaf.css', 'utf8')
+  const mushafLine = fs.readFileSync('src/components/mushaf/mushaf-line.tsx', 'utf8')
+  const pageFive = mushaf.getPageLayout(5)
+  assert.equal(pageFive.lines.length, 15)
+  assert.ok(pageFive.lines.some((line) => line.words.length > 0))
+  assert.equal(mushaf.getPagesLayout([5, 6]).length, 2)
+  assert.throws(() => mushaf.getPagesLayout([1, 2, 3]))
+  assert.ok(
+    !mushaf
+      .getPageLayout(187)
+      .lines.some((line) => line.lineType === 'bismillah' && line.surahNumber === 9),
+  )
   assert.match(mushafCss, /max-width:\s*1199px/)
-  assert.match(mushafPage, /disabled=\{startGlobal !== null && ayah\.globalNumber < startGlobal\}/)
-  assert.match(divider, /number !== 1 && number !== 9/)
+  assert.match(exactCss, /white-space:\s*nowrap/)
+  assert.doesNotMatch(exactCss, /\.mushaf-line[\s\S]{0,200}flex-wrap:\s*wrap/)
+  assert.match(mushafLine, /globalNumber < startGlobal/)
 
   console.log('Phase 5 integration tests passed')
   console.log('')
@@ -70,8 +84,10 @@ try {
   console.log('Pre-start ayah protection: passed')
   console.log('At-Tawbah basmala exclusion: passed')
   console.log('1200px responsive breakpoint: passed')
+  console.log('QCF fixed-line rendering contract: passed')
 } finally {
   user?.close()
   quran?.close()
+  mushaf?.close()
   fs.rmSync(temporaryDirectory, { recursive: true, force: true })
 }

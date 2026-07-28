@@ -6,6 +6,11 @@ contextBridge.exposeInMainWorld('wirdDesktop', {
 })
 
 contextBridge.exposeInMainWorld('wird', {
+  mushaf: {
+    getPageLayout: (page: number) => ipcRenderer.invoke('wird:mushaf:get-page-layout', page),
+    getPagesLayout: (pages: number[]) =>
+      ipcRenderer.invoke('wird:mushaf:get-pages-layout', pages),
+  },
   quran: {
     getSurahs: () => ipcRenderer.invoke('wird:quran:get-surahs'),
     getPage: (page: number) => ipcRenderer.invoke('wird:quran:get-page', page),

@@ -13,6 +13,11 @@
     min-height: min(76vh, 52rem);
   }
 
+  .mushaf-page-canvas {
+    width: min(100%, 46rem);
+    margin-inline: auto;
+  }
+
   .wide-label {
     display: none;
   }

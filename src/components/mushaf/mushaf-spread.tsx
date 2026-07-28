@@ -1,35 +1,39 @@
 import { Loader2 } from 'lucide-react'
 import { MushafCenterBinding } from './mushaf-center-binding'
-import { MushafPage } from './mushaf-page'
-import type { QuranAyah } from '@/lib/wird-types'
+import { MushafPageCanvas } from './mushaf-page-canvas'
+import type { MushafPageLayout } from '@/lib/wird-types'
 
-export function MushafSpread({ currentPage, pages, loading, showNumbers, fontSize, startGlobal, selectedGlobal, onSelect }: {
+export function MushafSpread({ currentPage, layouts, loading, selectedVerseKey, startVerseKey, startGlobal, verseGlobals, onSelect }: {
   currentPage: number
-  pages: Map<number, QuranAyah[]>
+  layouts: Map<number, MushafPageLayout>
   loading: boolean
-  showNumbers: boolean
-  fontSize: number
+  selectedVerseKey: string | null
+  startVerseKey: string | null
   startGlobal: number | null
-  selectedGlobal: number | null
-  onSelect: (ayah: QuranAyah) => void
+  verseGlobals: Map<string, number>
+  onSelect: (verseKey: string) => void
 }) {
-  const right = pages.get(currentPage) ?? []
-  const leftPage = currentPage < 604 ? currentPage + 1 : null
-  const left = leftPage ? pages.get(leftPage) ?? [] : []
-  if (loading && right.length === 0) {
-    return <div className="mushaf-loading"><Loader2 className="animate-spin" />جاري تحميل الصفحة…</div>
+  const right = layouts.get(currentPage)
+  const left = currentPage < 604 ? layouts.get(currentPage + 1) : null
+  if (loading && !right) {
+    return <div className="mushaf-loading"><Loader2 className="animate-spin" />جاري تحميل تخطيط الصفحة…</div>
   }
+  if (!right) return <div className="mushaf-loading">بيانات تخطيط الصفحة غير متوفرة.</div>
+  const page = (layout: MushafPageLayout) => (
+    <MushafPageCanvas
+      key={layout.pageNumber}
+      layout={layout}
+      selectedVerseKey={selectedVerseKey}
+      startVerseKey={startVerseKey}
+      startGlobal={startGlobal}
+      verseGlobals={verseGlobals}
+      onSelect={onSelect}
+    />
+  )
   return (
-    <section className="mushaf-spread" dir="rtl" aria-label="المصحف المفتوح">
-      <MushafPage page={currentPage} ayahs={right} showNumbers={showNumbers} fontSize={fontSize} startGlobal={startGlobal} selectedGlobal={selectedGlobal} onSelect={onSelect} />
-      {leftPage && left.length > 0 && (
-        <>
-          <MushafCenterBinding />
-          <div className="mushaf-left-page">
-            <MushafPage page={leftPage} ayahs={left} showNumbers={showNumbers} fontSize={fontSize} startGlobal={startGlobal} selectedGlobal={selectedGlobal} onSelect={onSelect} />
-          </div>
-        </>
-      )}
+    <section className="mushaf-spread qcf-spread" dir="rtl" aria-label="مصحف المدينة">
+      {page(right)}
+      {left && <><MushafCenterBinding /><div className="mushaf-left-page">{page(left)}</div></>}
     </section>
   )
 }

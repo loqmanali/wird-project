@@ -1,6 +1,7 @@
 import { app, BrowserWindow, ipcMain, powerMonitor, shell } from 'electron'
 import path from 'node:path'
 import { QuranDatabase } from './database/quran-database'
+import { MushafLayoutDatabase } from './database/mushaf-layout-database'
 import { UserDatabase } from './database/user-database'
 import { registerWirdIpc } from './ipc/register-ipc'
 import { registerReminderIpc } from './ipc/reminder-ipc'
@@ -12,9 +13,11 @@ import { TrayService } from './services/tray-service'
 import { WindowsTaskScheduler } from './services/windows-task-scheduler'
 import { FocusModeService } from './services/focus-mode-service'
 import { registerFocusModeIpc } from './ipc/focus-mode-ipc'
+import { registerMushafLayoutIpc } from './ipc/mushaf-layout-ipc'
 
 let mainWindow: BrowserWindow | null = null
 let quranDatabase: QuranDatabase | null = null
+let mushafLayoutDatabase: MushafLayoutDatabase | null = null
 let userDatabase: UserDatabase | null = null
 let wirdService: WirdService | null = null
 let reminderService: ReminderService | null = null
@@ -34,6 +37,12 @@ function getQuranDatabasePath(): string {
   return app.isPackaged
     ? path.join(process.resourcesPath, 'quran.db')
     : path.join(app.getAppPath(), 'resources', 'quran.db')
+}
+
+function getMushafLayoutDatabasePath(): string {
+  return app.isPackaged
+    ? path.join(process.resourcesPath, 'mushaf-layout.db')
+    : path.join(app.getAppPath(), 'resources', 'mushaf-layout.db')
 }
 
 function getTrayIconPath(): string {
@@ -175,6 +184,7 @@ if (!hasSingleInstanceLock) {
     ipcMain.handle('wird:get-app-version', () => app.getVersion())
 
     quranDatabase = new QuranDatabase(getQuranDatabasePath())
+    mushafLayoutDatabase = new MushafLayoutDatabase(getMushafLayoutDatabasePath())
     userDatabase = new UserDatabase(getUserDatabasePath())
     wirdService = new WirdService(quranDatabase, userDatabase)
     const taskScheduler = new WindowsTaskScheduler()
@@ -190,6 +200,7 @@ if (!hasSingleInstanceLock) {
       void reminderService?.rescheduleTask()
       trayService?.refresh()
     })
+    registerMushafLayoutIpc(mushafLayoutDatabase)
     registerReminderIpc(wirdService, reminderService, openScheduledSession)
     registerDesktopSettingsIpc(wirdService, startupService)
 
@@ -236,11 +247,13 @@ if (!hasSingleInstanceLock) {
     reminderService?.stop()
     trayService?.destroy()
     quranDatabase?.close()
+    mushafLayoutDatabase?.close()
     userDatabase?.close()
     reminderService = null
     trayService = null
     wirdService = null
     quranDatabase = null
+    mushafLayoutDatabase = null
     userDatabase = null
     focusModeService = null
   })

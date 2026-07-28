@@ -1,0 +1,61 @@
+import { useEffect, useState } from 'react'
+import { AlertCircle, Loader2 } from 'lucide-react'
+import { toArabicDigits } from '@/components/ornaments'
+import type { MushafPageLayout } from '@/lib/wird-types'
+import { MushafLine } from './mushaf-line'
+import { loadMushafPageFont } from './mushaf-page-font'
+
+export function MushafPageCanvas({ layout, selectedVerseKey, startVerseKey, startGlobal, verseGlobals, onSelect }: {
+  layout: MushafPageLayout
+  selectedVerseKey: string | null
+  startVerseKey: string | null
+  startGlobal: number | null
+  verseGlobals: Map<string, number>
+  onSelect: (verseKey: string) => void
+}) {
+  const [fontState, setFontState] = useState<'loading' | 'ready' | 'error'>('loading')
+  useEffect(() => {
+    let cancelled = false
+    setFontState('loading')
+    void loadMushafPageFont(layout.pageNumber)
+      .then(() => !cancelled && setFontState('ready'))
+      .catch(() => !cancelled && setFontState('error'))
+    return () => {
+      cancelled = true
+    }
+  }, [layout.pageNumber])
+
+  if (fontState === 'loading') {
+    return <div className="mushaf-page-state"><Loader2 className="animate-spin" />جاري تحميل خط الصفحة…</div>
+  }
+  if (fontState === 'error') {
+    return <div className="mushaf-page-state is-error"><AlertCircle />تعذر تحميل خط QCF الخاص بهذه الصفحة.</div>
+  }
+  return (
+    <article
+      data-page={layout.pageNumber}
+      className={`mushaf-page-canvas mushaf-page-canvas--${layout.pageNumber <= 2 ? 'opening' : 'standard'}`}
+    >
+      <div
+        className="mushaf-lines"
+        style={{
+          gridTemplateRows: `repeat(${layout.lineCount}, minmax(0, 1fr))`,
+          fontFamily: `"${layout.fontName}"`,
+        }}
+      >
+        {layout.lines.map((line) => (
+          <MushafLine
+            key={line.lineNumber}
+            line={line}
+            selectedVerseKey={selectedVerseKey}
+            startVerseKey={startVerseKey}
+            startGlobal={startGlobal}
+            verseGlobals={verseGlobals}
+            onSelect={onSelect}
+          />
+        ))}
+      </div>
+      <footer className="qcf-page-number">{toArabicDigits(layout.pageNumber)}</footer>
+    </article>
+  )
+}
