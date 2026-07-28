@@ -15,3 +15,5 @@ dist/
 electron/dist/
 release/
 .DS_Store
+release-electron-runtime/
+release-electron-runtime/win-unpacked/
