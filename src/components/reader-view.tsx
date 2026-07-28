@@ -1,0 +1,290 @@
+import { useEffect, useMemo, useState } from 'react'
+import {
+  BookOpenCheck,
+  CheckCircle2,
+  ChevronLeft,
+  ChevronRight,
+  Clock,
+  Loader2,
+  LogOut,
+  Play,
+  Timer,
+} from 'lucide-react'
+import { Button } from '@/components/ui/button'
+import { AyahMarker, OrnamentDivider, toArabicDigits } from '@/components/ornaments'
+import type {
+  QuranAyah,
+  ReadingPlan,
+  ReadingSession,
+  WirdSettings,
+} from '@/lib/wird-types'
+import { cn } from '@/lib/utils'
+
+function formatRemaining(seconds: number): string {
+  const minutes = Math.floor(seconds / 60)
+  const remainder = seconds % 60
+  return `${toArabicDigits(String(minutes).padStart(2, '0'))}:${toArabicDigits(
+    String(remainder).padStart(2, '0'),
+  )}`
+}
+
+export function ReaderView({
+  plan,
+  sessions,
+  activeSession,
+  settings,
+  onStart,
+  onSaveProgress,
+  onComplete,
+}: {
+  plan: ReadingPlan
+  sessions: ReadingSession[]
+  activeSession: ReadingSession | null
+  settings: WirdSettings
+  onStart: (sessionId: number) => Promise<ReadingSession | null>
+  onSaveProgress: (globalNumber: number) => Promise<void>
+  onComplete: (globalNumber: number) => Promise<unknown>
+}) {
+  const [page, setPage] = useState(plan.progress.currentPage)
+  const [ayahs, setAyahs] = useState<QuranAyah[]>([])
+  const [selectedGlobal, setSelectedGlobal] = useState(
+    activeSession?.endGlobalAyah ?? activeSession?.startGlobalAyah ?? plan.progress.currentGlobalAyah,
+  )
+  const [loading, setLoading] = useState(true)
+  const [remaining, setRemaining] = useState(0)
+  const [continueAfterTime, setContinueAfterTime] = useState(false)
+  const [confirming, setConfirming] = useState(false)
+  const [reachedEnd, setReachedEnd] = useState(false)
+
+  const availableSession = useMemo(
+    () => {
+      const inProgress = sessions.find((session) => session.status === 'in_progress')
+      if (inProgress) return inProgress
+      const scheduled = sessions.filter((session) => session.status === 'scheduled')
+      const now = new Date()
+      const currentTime = `${String(now.getHours()).padStart(2, '0')}:${String(
+        now.getMinutes(),
+      ).padStart(2, '0')}`
+      return (
+        scheduled.find((session) => session.scheduledTime >= currentTime) ??
+        scheduled[scheduled.length - 1]
+      )
+    },
+    [sessions],
+  )
+
+  useEffect(() => {
+    if (!activeSession) return
+    setPage(activeSession.endPage ?? activeSession.startPage ?? plan.progress.currentPage)
+    setSelectedGlobal(
+      activeSession.endGlobalAyah ??
+        activeSession.startGlobalAyah ??
+        plan.progress.currentGlobalAyah,
+    )
+  }, [activeSession, plan.progress.currentGlobalAyah, plan.progress.currentPage])
+
+  useEffect(() => {
+    let cancelled = false
+    if (!window.wird) {
+      setLoading(false)
+      return
+    }
+    setLoading(true)
+    window.wird.quran
+      .getPage(page)
+      .then((data) => {
+        if (!cancelled) setAyahs(data)
+      })
+      .finally(() => {
+        if (!cancelled) setLoading(false)
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [page])
+
+  useEffect(() => {
+    if (!activeSession?.startedAt) {
+      setRemaining(0)
+      return
+    }
+    const update = () => {
+      const end =
+        new Date(activeSession.startedAt!).getTime() + activeSession.durationMinutes * 60_000
+      setRemaining(Math.max(0, Math.ceil((end - Date.now()) / 1000)))
+    }
+    update()
+    const timer = window.setInterval(update, 1000)
+    return () => window.clearInterval(timer)
+  }, [activeSession])
+
+  const timeExpired = Boolean(activeSession?.startedAt && remaining === 0 && !continueAfterTime)
+  const selectedAyah = ayahs.find((ayah) => ayah.globalNumber === selectedGlobal)
+
+  async function start() {
+    if (!availableSession) return
+    const session = await onStart(availableSession.id)
+    if (session?.startPage) setPage(session.startPage)
+    if (session?.startGlobalAyah) setSelectedGlobal(session.startGlobalAyah)
+  }
+
+  async function complete() {
+    const result = (await onComplete(selectedGlobal)) as
+      | { reachedEnd?: boolean }
+      | null
+      | undefined
+    setReachedEnd(Boolean(result?.reachedEnd))
+    setConfirming(false)
+  }
+
+  return (
+    <div className="mx-auto max-w-3xl px-4 py-6">
+      <div className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-border bg-card p-5">
+        <div className="flex items-center gap-3">
+          <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-primary/10 text-primary">
+            <BookOpenCheck className="h-6 w-6" />
+          </div>
+          <div>
+            <h2 className="font-semibold text-foreground">جلسة الورد الحالية</h2>
+            <p className="text-sm text-muted-foreground">
+              الصفحة {toArabicDigits(page)}
+              {availableSession && ` — ${toArabicDigits(availableSession.durationMinutes)} دقيقة`}
+            </p>
+          </div>
+        </div>
+        {activeSession && (
+          <div className="flex items-center gap-2 rounded-full bg-primary/10 px-4 py-2 text-primary">
+            <Timer className="h-4 w-4" />
+            <span className="font-mono font-semibold">{formatRemaining(remaining)}</span>
+          </div>
+        )}
+      </div>
+
+      {timeExpired && (
+        <div className="mb-5 rounded-2xl border border-gold/40 bg-gold/10 p-5 text-center">
+          <Clock className="mx-auto mb-2 h-6 w-6 text-gold" />
+          <h3 className="font-semibold text-foreground">انتهى وقت الجلسة</h3>
+          <div className="mt-4 flex flex-wrap justify-center gap-2">
+            <Button onClick={() => setConfirming(true)}>إنهاء وحفظ الموضع</Button>
+            <Button variant="outline" onClick={() => setContinueAfterTime(true)}>
+              متابعة القراءة
+            </Button>
+          </div>
+        </div>
+      )}
+
+      {!window.wird && (
+        <div className="mb-5 rounded-2xl border border-border bg-card p-5 text-center text-muted-foreground">
+          قراءة القرآن المحلي متاحة داخل تطبيق سطح المكتب.
+        </div>
+      )}
+
+      <div className="overflow-hidden rounded-3xl border border-gold/30 bg-card shadow-lg shadow-black/5">
+        <div className="border-b border-gold/20 bg-primary px-6 py-3 text-center text-primary-foreground">
+          الصفحة {toArabicDigits(page)}
+        </div>
+        <div className="px-5 py-8 sm:px-10">
+          {loading ? (
+            <div className="flex justify-center py-16">
+              <Loader2 className="h-8 w-8 animate-spin text-primary" />
+            </div>
+          ) : (
+            <div
+              className="quran-text text-right text-foreground"
+              style={{ fontSize: `${settings.quranFontSize}px` }}
+            >
+              {ayahs.map((ayah) => (
+                <button
+                  key={ayah.globalNumber}
+                  type="button"
+                  onClick={() => activeSession && setSelectedGlobal(ayah.globalNumber)}
+                  className={cn(
+                    'inline rounded-lg px-1 text-right leading-loose transition',
+                    activeSession && selectedGlobal === ayah.globalNumber
+                      ? 'bg-primary/15 text-primary ring-1 ring-primary/40'
+                      : 'hover:bg-muted/70',
+                  )}
+                >
+                  {ayah.text}{' '}
+                  {settings.showAyahNumbers && <AyahMarker number={ayah.ayahNumber} />}
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
+      </div>
+
+      <OrnamentDivider className="my-6" />
+
+      <div className="mb-4 flex justify-center gap-2">
+        <Button
+          variant="outline"
+          onClick={() => setPage((current) => Math.max(1, current - 1))}
+          disabled={page === 1}
+        >
+          <ChevronRight className="h-4 w-4" />
+          السابقة
+        </Button>
+        <Button
+          variant="outline"
+          onClick={() => setPage((current) => Math.min(604, current + 1))}
+          disabled={page === 604}
+        >
+          التالية
+          <ChevronLeft className="h-4 w-4" />
+        </Button>
+      </div>
+
+      {!activeSession ? (
+        <Button
+          size="lg"
+          className="mx-auto flex h-12 px-8"
+          onClick={() => void start()}
+          disabled={!availableSession}
+        >
+          <Play className="h-5 w-5" />
+          {availableSession ? 'ابدأ الجلسة' : 'لا توجد جلسة اليوم'}
+        </Button>
+      ) : (
+        <div className="flex flex-wrap justify-center gap-3">
+          <Button
+            variant="outline"
+            size="lg"
+            onClick={() => void onSaveProgress(selectedGlobal)}
+          >
+            <LogOut className="h-4 w-4" />
+            حفظ والخروج
+          </Button>
+          <Button size="lg" onClick={() => setConfirming(true)}>
+            <CheckCircle2 className="h-5 w-5" />
+            إنهاء الجلسة
+          </Button>
+        </div>
+      )}
+
+      {confirming && selectedAyah && (
+        <div className="mt-5 rounded-2xl border border-primary/30 bg-card p-5 text-center">
+          <p className="text-sm text-muted-foreground">وصلت إلى:</p>
+          <p className="mt-1 font-semibold text-foreground">
+            سورة {selectedAyah.surahName} — الآية {toArabicDigits(selectedAyah.ayahNumber)}
+          </p>
+          <p className="text-sm text-muted-foreground">
+            الصفحة {toArabicDigits(selectedAyah.page)}
+          </p>
+          <div className="mt-4 flex justify-center gap-2">
+            <Button variant="outline" onClick={() => setConfirming(false)}>
+              تعديل الموضع
+            </Button>
+            <Button onClick={() => void complete()}>حفظ وإنهاء</Button>
+          </div>
+        </div>
+      )}
+
+      {reachedEnd && (
+        <p className="mt-5 rounded-2xl bg-gold/10 p-5 text-center font-semibold text-foreground">
+          تقبّل الله، لقد وصلت إلى نهاية القرآن الكريم.
+        </p>
+      )}
+    </div>
+  )
+}

@@ -1,0 +1,491 @@
+import type { DatabaseSync } from 'node:sqlite'
+import { QuranDatabase, type QuranAyah } from '../database/quran-database'
+import { UserDatabase } from '../database/user-database'
+
+export type ReadingTimeInput = {
+  sessionOrder: number
+  startTime: string
+  durationMinutes: number
+}
+
+export type PlanInput = {
+  startType: 'quran' | 'page' | 'ayah'
+  startSurah?: number
+  startAyah?: number
+  startPage?: number
+  sessionsPerDay: number
+  repeatMode: 'daily' | 'custom'
+  repeatDays: number[]
+  times: ReadingTimeInput[]
+}
+
+export type SettingsInput = Partial<{
+  theme: 'light' | 'dark'
+  quranFontSize: number
+  showAyahNumbers: boolean
+  lastOpenedPage: number
+}>
+
+function isoNow(): string {
+  return new Date().toISOString()
+}
+
+function dateKey(date = new Date()): string {
+  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(
+    date.getDate(),
+  ).padStart(2, '0')}`
+}
+
+function assertInteger(value: unknown, min: number, max: number, label: string): number {
+  if (!Number.isInteger(value) || Number(value) < min || Number(value) > max) {
+    throw new Error(`Invalid ${label}`)
+  }
+  return Number(value)
+}
+
+function assertTime(value: unknown): string {
+  if (typeof value !== 'string' || !/^(?:[01]\d|2[0-3]):[0-5]\d$/.test(value)) {
+    throw new Error('Invalid session time')
+  }
+  return value
+}
+
+export class WirdService {
+  private readonly userDb: DatabaseSync
+
+  constructor(
+    private readonly quran: QuranDatabase,
+    userDatabase: UserDatabase,
+  ) {
+    this.userDb = userDatabase.database
+  }
+
+  getSurahs() {
+    return this.quran.getSurahs()
+  }
+
+  getPage(page: unknown) {
+    return this.quran.getPage(assertInteger(page, 1, 604, 'page'))
+  }
+
+  getAyah(surah: unknown, ayah: unknown) {
+    const surahNumber = assertInteger(surah, 1, 114, 'surah')
+    const ayahNumber = assertInteger(ayah, 1, 286, 'ayah')
+    return this.quran.getAyah(surahNumber, ayahNumber)
+  }
+
+  getNextAyah(globalNumber: unknown) {
+    return this.quran.getNextAyah(assertInteger(globalNumber, 1, 6236, 'global ayah'))
+  }
+
+  private validatePlan(input: PlanInput): { input: PlanInput; start: QuranAyah } {
+    if (!input || !['quran', 'page', 'ayah'].includes(input.startType)) {
+      throw new Error('Invalid start type')
+    }
+    const sessionsPerDay = assertInteger(input.sessionsPerDay, 1, 5, 'sessions per day')
+    if (!['daily', 'custom'].includes(input.repeatMode)) throw new Error('Invalid repeat mode')
+    if (!Array.isArray(input.repeatDays)) throw new Error('Invalid repeat days')
+    const repeatDays = [...new Set(input.repeatDays.map((day) => assertInteger(day, 0, 6, 'day')))]
+    if (input.repeatMode === 'custom' && repeatDays.length === 0) {
+      throw new Error('At least one repeat day is required')
+    }
+    if (!Array.isArray(input.times) || input.times.length !== sessionsPerDay) {
+      throw new Error('Each session requires a time and duration')
+    }
+    const times = input.times.map((time, index) => ({
+      sessionOrder: assertInteger(time.sessionOrder, 1, sessionsPerDay, 'session order'),
+      startTime: assertTime(time.startTime),
+      durationMinutes: assertInteger(time.durationMinutes, 1, 360, 'duration'),
+      expectedOrder: index + 1,
+    }))
+    if (new Set(times.map((time) => time.sessionOrder)).size !== sessionsPerDay) {
+      throw new Error('Session order must be unique')
+    }
+
+    let start: QuranAyah | null = null
+    if (input.startType === 'quran') start = this.quran.getAyah(1, 1)
+    if (input.startType === 'page') {
+      start = this.quran.getFirstAyahForPage(assertInteger(input.startPage, 1, 604, 'start page'))
+    }
+    if (input.startType === 'ayah') {
+      start = this.quran.getAyah(
+        assertInteger(input.startSurah, 1, 114, 'start surah'),
+        assertInteger(input.startAyah, 1, 286, 'start ayah'),
+      )
+    }
+    if (!start) throw new Error('Starting ayah was not found')
+
+    return {
+      input: {
+        ...input,
+        sessionsPerDay,
+        repeatDays,
+        times: times.map(({ expectedOrder: _expectedOrder, ...time }) => time),
+      },
+      start,
+    }
+  }
+
+  savePlan(rawInput: PlanInput) {
+    const { input, start } = this.validatePlan(rawInput)
+    const existing = this.userDb
+      .prepare('SELECT * FROM reading_plan WHERE active = 1 ORDER BY id DESC LIMIT 1')
+      .get() as Record<string, unknown> | undefined
+    const now = isoNow()
+
+    this.userDb.exec('BEGIN IMMEDIATE')
+    try {
+      let planId: number
+      if (existing) {
+        planId = Number(existing.id)
+        this.userDb
+          .prepare(
+            `UPDATE reading_plan SET
+              start_type = ?, start_surah = ?, start_ayah = ?, start_page = ?,
+              sessions_per_day = ?, repeat_mode = ?, repeat_days = ?, updated_at = ?
+             WHERE id = ?`,
+          )
+          .run(
+            input.startType,
+            start.surahNumber,
+            start.ayahNumber,
+            start.page,
+            input.sessionsPerDay,
+            input.repeatMode,
+            JSON.stringify(input.repeatDays),
+            now,
+            planId,
+          )
+        this.userDb.prepare('DELETE FROM reading_times WHERE plan_id = ?').run(planId)
+
+        const startChanged =
+          Number(existing.start_surah) !== start.surahNumber ||
+          Number(existing.start_ayah) !== start.ayahNumber
+        if (startChanged) {
+          this.userDb.prepare('DELETE FROM reading_sessions WHERE plan_id = ?').run(planId)
+          this.userDb
+            .prepare(
+              `UPDATE reading_progress SET
+                current_surah = ?, current_ayah = ?, current_page = ?,
+                current_global_ayah = ?, updated_at = ? WHERE plan_id = ?`,
+            )
+            .run(
+              start.surahNumber,
+              start.ayahNumber,
+              start.page,
+              start.globalNumber,
+              now,
+              planId,
+            )
+        }
+      } else {
+        const result = this.userDb
+          .prepare(
+            `INSERT INTO reading_plan (
+              start_type, start_surah, start_ayah, start_page, sessions_per_day,
+              repeat_mode, repeat_days, active, created_at, updated_at
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, 1, ?, ?)`,
+          )
+          .run(
+            input.startType,
+            start.surahNumber,
+            start.ayahNumber,
+            start.page,
+            input.sessionsPerDay,
+            input.repeatMode,
+            JSON.stringify(input.repeatDays),
+            now,
+            now,
+          )
+        planId = Number(result.lastInsertRowid)
+        this.userDb
+          .prepare(
+            `INSERT INTO reading_progress (
+              plan_id, current_surah, current_ayah, current_page,
+              current_global_ayah, updated_at
+            ) VALUES (?, ?, ?, ?, ?, ?)`,
+          )
+          .run(planId, start.surahNumber, start.ayahNumber, start.page, start.globalNumber, now)
+      }
+
+      const insertTime = this.userDb.prepare(
+        `INSERT INTO reading_times (
+          plan_id, session_order, start_time, duration_minutes
+        ) VALUES (?, ?, ?, ?)`,
+      )
+      for (const time of input.times) {
+        insertTime.run(planId, time.sessionOrder, time.startTime, time.durationMinutes)
+      }
+      this.userDb.exec('COMMIT')
+      return this.getPlan()
+    } catch (error) {
+      this.userDb.exec('ROLLBACK')
+      throw error
+    }
+  }
+
+  getPlan() {
+    const plan = this.userDb
+      .prepare('SELECT * FROM reading_plan WHERE active = 1 ORDER BY id DESC LIMIT 1')
+      .get() as Record<string, unknown> | undefined
+    if (!plan) return null
+    const times = this.userDb
+      .prepare(
+        `SELECT session_order AS sessionOrder, start_time AS startTime,
+                duration_minutes AS durationMinutes
+         FROM reading_times WHERE plan_id = ? ORDER BY session_order`,
+      )
+      .all(Number(plan.id))
+    const progress = this.userDb
+      .prepare(
+        `SELECT current_surah AS currentSurah, current_ayah AS currentAyah,
+                current_page AS currentPage, current_global_ayah AS currentGlobalAyah,
+                updated_at AS updatedAt
+         FROM reading_progress WHERE plan_id = ?`,
+      )
+      .get(Number(plan.id))
+    return {
+      id: Number(plan.id),
+      startType: plan.start_type,
+      startSurah: Number(plan.start_surah),
+      startAyah: Number(plan.start_ayah),
+      startPage: Number(plan.start_page),
+      sessionsPerDay: Number(plan.sessions_per_day),
+      repeatMode: plan.repeat_mode,
+      repeatDays: JSON.parse(String(plan.repeat_days)) as number[],
+      createdAt: plan.created_at,
+      updatedAt: plan.updated_at,
+      times,
+      progress,
+    }
+  }
+
+  resetPlan(): { success: true } {
+    this.userDb.exec(`
+      BEGIN IMMEDIATE;
+      DELETE FROM reading_sessions;
+      DELETE FROM reading_progress;
+      DELETE FROM reading_times;
+      DELETE FROM reading_plan;
+      COMMIT;
+    `)
+    return { success: true }
+  }
+
+  private isPlanActiveToday(plan: ReturnType<WirdService['getPlan']>, date: Date): boolean {
+    if (!plan) return false
+    return plan.repeatMode === 'daily' || plan.repeatDays.includes(date.getDay())
+  }
+
+  getTodaySessions() {
+    const plan = this.getPlan()
+    if (!plan || !this.isPlanActiveToday(plan, new Date())) return []
+    const today = dateKey()
+    const now = isoNow()
+    this.userDb
+      .prepare(
+        `UPDATE reading_sessions SET status = 'skipped'
+         WHERE plan_id = ? AND status = 'scheduled' AND scheduled_date < ?`,
+      )
+      .run(plan.id, today)
+
+    const insert = this.userDb.prepare(
+      `INSERT OR IGNORE INTO reading_sessions (
+        plan_id, scheduled_date, scheduled_time, duration_minutes, status
+      ) VALUES (?, ?, ?, ?, 'scheduled')`,
+    )
+    for (const time of plan.times as Array<Record<string, unknown>>) {
+      insert.run(plan.id, today, String(time.startTime), Number(time.durationMinutes))
+    }
+
+    return this.userDb
+      .prepare(
+        `SELECT id, plan_id AS planId, scheduled_date AS scheduledDate,
+                scheduled_time AS scheduledTime, duration_minutes AS durationMinutes,
+                started_at AS startedAt, completed_at AS completedAt,
+                start_global_ayah AS startGlobalAyah, end_global_ayah AS endGlobalAyah,
+                status, ? AS queriedAt
+         FROM reading_sessions
+         WHERE plan_id = ? AND scheduled_date = ?
+         ORDER BY CASE status WHEN 'in_progress' THEN 0 ELSE 1 END, scheduled_time`,
+      )
+      .all(now, plan.id, today)
+  }
+
+  startSession(sessionIdValue: unknown) {
+    const sessionId = assertInteger(sessionIdValue, 1, Number.MAX_SAFE_INTEGER, 'session')
+    const session = this.userDb
+      .prepare('SELECT * FROM reading_sessions WHERE id = ?')
+      .get(sessionId) as Record<string, unknown> | undefined
+    if (!session || !['scheduled', 'in_progress'].includes(String(session.status))) {
+      throw new Error('Session cannot be started')
+    }
+    const progress = this.userDb
+      .prepare('SELECT * FROM reading_progress WHERE plan_id = ?')
+      .get(Number(session.plan_id)) as Record<string, unknown>
+    if (session.status === 'scheduled') {
+      this.userDb
+        .prepare(
+          `UPDATE reading_sessions SET
+            status = 'in_progress', started_at = ?,
+            start_surah = ?, start_ayah = ?, start_page = ?, start_global_ayah = ?
+           WHERE id = ?`,
+        )
+        .run(
+          isoNow(),
+          Number(progress.current_surah),
+          Number(progress.current_ayah),
+          Number(progress.current_page),
+          Number(progress.current_global_ayah),
+          sessionId,
+        )
+    }
+    return this.getSession(sessionId)
+  }
+
+  private getSession(sessionId: number) {
+    const session = this.userDb
+      .prepare(
+        `SELECT id, plan_id AS planId, scheduled_date AS scheduledDate,
+                scheduled_time AS scheduledTime, duration_minutes AS durationMinutes,
+                started_at AS startedAt, completed_at AS completedAt,
+                start_surah AS startSurah, start_ayah AS startAyah,
+                start_page AS startPage, start_global_ayah AS startGlobalAyah,
+                end_surah AS endSurah, end_ayah AS endAyah,
+                end_page AS endPage, end_global_ayah AS endGlobalAyah, status
+         FROM reading_sessions WHERE id = ?`,
+      )
+      .get(sessionId)
+    if (!session) throw new Error('Session not found')
+    return session
+  }
+
+  saveSessionProgress(sessionIdValue: unknown, globalNumberValue: unknown) {
+    const sessionId = assertInteger(sessionIdValue, 1, Number.MAX_SAFE_INTEGER, 'session')
+    const globalNumber = assertInteger(globalNumberValue, 1, 6236, 'global ayah')
+    const ayah = this.quran.getAyahByGlobal(globalNumber)
+    const session = this.getSession(sessionId) as Record<string, unknown>
+    if (!ayah || session.status !== 'in_progress') throw new Error('Invalid session progress')
+    if (globalNumber < Number(session.startGlobalAyah)) {
+      throw new Error('End position cannot precede the session start')
+    }
+    this.userDb
+      .prepare(
+        `UPDATE reading_sessions SET
+          end_surah = ?, end_ayah = ?, end_page = ?, end_global_ayah = ?
+         WHERE id = ?`,
+      )
+      .run(ayah.surahNumber, ayah.ayahNumber, ayah.page, ayah.globalNumber, sessionId)
+    return this.getSession(sessionId)
+  }
+
+  completeSession(sessionIdValue: unknown, globalNumberValue: unknown) {
+    const session = this.saveSessionProgress(sessionIdValue, globalNumberValue) as Record<
+      string,
+      unknown
+    >
+    const sessionId = Number(session.id)
+    const endGlobal = Number(session.endGlobalAyah)
+    const endAyah = this.quran.getAyahByGlobal(endGlobal)
+    if (!endAyah) throw new Error('End ayah not found')
+    const nextAyah = this.quran.getNextAyah(endGlobal)
+    const progressAyah = nextAyah ?? endAyah
+    const now = isoNow()
+
+    this.userDb.exec('BEGIN IMMEDIATE')
+    try {
+      this.userDb
+        .prepare(
+          `UPDATE reading_sessions SET status = 'completed', completed_at = ? WHERE id = ?`,
+        )
+        .run(now, sessionId)
+      this.userDb
+        .prepare(
+          `UPDATE reading_progress SET
+            current_surah = ?, current_ayah = ?, current_page = ?,
+            current_global_ayah = ?, updated_at = ? WHERE plan_id = ?`,
+        )
+        .run(
+          progressAyah.surahNumber,
+          progressAyah.ayahNumber,
+          progressAyah.page,
+          progressAyah.globalNumber,
+          now,
+          Number(session.planId),
+        )
+      this.userDb.exec('COMMIT')
+    } catch (error) {
+      this.userDb.exec('ROLLBACK')
+      throw error
+    }
+    return { session: this.getSession(sessionId), nextAyah, reachedEnd: nextAyah === null }
+  }
+
+  getStatistics() {
+    const plan = this.getPlan()
+    if (!plan) return null
+    const summary = this.userDb
+      .prepare(
+        `SELECT
+          SUM(CASE WHEN status = 'completed' THEN 1 ELSE 0 END) AS completedSessions,
+          SUM(CASE WHEN status != 'completed' THEN 1 ELSE 0 END) AS incompleteSessions,
+          COALESCE(SUM(CASE WHEN status = 'completed' THEN duration_minutes ELSE 0 END), 0) AS totalMinutes,
+          COUNT(DISTINCT CASE WHEN status = 'completed' THEN scheduled_date END) AS readingDays,
+          COALESCE(SUM(CASE WHEN status = 'completed'
+            THEN end_global_ayah - start_global_ayah + 1 ELSE 0 END), 0) AS ayahsRead,
+          COALESCE(SUM(CASE WHEN status = 'completed'
+            THEN end_page - start_page + 1 ELSE 0 END), 0) AS approximatePages
+         FROM reading_sessions WHERE plan_id = ?`,
+      )
+      .get(plan.id)
+    const progress = plan.progress as Record<string, unknown>
+    const lastAyah = this.quran.getAyahByGlobal(Number(progress.currentGlobalAyah))
+    return { ...summary, lastPosition: lastAyah }
+  }
+
+  getSettings() {
+    const row = this.userDb.prepare('SELECT * FROM settings WHERE id = 1').get() as Record<
+      string,
+      unknown
+    >
+    return {
+      theme: row.theme,
+      quranFontSize: Number(row.quran_font_size),
+      showAyahNumbers: Boolean(row.show_ayah_numbers),
+      lastOpenedPage: Number(row.last_opened_page),
+    }
+  }
+
+  updateSettings(input: SettingsInput) {
+    if (!input || typeof input !== 'object') throw new Error('Invalid settings')
+    const current = this.getSettings()
+    const theme: 'light' | 'dark' =
+      input.theme === undefined
+        ? current.theme === 'dark'
+          ? 'dark'
+          : 'light'
+        : input.theme === 'light' || input.theme === 'dark'
+          ? input.theme
+          : (() => {
+              throw new Error('Invalid theme')
+            })()
+    const quranFontSize =
+      input.quranFontSize === undefined
+        ? current.quranFontSize
+        : assertInteger(input.quranFontSize, 18, 64, 'font size')
+    const showAyahNumbers =
+      input.showAyahNumbers === undefined ? current.showAyahNumbers : Boolean(input.showAyahNumbers)
+    const lastOpenedPage =
+      input.lastOpenedPage === undefined
+        ? current.lastOpenedPage
+        : assertInteger(input.lastOpenedPage, 1, 604, 'last opened page')
+    this.userDb
+      .prepare(
+        `UPDATE settings SET
+          theme = ?, quran_font_size = ?, show_ayah_numbers = ?, last_opened_page = ?
+         WHERE id = 1`,
+      )
+      .run(theme, quranFontSize, showAyahNumbers ? 1 : 0, lastOpenedPage)
+    return this.getSettings()
+  }
+}

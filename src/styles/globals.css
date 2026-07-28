@@ -1,0 +1,156 @@
+@import 'tailwindcss';
+@import 'tw-animate-css';
+@import 'shadcn/tailwind.css';
+
+@custom-variant dark (&:is(.dark *));
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-gold: var(--gold);
+  --color-gold-foreground: var(--gold-foreground);
+  --color-chart-1: var(--chart-1);
+  --color-chart-2: var(--chart-2);
+  --color-chart-3: var(--chart-3);
+  --color-chart-4: var(--chart-4);
+  --color-chart-5: var(--chart-5);
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-ring: var(--sidebar-ring);
+
+  --font-sans: 'Segoe UI', Tahoma, Arial, sans-serif;
+  --font-serif: 'Segoe UI', Tahoma, Arial, sans-serif;
+  --font-quran: 'Traditional Arabic', 'Arabic Typesetting', serif;
+
+  --radius-sm: calc(var(--radius) * 0.6);
+  --radius-md: calc(var(--radius) * 0.8);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) * 1.4);
+  --radius-2xl: calc(var(--radius) * 1.8);
+  --radius-3xl: calc(var(--radius) * 2.2);
+}
+
+:root {
+  color-scheme: light;
+  --background: #fbf5e9;
+  --foreground: #17130e;
+  --card: #efe1c9;
+  --card-foreground: #17130e;
+  --popover: #fffaf0;
+  --popover-foreground: #17130e;
+  --primary: #3d2e18;
+  --primary-foreground: #fffaf0;
+  --secondary: #f5ead7;
+  --secondary-foreground: #3d2e18;
+  --muted: #eee2ce;
+  --muted-foreground: #766b5a;
+  --accent: #e8d7ba;
+  --accent-foreground: #2f2415;
+  --destructive: #a9443d;
+  --destructive-foreground: #ffffff;
+  --border: #dccdaf;
+  --input: #e7d9c1;
+  --ring: #7c6842;
+  --gold: #8d7245;
+  --gold-foreground: #2f2415;
+  --chart-1: #7c6842;
+  --chart-2: #b18c53;
+  --chart-3: #907653;
+  --chart-4: #3d2e18;
+  --chart-5: #c5a979;
+  --radius: 0.75rem;
+  --sidebar: #f7eedf;
+  --sidebar-foreground: #17130e;
+  --sidebar-primary: #3d2e18;
+  --sidebar-primary-foreground: #fffaf0;
+  --sidebar-accent: #e8d7ba;
+  --sidebar-accent-foreground: #2f2415;
+  --sidebar-border: #dccdaf;
+  --sidebar-ring: #7c6842;
+}
+
+.dark {
+  color-scheme: dark;
+  --background: #1e2023;
+  --foreground: #f5f3ee;
+  --card: #373c42;
+  --card-foreground: #f5f3ee;
+  --popover: #30343a;
+  --popover-foreground: #f5f3ee;
+  --primary: #2b9da8;
+  --primary-foreground: #f7ffff;
+  --secondary: #272a2f;
+  --secondary-foreground: #f1efeb;
+  --muted: #292d32;
+  --muted-foreground: #aeb3b8;
+  --accent: #34393f;
+  --accent-foreground: #ffffff;
+  --destructive: #e16f6f;
+  --destructive-foreground: #1d0909;
+  --border: #41464c;
+  --input: #30343a;
+  --ring: #2b9da8;
+  --gold: #31a5af;
+  --gold-foreground: #f7ffff;
+  --chart-1: #2b9da8;
+  --chart-2: #6ec5cc;
+  --chart-3: #d2a96c;
+  --chart-4: #8299ad;
+  --chart-5: #b7c2c9;
+  --sidebar: #202327;
+  --sidebar-foreground: #f5f3ee;
+  --sidebar-primary: #2b9da8;
+  --sidebar-primary-foreground: #f7ffff;
+  --sidebar-accent: #34393f;
+  --sidebar-accent-foreground: #ffffff;
+  --sidebar-border: #41464c;
+  --sidebar-ring: #2b9da8;
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  body {
+    @apply bg-background text-foreground;
+    transition:
+      background-color 180ms ease,
+      color 180ms ease;
+  }
+}
+
+/* Islamic ornamental patterned background */
+.pattern-bg {
+  background-image: radial-gradient(
+      circle at 1px 1px,
+      color-mix(in oklch, var(--primary) 14%, transparent) 1px,
+      transparent 0
+    );
+  background-size: 22px 22px;
+}
+
+.quran-text {
+  font-family: var(--font-quran);
+  line-height: 2.4;
+}
