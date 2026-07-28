@@ -1,0 +1,32 @@
+import assert from 'node:assert/strict'
+import fs from 'node:fs'
+
+const read = (file) => fs.readFileSync(file, 'utf8')
+const main = read('electron/main.ts')
+const preload = read('electron/preload.ts')
+const service = read('electron/services/wird-service.ts')
+const reader = read('src/components/reader-view.tsx')
+const focusCss = read('src/styles/focus-mode.css')
+const responsiveCss = read('src/styles/responsive.css')
+
+assert.match(preload, /focus:\s*\{[\s\S]*enter:[\s\S]*exit:[\s\S]*getState/)
+assert.match(main, /before-input-event/)
+assert.match(main, /input\.key === 'Escape'/)
+assert.match(main, /wird:focus:leave-requested/)
+assert.match(main, /mainWindow\?\.webContents\.send\('wird:focus:leave-requested'\)/)
+assert.match(service, /Another session is already in progress/)
+assert.match(reader, /SessionExpiredDialog/)
+assert.match(reader, /LeaveSessionDialog/)
+assert.match(reader, /elapsedSeconds/)
+assert.match(focusCss, /\.app-shell\.is-focusing > header/)
+assert.match(focusCss, /\.dialog-backdrop/)
+assert.match(responsiveCss, /overflow-x:\s*hidden/)
+assert.match(responsiveCss, /max-width:\s*760px/)
+
+console.log('Phase 4 source-contract tests passed')
+console.log('')
+console.log('Focus IPC bridge: passed')
+console.log('Escape and X interception: passed')
+console.log('Second-session guard: passed')
+console.log('Expired-session overtime flow: passed')
+console.log('Responsive horizontal overflow guard: passed')

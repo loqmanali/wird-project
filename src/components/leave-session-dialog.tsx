@@ -1,0 +1,23 @@
+import { Button } from '@/components/ui/button'
+
+export function LeaveSessionDialog({ open, onReturn, onSaveAndLeave, onComplete }: {
+  open: boolean
+  onReturn: () => void
+  onSaveAndLeave: () => void
+  onComplete: () => void
+}) {
+  if (!open) return null
+  return (
+    <div className="dialog-backdrop">
+      <section className="session-dialog" role="dialog" aria-modal="true" aria-labelledby="leave-title">
+        <h2 id="leave-title">هل تريد مغادرة جلسة الورد؟</h2>
+        <p>سيبقى موضع قراءتك محفوظًا، ويمكنك استكمال الجلسة لاحقًا.</p>
+        <div className="session-dialog-actions">
+          <Button variant="outline" onClick={onReturn}>العودة للجلسة</Button>
+          <Button variant="secondary" onClick={onSaveAndLeave}>حفظ والخروج</Button>
+          <Button onClick={onComplete}>إنهاء الجلسة</Button>
+        </div>
+      </section>
+    </div>
+  )
+}

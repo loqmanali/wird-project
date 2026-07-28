@@ -10,6 +10,9 @@ import {
   Timer,
 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
+import { FocusSessionBar } from '@/components/focus-session-bar'
+import { LeaveSessionDialog } from '@/components/leave-session-dialog'
+import { SessionExpiredDialog } from '@/components/session-expired-dialog'
 import { AyahMarker, OrnamentDivider, toArabicDigits } from '@/components/ornaments'
 import type {
   QuranAyah,
@@ -63,6 +66,9 @@ export function ReaderView({
   const [reachedEnd, setReachedEnd] = useState(false)
   const [showPostpone, setShowPostpone] = useState(false)
   const [customPostpone, setCustomPostpone] = useState('')
+  const [leaveDialog, setLeaveDialog] = useState(false)
+  const [expiredAcknowledged, setExpiredAcknowledged] = useState(false)
+  const [elapsedSeconds, setElapsedSeconds] = useState(0)
 
   const availableSession = useMemo(
     () => {
@@ -130,13 +136,14 @@ export function ReaderView({
       const end =
         new Date(activeSession.startedAt!).getTime() + activeSession.durationMinutes * 60_000
       setRemaining(Math.max(0, Math.ceil((end - Date.now()) / 1000)))
+      setElapsedSeconds(Math.max(0, Math.floor((Date.now() - end) / 1000)))
     }
     update()
     const timer = window.setInterval(update, 1000)
     return () => window.clearInterval(timer)
   }, [activeSession])
 
-  const timeExpired = Boolean(activeSession?.startedAt && remaining === 0 && !continueAfterTime)
+  const timeExpired = Boolean(activeSession?.startedAt && remaining === 0)
   const selectedAyah = ayahs.find((ayah) => ayah.globalNumber === selectedGlobal)
 
   async function start() {
@@ -167,9 +174,33 @@ export function ReaderView({
     setConfirming(false)
   }
 
+  useEffect(() => {
+    if (!activeSession || !window.wird) return
+    return window.wird.focus.onLeaveRequested(() => setLeaveDialog(true))
+  }, [activeSession])
+
+  useEffect(() => {
+    if (!activeSession) {
+      setLeaveDialog(false)
+      setExpiredAcknowledged(false)
+      setContinueAfterTime(false)
+    }
+  }, [activeSession])
+
   return (
-    <div className="mx-auto max-w-3xl px-4 py-6">
-      <div className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-border bg-card p-5">
+    <div className={cn('reader-layout mx-auto max-w-3xl px-4 py-6', activeSession && 'focus-mode')}>
+      {activeSession && (
+        <FocusSessionBar
+          sessionNumber={activeSession.sessionOrder ?? 1}
+          startTime={activeSession.scheduledTime}
+          duration={activeSession.durationMinutes}
+          timeLabel={timeExpired ? `+ ${formatRemaining(elapsedSeconds)}` : formatRemaining(remaining)}
+          overtime={timeExpired}
+          onLeave={() => setLeaveDialog(true)}
+          onComplete={() => setConfirming(true)}
+        />
+      )}
+      <div className={cn('mb-5 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-border bg-card p-5', activeSession && 'hidden')}>
         <div className="flex items-center gap-3">
           <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-primary/10 text-primary">
             <BookOpenCheck className="h-6 w-6" />
@@ -270,19 +301,6 @@ export function ReaderView({
         </div>
       )}
 
-      {timeExpired && (
-        <div className="mb-5 rounded-2xl border border-gold/40 bg-gold/10 p-5 text-center">
-          <Clock className="mx-auto mb-2 h-6 w-6 text-gold" />
-          <h3 className="font-semibold text-foreground">انتهى وقت الجلسة</h3>
-          <div className="mt-4 flex flex-wrap justify-center gap-2">
-            <Button onClick={() => setConfirming(true)}>إنهاء وحفظ الموضع</Button>
-            <Button variant="outline" onClick={() => setContinueAfterTime(true)}>
-              متابعة القراءة
-            </Button>
-          </div>
-        </div>
-      )}
-
       {!window.wird && (
         <div className="mb-5 rounded-2xl border border-border bg-card p-5 text-center text-muted-foreground">
           قراءة القرآن المحلي متاحة داخل تطبيق سطح المكتب.
@@ -346,7 +364,7 @@ export function ReaderView({
       </div>
 
       {activeSession && (
-        <div className="flex flex-wrap justify-center gap-3">
+        <div className="focus-bottom-actions flex flex-wrap justify-center gap-3">
           <Button
             variant="outline"
             size="lg"
@@ -363,7 +381,8 @@ export function ReaderView({
       )}
 
       {confirming && selectedAyah && (
-        <div className="mt-5 rounded-2xl border border-primary/30 bg-card p-5 text-center">
+        <div className="dialog-backdrop">
+        <div className="session-dialog text-center" role="dialog" aria-modal="true">
           <p className="text-sm text-muted-foreground">وصلت إلى:</p>
           <p className="mt-1 font-semibold text-foreground">
             سورة {selectedAyah.surahName} — الآية {toArabicDigits(selectedAyah.ayahNumber)}
@@ -378,6 +397,7 @@ export function ReaderView({
             <Button onClick={() => void complete()}>حفظ وإنهاء</Button>
           </div>
         </div>
+        </div>
       )}
 
       {reachedEnd && (
@@ -385,6 +405,26 @@ export function ReaderView({
           تقبّل الله، لقد وصلت إلى نهاية القرآن الكريم.
         </p>
       )}
+      <LeaveSessionDialog
+        open={leaveDialog}
+        onReturn={() => setLeaveDialog(false)}
+        onSaveAndLeave={() => void onSaveProgress(selectedGlobal)}
+        onComplete={() => {
+          setLeaveDialog(false)
+          setConfirming(true)
+        }}
+      />
+      <SessionExpiredDialog
+        open={timeExpired && !continueAfterTime && !expiredAcknowledged && !confirming}
+        onContinue={() => {
+          setContinueAfterTime(true)
+          setExpiredAcknowledged(true)
+        }}
+        onComplete={() => {
+          setExpiredAcknowledged(true)
+          setConfirming(true)
+        }}
+      />
     </div>
   )
 }

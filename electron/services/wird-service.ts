@@ -359,6 +359,10 @@ export class WirdService {
     if (!session || !['scheduled', 'in_progress'].includes(String(session.status))) {
       throw new Error('Session cannot be started')
     }
+    const otherInProgress = this.userDb
+      .prepare(`SELECT id FROM reading_sessions WHERE status = 'in_progress' AND id != ? LIMIT 1`)
+      .get(sessionId) as { id: number } | undefined
+    if (otherInProgress) throw new Error('Another session is already in progress')
     const progress = this.userDb
       .prepare('SELECT * FROM reading_progress WHERE plan_id = ?')
       .get(Number(session.plan_id)) as Record<string, unknown>

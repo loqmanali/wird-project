@@ -40,7 +40,7 @@ export function AppShell({ wird }: { wird: ReturnType<typeof useWird> }) {
   }
 
   return (
-    <div className="min-h-screen bg-background pb-24 md:pb-0">
+    <div className={cn('app-shell min-h-screen bg-background pb-24 md:pb-0', wird.activeSession && 'is-focusing')}>
       <header className="sticky top-0 z-20 border-b border-border bg-background/85 backdrop-blur-md">
         <div className="mx-auto flex max-w-5xl items-center justify-between px-4 py-3">
           <div className="flex items-center gap-2.5">

@@ -36,7 +36,7 @@ export function StatsView({ statistics }: { statistics: Statistics | null }) {
   }
 
   return (
-    <div className="mx-auto max-w-3xl px-4 py-6">
+    <div className="page-container max-w-4xl py-7">
       <div className="mb-6 flex items-center gap-3">
         <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-primary/10 text-primary">
           <TrendingUp className="h-6 w-6" />
@@ -47,7 +47,14 @@ export function StatsView({ statistics }: { statistics: Statistics | null }) {
         </div>
       </div>
 
-      <div className="grid grid-cols-2 gap-4 lg:grid-cols-3">
+      {stats.completedSessions === 0 && (
+        <div className="mb-5 rounded-2xl border border-dashed border-border bg-card/60 p-6 text-center">
+          <BookMarked className="mx-auto mb-2 h-7 w-7 text-primary" />
+          <h3 className="font-semibold text-foreground">لا توجد جلسات مكتملة بعد</h3>
+          <p className="mt-1 text-sm text-muted-foreground">ستظهر إحصاءات قراءتك هنا بعد إكمال أول جلسة.</p>
+        </div>
+      )}
+      <div className="stats-grid grid grid-cols-2 gap-4 lg:grid-cols-3">
         <Card icon={<Layers />} label="الجلسات المكتملة" value={stats.completedSessions} />
         <Card icon={<XCircle />} label="الجلسات غير المكتملة" value={stats.incompleteSessions} />
         <Card icon={<Clock3 />} label="دقائق القراءة" value={stats.totalMinutes} />

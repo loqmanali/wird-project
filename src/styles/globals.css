@@ -1,6 +1,8 @@
 @import 'tailwindcss';
 @import 'tw-animate-css';
 @import 'shadcn/tailwind.css';
+@import './responsive.css';
+@import './focus-mode.css';
 
 @custom-variant dark (&:is(.dark *));
 
@@ -137,6 +139,14 @@
     transition:
       background-color 180ms ease,
       color 180ms ease;
+  }
+  button,
+  input,
+  select {
+    @apply focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background;
+  }
+  button:disabled {
+    @apply cursor-not-allowed opacity-50;
   }
 }
 

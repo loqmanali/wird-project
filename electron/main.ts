@@ -10,6 +10,8 @@ import { ReminderService } from './services/reminder-service'
 import { StartupService } from './services/startup-service'
 import { TrayService } from './services/tray-service'
 import { WindowsTaskScheduler } from './services/windows-task-scheduler'
+import { FocusModeService } from './services/focus-mode-service'
+import { registerFocusModeIpc } from './ipc/focus-mode-ipc'
 
 let mainWindow: BrowserWindow | null = null
 let quranDatabase: QuranDatabase | null = null
@@ -19,6 +21,7 @@ let reminderService: ReminderService | null = null
 let trayService: TrayService | null = null
 let isQuitting = false
 let pendingSessionId: number | null = null
+let focusModeService: FocusModeService | null = null
 
 app.setName('Wird')
 const hasSingleInstanceLock = app.requestSingleInstanceLock()
@@ -124,9 +127,22 @@ async function createMainWindow(): Promise<void> {
   })
 
   mainWindow.on('close', (event) => {
-    if (isQuitting || wirdService?.getSettings().closeBehavior === 'quit') return
+    if (isQuitting) return
+    if (focusModeService?.getState()) {
+      event.preventDefault()
+      mainWindow?.webContents.send('wird:focus:leave-requested')
+      return
+    }
+    if (wirdService?.getSettings().closeBehavior === 'quit') return
     event.preventDefault()
     mainWindow?.hide()
+  })
+
+  mainWindow.webContents.on('before-input-event', (event, input) => {
+    if (input.key === 'Escape' && focusModeService?.getState()) {
+      event.preventDefault()
+      mainWindow?.webContents.send('wird:focus:leave-requested')
+    }
   })
 
   mainWindow.webContents.on('did-finish-load', () => {
@@ -178,6 +194,8 @@ if (!hasSingleInstanceLock) {
     registerDesktopSettingsIpc(wirdService, startupService)
 
     await createMainWindow()
+    focusModeService = new FocusModeService(() => mainWindow)
+    registerFocusModeIpc(focusModeService)
 
     trayService = new TrayService(
       getTrayIconPath(),
@@ -224,5 +242,6 @@ if (!hasSingleInstanceLock) {
     wirdService = null
     quranDatabase = null
     userDatabase = null
+    focusModeService = null
   })
 }

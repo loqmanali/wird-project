@@ -15,6 +15,8 @@
     "quran:verify": "node scripts/verify-quran-db.js",
     "phase2:test": "npm run build:electron && node scripts/test-phase2.js",
     "phase3:test": "npm run build:electron && node scripts/test-phase3.js",
+    "phase4:test": "npm run build && node scripts/test-phase4.js",
+    "focus-integration:test": "npm run build:electron && node scripts/run-electron.cjs scripts/test-focus-integration.cjs",
     "windows-integration:test": "npm run build:electron && cross-env WIRD_ENABLE_TASK_SCHEDULER=1 node scripts/run-electron.cjs scripts/test-windows-integration.cjs",
     "package:test": "npm run quran:verify && npm run build && electron-builder --win --x64 --dir",
     "preview": "vite preview"

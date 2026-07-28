@@ -133,6 +133,12 @@ export type WirdApi = {
     postpone: (sessionId: number, until: string) => Promise<ReadingSession>
     testNotification: () => Promise<{ success: true }>
   }
+  focus: {
+    enter: () => Promise<boolean>
+    exit: () => Promise<boolean>
+    getState: () => Promise<boolean>
+    onLeaveRequested: (callback: () => void) => () => void
+  }
   desktop: {
     getStartupEnabled: () => Promise<boolean>
     setStartupEnabled: (enabled: boolean) => Promise<boolean>

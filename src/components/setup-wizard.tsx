@@ -42,6 +42,7 @@ export function SetupWizard({
       })),
   )
   const [saving, setSaving] = useState(false)
+  const [formError, setFormError] = useState<string | null>(null)
 
   const maxAyah = getSurah(startSurah)?.ayahCount ?? 1
   const visibleTimes = useMemo(
@@ -74,6 +75,16 @@ export function SetupWizard({
   }
 
   async function submit() {
+    if (repeatMode === 'custom' && repeatDays.length === 0) {
+      setFormError('اختر يومًا واحدًا على الأقل للتكرار.')
+      return
+    }
+    const invalidTime = visibleTimes.find((time) => !time.startTime || time.durationMinutes < 1)
+    if (invalidTime) {
+      setFormError('تحقق من وقت ومدة كل جلسة.')
+      return
+    }
+    setFormError(null)
     setSaving(true)
     try {
       await onSave({
@@ -93,7 +104,7 @@ export function SetupWizard({
 
   return (
     <main className="pattern-bg min-h-screen bg-background px-4 py-8">
-      <div className="mx-auto max-w-2xl">
+      <div className="page-container max-w-3xl">
         <div className="mb-7 text-center">
           <div className="mx-auto mb-3 flex h-14 w-14 items-center justify-center rounded-2xl bg-primary text-primary-foreground">
             <BookOpen className="h-7 w-7" />
@@ -107,7 +118,15 @@ export function SetupWizard({
           </p>
         </div>
 
-        <div className="space-y-6 rounded-3xl border border-border bg-card p-5 shadow-lg sm:p-7">
+        <div className="mb-5 grid grid-cols-5 gap-1" aria-label="خطوات إعداد الخطة">
+          {['الجلسات', 'البداية', 'المواعيد', 'التكرار', 'الحفظ'].map((label, index) => (
+            <div key={label} className="text-center text-xs text-muted-foreground">
+              <span className="mx-auto mb-1 flex h-7 w-7 items-center justify-center rounded-full bg-primary text-primary-foreground">{toArabicDigits(index + 1)}</span>
+              <span className="hidden sm:block">{label}</span>
+            </div>
+          ))}
+        </div>
+        <div className="space-y-7 rounded-3xl border border-border bg-card p-5 shadow-lg sm:p-7">
           <section>
             <h2 className="mb-3 flex items-center gap-2 font-semibold text-foreground">
               <ListOrdered className="h-5 w-5 text-primary" />
@@ -218,9 +237,9 @@ export function SetupWizard({
             </h2>
             <div className="space-y-3">
               {visibleTimes.map((time, index) => (
-                <div key={time.sessionOrder} className="grid grid-cols-[auto_1fr_1fr] items-end gap-3">
-                  <span className="pb-3 text-sm font-medium text-muted-foreground">
-                    {toArabicDigits(index + 1)}
+                <div key={time.sessionOrder} className="setup-session-grid grid grid-cols-[auto_1fr_1fr] items-end gap-3 rounded-xl border border-border bg-background/45 p-3">
+                  <span className="setup-session-number pb-3 text-sm font-semibold text-primary">
+                    الجلسة {toArabicDigits(index + 1)}
                   </span>
                   <label>
                     <span className="mb-1 block text-xs text-muted-foreground">وقت البدء</span>
@@ -324,6 +343,14 @@ export function SetupWizard({
             )}
           </section>
 
+          <section className="rounded-xl border border-gold/30 bg-gold/5 p-4">
+            <h2 className="font-semibold text-foreground">ملخص الخطة</h2>
+            <p className="mt-1 text-sm text-muted-foreground">
+              {toArabicDigits(sessionsPerDay)} جلسة يوميًا، تبدأ من{' '}
+              {startType === 'quran' ? 'بداية القرآن' : startType === 'page' ? `الصفحة ${toArabicDigits(startPage)}` : `سورة ${getSurah(startSurah)?.name}، الآية ${toArabicDigits(startAyah)}`}.
+            </p>
+          </section>
+          {formError && <p role="alert" className="text-sm font-medium text-destructive">{formError}</p>}
           <Button
             size="lg"
             className="h-12 w-full text-base font-semibold"

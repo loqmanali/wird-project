@@ -42,6 +42,16 @@ contextBridge.exposeInMainWorld('wird', {
       ipcRenderer.invoke('wird:reminders:postpone', sessionId, until),
     testNotification: () => ipcRenderer.invoke('wird:reminders:test-notification'),
   },
+  focus: {
+    enter: () => ipcRenderer.invoke('wird:focus:enter'),
+    exit: () => ipcRenderer.invoke('wird:focus:exit'),
+    getState: () => ipcRenderer.invoke('wird:focus:get-state'),
+    onLeaveRequested: (callback: () => void) => {
+      const listener = () => callback()
+      ipcRenderer.on('wird:focus:leave-requested', listener)
+      return () => ipcRenderer.removeListener('wird:focus:leave-requested', listener)
+    },
+  },
   desktop: {
     getStartupEnabled: () => ipcRenderer.invoke('wird:desktop:get-startup-enabled'),
     setStartupEnabled: (enabled: boolean) =>

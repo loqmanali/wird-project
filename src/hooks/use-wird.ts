@@ -36,7 +36,7 @@ export function useWird() {
     document.documentElement.classList.toggle('dark', theme === 'dark')
   }, [])
 
-  const refresh = useCallback(async (resumeInProgress = true) => {
+  const refresh = useCallback(async (_resumeInProgress = false) => {
     if (!window.wird) {
       const theme = localStorage.getItem('wird:theme') === 'dark' ? 'dark' : 'light'
       const nextSettings = { ...defaultSettings, theme } as WirdSettings
@@ -62,12 +62,7 @@ export function useWird() {
         ])
         setSessions(nextSessions)
         setStatistics(nextStatistics)
-        const inProgress = nextSessions.find((session) => session.status === 'in_progress')
-        if (inProgress && resumeInProgress) {
-          setActiveSession(await window.wird.session.start(inProgress.id))
-        } else if (!resumeInProgress) {
-          setActiveSession(null)
-        }
+        setActiveSession(null)
       } else {
         setSessions([])
         setStatistics(null)
@@ -141,6 +136,7 @@ export function useWird() {
   const startSession = useCallback(async (sessionId: number) => {
     if (!window.wird) return null
     const session = await window.wird.session.start(sessionId)
+    await window.wird.focus.enter()
     setActiveSession(session)
     return session
   }, [])
@@ -149,6 +145,7 @@ export function useWird() {
     async (globalNumber: number) => {
       if (!window.wird || !activeSession) return
       await window.wird.session.saveProgress(activeSession.id, globalNumber)
+      await window.wird.focus.exit()
       setActiveSession(null)
       await refresh(false)
     },
@@ -159,6 +156,7 @@ export function useWird() {
     async (globalNumber: number) => {
       if (!window.wird || !activeSession) return null
       const result = await window.wird.session.complete(activeSession.id, globalNumber)
+      await window.wird.focus.exit()
       setActiveSession(null)
       await refresh()
       return result

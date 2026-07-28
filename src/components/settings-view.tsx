@@ -26,7 +26,7 @@ function Row({
   children: React.ReactNode
 }) {
   return (
-    <div className="flex flex-wrap items-center justify-between gap-4 py-4">
+    <div className="settings-row flex flex-wrap items-center justify-between gap-4 py-4">
       <div>
         <div className="font-medium text-foreground">{title}</div>
         <div className="mt-0.5 text-sm text-muted-foreground">{description}</div>
@@ -66,7 +66,7 @@ export function SettingsView({
         : `سورة ${getSurah(plan.startSurah)?.name} — الآية ${toArabicDigits(plan.startAyah)}`
 
   return (
-    <div className="mx-auto max-w-2xl px-4 py-6">
+    <div className="page-container max-w-3xl py-7">
       <div className="mb-6 flex items-center gap-3">
         <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-primary/10 text-primary">
           <Settings2 className="h-6 w-6" />
@@ -94,7 +94,8 @@ export function SettingsView({
 
       <OrnamentDivider className="my-6" />
 
-      <div className="divide-y divide-border rounded-2xl border border-border bg-card px-6">
+      <h3 className="mb-3 font-semibold text-foreground">المظهر والقراءة</h3>
+      <div className="divide-y divide-border rounded-2xl border border-border bg-card px-4 sm:px-6">
         <Row
           title="المظهر"
           description={settings.theme === 'dark' ? 'الوضع الليلي مفعّل' : 'الوضع الفاتح مفعّل'}
@@ -135,26 +136,6 @@ export function SettingsView({
           </Button>
         </Row>
 
-        <Row
-          title="إعادة تعيين بيانات الورد"
-          description="حذف الخطة والمواعيد والتقدم والجلسات مع الاحتفاظ بالمظهر"
-        >
-          {confirming ? (
-            <div className="flex gap-2">
-              <Button variant="destructive" onClick={() => void onReset()}>
-                تأكيد الحذف
-              </Button>
-              <Button variant="ghost" onClick={() => setConfirming(false)}>
-                إلغاء
-              </Button>
-            </div>
-          ) : (
-            <Button variant="destructive" onClick={() => setConfirming(true)}>
-              <Trash2 className="h-4 w-4" />
-              حذف
-            </Button>
-          )}
-        </Row>
       </div>
 
       <OrnamentDivider className="my-6" />
@@ -162,6 +143,23 @@ export function SettingsView({
       <div className="mb-3 flex items-center gap-2 font-semibold text-foreground">
         <Bell className="h-5 w-5 text-primary" />
         التشغيل والتذكيرات
+      </div>
+
+      <div className="mt-7 rounded-2xl border border-destructive/35 bg-destructive/5 p-5">
+        <h3 className="font-semibold text-destructive">منطقة الخطر</h3>
+        <p className="mt-1 text-sm text-muted-foreground">حذف الخطة والمواعيد والتقدم والجلسات مع الاحتفاظ بالمظهر.</p>
+        <div className="mt-4">
+          {confirming ? (
+            <div className="flex flex-wrap gap-2">
+              <Button variant="destructive" onClick={() => void onReset()}>تأكيد الحذف</Button>
+              <Button variant="ghost" onClick={() => setConfirming(false)}>إلغاء</Button>
+            </div>
+          ) : (
+            <Button variant="destructive" onClick={() => setConfirming(true)}>
+              <Trash2 className="h-4 w-4" />إعادة تعيين بيانات الورد
+            </Button>
+          )}
+        </div>
       </div>
       <div className="divide-y divide-border rounded-2xl border border-border bg-card px-6">
         <Row
