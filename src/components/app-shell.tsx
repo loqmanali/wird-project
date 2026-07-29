@@ -4,7 +4,6 @@ import { SetupWizard } from '@/components/setup-wizard'
 import { ReaderView } from '@/components/reader-view'
 import { StatsView } from '@/components/stats-view'
 import { SettingsView } from '@/components/settings-view'
-import { StarMark } from '@/components/ornaments'
 import { cn } from '@/lib/utils'
 import type { useWird } from '@/hooks/use-wird'
 
@@ -48,13 +47,8 @@ export function AppShell({ wird }: { wird: ReturnType<typeof useWird> }) {
       <header className="sticky top-0 z-20 border-b border-border bg-background/85 backdrop-blur-md">
         <div className="mx-auto flex max-w-5xl items-center justify-between px-4 py-3">
           <div className="flex items-center gap-2.5">
-            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-primary text-primary-foreground">
-              <BookOpen className="h-5 w-5" />
-            </div>
-            <div className="flex items-center gap-2">
-              <span className="text-xl font-bold text-foreground">وِرد</span>
-              <StarMark className="h-4 w-4 text-gold" />
-            </div>
+            <img src="./icon.webp" alt="" className="h-10 w-10 rounded-xl object-cover" />
+            <img src="./logo.webp" alt="وِرد" className="h-9 w-auto max-w-28 object-contain dark:brightness-125" />
           </div>
 
           <nav className="hidden items-center gap-1 md:flex">

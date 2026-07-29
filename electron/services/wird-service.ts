@@ -476,10 +476,10 @@ export class WirdService {
   }
 
   private sessionEffectiveTime(session: Record<string, unknown>): number {
-    const value =
-      session.postponedUntil ??
-      `${String(session.scheduledDate)}T${String(session.scheduledTime)}:00`
-    return new Date(String(value)).getTime()
+    if (session.postponedUntil) return new Date(String(session.postponedUntil)).getTime()
+    const [year, month, day] = String(session.scheduledDate).split('-').map(Number)
+    const [hour, minute] = String(session.scheduledTime).split(':').map(Number)
+    return new Date(year, month - 1, day, hour, minute, 0, 0).getTime()
   }
 
   getPreSessionCandidate(sessionIdValue?: unknown) {

@@ -62,6 +62,7 @@ try {
   const exactCss = fs.readFileSync('src/styles/mushaf.css', 'utf8')
   const mushafLine = fs.readFileSync('src/components/mushaf/mushaf-line.tsx', 'utf8')
   const readerView = fs.readFileSync('src/components/reader-view.tsx', 'utf8')
+  const toolbar = fs.readFileSync('src/components/mushaf/reading-toolbar.tsx', 'utf8')
   const pageFive = mushaf.getPageLayout(5)
   assert.equal(pageFive.lines.length, 15)
   assert.ok(pageFive.lines.some((line) => line.words.length > 0))
@@ -80,7 +81,13 @@ try {
     readerView,
     /activeSession\.endGlobalAyah\s*\?\?\s*activeSession\.startGlobalAyah/,
   )
-  assert.match(readerView, /sessionDateLabel\(availableSession\.scheduledDate\)/)
+  assert.match(readerView, /sessionDateLabel\(effectiveSessionDateKey\(availableSession\)\)/)
+  assert.doesNotMatch(toolbar, /type="number"/)
+  assert.match(toolbar, /ChevronLeft/)
+  assert.match(exactCss, /\.mushaf-page-canvas::before/)
+  assert.match(exactCss, /padding:\s*2\.5cqw 4\.8cqw 2\.5cqw/)
+  assert.match(exactCss, /\.reading-toolbar\s*\{[^}]*z-index:\s*60/s)
+  assert.match(readerView, /بدأ الموعد منذ/)
 
   console.log('Phase 5 integration tests passed')
   console.log('')
@@ -93,6 +100,9 @@ try {
   console.log('QCF fixed-line rendering contract: passed')
   console.log('Immediate fresh-session completion selection: passed')
   console.log('Next-session date details: passed')
+  console.log('Button-based page navigation: passed')
+  console.log('Compact framed Mushaf page: passed')
+  console.log('Visible due-session timer and page picker layering: passed')
 } finally {
   user?.close()
   quran?.close()

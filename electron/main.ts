@@ -1,5 +1,6 @@
-import { app, BrowserWindow, ipcMain, powerMonitor, shell } from 'electron'
+import { app, BrowserWindow, ipcMain, Notification, powerMonitor, shell } from 'electron'
 import path from 'node:path'
+import fs from 'node:fs'
 import { QuranDatabase } from './database/quran-database'
 import { MushafLayoutDatabase } from './database/mushaf-layout-database'
 import { UserDatabase } from './database/user-database'
@@ -38,6 +39,9 @@ function broadcastStatusChanged(): void {
 }
 
 app.setName('Wird')
+if (process.platform === 'win32') {
+  app.setAppUserModelId('com.wird.desktop')
+}
 const isolatedTestUserData = process.env.WIRD_TEST_USER_DATA
 if (isolatedTestUserData && path.isAbsolute(isolatedTestUserData)) {
   app.setPath('userData', isolatedTestUserData)
@@ -62,8 +66,8 @@ function getMushafLayoutDatabasePath(): string {
 
 function getTrayIconPath(): string {
   return app.isPackaged
-    ? path.join(app.getAppPath(), 'dist', 'icon-light-32x32.png')
-    : path.join(app.getAppPath(), 'public', 'icon-light-32x32.png')
+    ? path.join(app.getAppPath(), 'dist', 'icon-512.png')
+    : path.join(app.getAppPath(), 'public', 'icon-512.png')
 }
 
 function commandLineSessionId(argv = process.argv): number | null {
@@ -152,6 +156,9 @@ async function createMainWindow(showOnReady = true): Promise<void> {
     minHeight: 640,
     show: false,
     backgroundColor: '#1e2023',
+    icon: app.isPackaged
+      ? path.join(app.getAppPath(), 'dist', 'icon-512.png')
+      : path.join(app.getAppPath(), 'public', 'icon-512.png'),
     autoHideMenuBar: true,
     webPreferences: {
       preload: path.join(__dirname, 'preload.js'),
@@ -184,6 +191,11 @@ async function createMainWindow(showOnReady = true): Promise<void> {
   })
 
   mainWindow.webContents.on('before-input-event', (event, input) => {
+    if (input.key === 'F11') {
+      event.preventDefault()
+      if (focusModeService?.getState()) mainWindow?.setFullScreen(true)
+      return
+    }
     if (input.key === 'Escape' && focusModeService?.getState()) {
       event.preventDefault()
       mainWindow?.webContents.send('wird:focus:leave-requested')
@@ -197,6 +209,27 @@ async function createMainWindow(showOnReady = true): Promise<void> {
     if (pendingFocusPreview) {
       focusModeService?.enter()
       pendingFocusPreview = false
+    }
+    const capturePath = process.env.WIRD_MAIN_CAPTURE_PATH
+    if (capturePath && path.isAbsolute(capturePath)) {
+      mainWindow?.setSize(1600, 1000)
+      if (process.env.WIRD_CAPTURE_OPEN_PAGE_PICKER === '1') {
+        setTimeout(() => {
+          void mainWindow?.webContents.executeJavaScript(
+            "document.querySelector('.page-number-button')?.click()",
+          )
+        }, 1_200)
+      }
+      setTimeout(() => {
+        void mainWindow?.webContents
+          .capturePage()
+          .then((image) => {
+            if (!image) return
+            fs.mkdirSync(path.dirname(capturePath), { recursive: true })
+            fs.writeFileSync(capturePath, image.toPNG())
+            app.quit()
+          })
+      }, 2_500)
     }
   })
 
@@ -219,7 +252,17 @@ if (!hasSingleInstanceLock) {
     }
     const sessionId = commandLineSessionId(argv)
     if (sessionId) openScheduledSession(sessionId)
-    else showMainWindow()
+    else {
+      showMainWindow()
+      mainWindow?.flashFrame(true)
+      if (Notification.isSupported()) {
+        new Notification({
+          title: 'وِرد يعمل بالفعل',
+          body: 'تم إظهار نافذة البرنامج المفتوحة.',
+          silent: true,
+        }).show()
+      }
+    }
   })
 
   app.whenReady().then(async () => {

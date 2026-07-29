@@ -43,12 +43,20 @@
   }
 
   .reading-toolbar {
-    justify-content: space-between;
+    grid-template-columns: 1fr auto;
     gap: .35rem;
   }
 
-  .reading-toolbar > button:last-child {
-    flex-basis: 100%;
+  .mushaf-toolbar-meta {
+    grid-column: 1 / -1;
+  }
+
+  .reading-toolbar-actions {
+    justify-self: end;
+  }
+
+  .reading-toolbar-actions > button {
+    display: none;
   }
 
   .surah-divider {

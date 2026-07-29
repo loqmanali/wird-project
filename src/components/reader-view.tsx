@@ -19,6 +19,7 @@ import type {
   WirdSettings,
 } from '@/lib/wird-types'
 import { cn } from '@/lib/utils'
+import { getSurah } from '@/lib/quran-data'
 
 function formatTime(seconds: number): string {
   const minutes = Math.floor(seconds / 60)
@@ -41,6 +42,30 @@ function sessionDateLabel(dateKey: string): string {
     day: 'numeric',
     month: 'short',
   }).format(date)
+}
+
+function sessionTimestamp(session: ReadingSession): number {
+  if (session.postponedUntil) return new Date(session.postponedUntil).getTime()
+  const [year, month, day] = session.scheduledDate.split('-').map(Number)
+  const [hour, minute] = session.scheduledTime.split(':').map(Number)
+  return new Date(year, month - 1, day, hour, minute, 0, 0).getTime()
+}
+
+function effectiveSessionDateKey(session: ReadingSession): string {
+  const date = new Date(sessionTimestamp(session))
+  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(
+    date.getDate(),
+  ).padStart(2, '0')}`
+}
+
+function formatSessionCountdown(milliseconds: number): string {
+  const totalSeconds = Math.max(0, Math.ceil(milliseconds / 1000))
+  const hours = Math.floor(totalSeconds / 3600)
+  const minutes = Math.floor((totalSeconds % 3600) / 60)
+  const seconds = totalSeconds % 60
+  return [hours, minutes, seconds]
+    .map((part) => toArabicDigits(String(part).padStart(2, '0')))
+    .join(':')
 }
 
 export function ReaderView({
@@ -88,6 +113,7 @@ export function ReaderView({
   const [customPostpone, setCustomPostpone] = useState('')
   const [leaveDialog, setLeaveDialog] = useState(false)
   const [isWide, setIsWide] = useState(() => window.matchMedia('(min-width: 1200px)').matches)
+  const [deviceNow, setDeviceNow] = useState(() => Date.now())
   const pendingRestoreRef = useRef<ReaderState | null>(null)
 
   const availableSession = useMemo(() => {
@@ -111,6 +137,10 @@ export function ReaderView({
   const startGlobal = activeSession?.startGlobalAyah ?? null
   const allLoadedAyahs = useMemo(() => [...quranPages.values()].flat(), [quranPages])
   const selectedAyah = allLoadedAyahs.find((ayah) => ayah.globalNumber === selectedGlobal)
+  const currentPageAyahs = quranPages.get(page) ?? []
+  const currentSurahNumber = currentPageAyahs[0]?.surahNumber ?? null
+  const currentSurah = currentSurahNumber ? getSurah(currentSurahNumber) : null
+  const currentJuz = currentPageAyahs[0]?.juz ?? null
   const verseGlobals = useMemo(
     () => new Map(allLoadedAyahs.map((ayah) => [`${ayah.surahNumber}:${ayah.ayahNumber}`, ayah.globalNumber])),
     [allLoadedAyahs],
@@ -227,6 +257,14 @@ export function ReaderView({
   }, [activeSession])
 
   useEffect(() => {
+    if (activeSession) return
+    const update = () => setDeviceNow(Date.now())
+    update()
+    const timer = window.setInterval(update, 1000)
+    return () => window.clearInterval(timer)
+  }, [activeSession])
+
+  useEffect(() => {
     if (!activeSession || !window.wird) return
     return window.wird.focus.onLeaveRequested(() => setLeaveDialog(true))
   }, [activeSession])
@@ -322,10 +360,22 @@ export function ReaderView({
           <div className="session-status-copy">
             {availableSession?.status === 'in_progress' ? (
               <><h2>جلسة غير مكتملة</h2><p>قراءتك محفوظة عند الصفحة {toArabicDigits(availableSession.endPage ?? availableSession.startPage ?? page)}</p></>
-            ) : reminderStatus.dueSession?.id === availableSession?.id ? (
-              <><h2>حان وقت وردك</h2><p>الساعة {availableSession?.scheduledTime} · {toArabicDigits(availableSession?.durationMinutes ?? 0)} دقيقة</p></>
+            ) : availableSession && reminderStatus.dueSession?.id === availableSession.id ? (
+              <>
+                <h2>حان وقت وردك</h2>
+                <p>الساعة {availableSession?.scheduledTime} · {toArabicDigits(availableSession?.durationMinutes ?? 0)} دقيقة</p>
+                <span className="session-countdown-label">بدأ الموعد منذ</span>
+                <strong className="next-session-countdown is-overdue" dir="ltr">
+                  {formatSessionCountdown(deviceNow - sessionTimestamp(availableSession))}
+                </strong>
+              </>
             ) : availableSession ? (
-              <><h2>الجلسة القادمة</h2><p>{sessionDateLabel(availableSession.scheduledDate)}، الساعة {availableSession.scheduledTime} · {toArabicDigits(availableSession.durationMinutes)} دقيقة</p></>
+              <>
+                <h2>الجلسة القادمة</h2>
+                <p>{sessionDateLabel(effectiveSessionDateKey(availableSession))}، الساعة {new Date(sessionTimestamp(availableSession)).toLocaleTimeString('ar', { hour: '2-digit', minute: '2-digit' })} · {toArabicDigits(availableSession.durationMinutes)} دقيقة</p>
+                <span className="session-countdown-label">متبقي على الموعد</span>
+                <strong className="next-session-countdown" dir="ltr">{formatSessionCountdown(sessionTimestamp(availableSession) - deviceNow)}</strong>
+              </>
             ) : (
               <><h2>ورد اليوم</h2><p>لا توجد جلسات أخرى مقررة اليوم</p></>
             )}
@@ -361,6 +411,9 @@ export function ReaderView({
         page={page}
         theme={settings.theme}
         showNumbers={settings.showAyahNumbers}
+        surahName={currentSurah ? `سورة ${currentSurah.name}` : 'المصحف الشريف'}
+        surahAyahCount={currentSurah?.ayahCount ?? null}
+        juz={currentJuz}
         onFontChange={(change) => void onUpdateSettings({ quranFontSize: Math.max(18, Math.min(64, settings.quranFontSize + change)) })}
         onToggleTheme={() => void onToggleTheme()}
         onToggleNumbers={() => void onUpdateSettings({ showAyahNumbers: !settings.showAyahNumbers })}
