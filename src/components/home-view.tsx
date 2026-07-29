@@ -1,5 +1,17 @@
 import { useEffect, useMemo, useState } from 'react'
-import { ArrowLeft, BookOpen, CalendarClock, Flame, MapPin, Play, Sparkles } from 'lucide-react'
+import {
+  ArrowLeft,
+  BookOpen,
+  CalendarClock,
+  CheckCircle2,
+  Flame,
+  MapPin,
+  Play,
+  Sparkles,
+  Target,
+  TimerReset,
+  TrendingUp,
+} from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { toArabicDigits } from '@/components/ornaments'
 import { getSurah } from '@/lib/quran-data'
@@ -57,6 +69,13 @@ export function HomeView({
   const due = Boolean(session && sessionTime(session) <= now)
   const progress = Math.min(100, Math.max(0, (plan.progress.currentGlobalAyah / 6236) * 100))
   const surah = getSurah(plan.progress.currentSurah)
+  const weeklyTrend = statistics?.weeklyTrend ?? []
+  const weeklyMinutes = weeklyTrend.reduce((sum, day) => sum + day.minutes, 0)
+  const activeWeekDays = weeklyTrend.filter((day) => day.minutes > 0).length
+  const maxDayMinutes = Math.max(1, ...weeklyTrend.map((day) => day.minutes))
+  const dailyTarget = Math.max(1, plan.times.reduce((sum, time) => sum + time.durationMinutes, 0))
+  const todayMinutes = weeklyTrend.at(-1)?.minutes ?? 0
+  const targetProgress = Math.min(100, (todayMinutes / dailyTarget) * 100)
 
   async function start() {
     if (!session || starting) return
@@ -139,6 +158,52 @@ export function HomeView({
           <span><MapPin /></span>
           <div><strong>{toArabicDigits(statistics?.approximatePages ?? 0)}</strong><small>صفحات مقروءة</small></div>
         </article>
+      </section>
+
+      <section className="home-insights">
+        <article className="home-week-card">
+          <header>
+            <div>
+              <span className="home-section-icon"><TrendingUp /></span>
+              <div>
+                <small>نشاط آخر 7 أيام</small>
+                <h2>إيقاع قراءتك الأسبوعي</h2>
+              </div>
+            </div>
+            <strong>{toArabicDigits(weeklyMinutes)} <small>دقيقة</small></strong>
+          </header>
+          <div className="home-week-bars" aria-label="دقائق القراءة خلال آخر سبعة أيام">
+            {weeklyTrend.map((day) => {
+              const label = new Intl.DateTimeFormat('ar-u-nu-latn', { weekday: 'short' })
+                .format(new Date(`${day.date}T12:00:00`))
+              return (
+                <div className="home-week-day" key={day.date}>
+                  <span><i style={{ height: `${Math.max(5, (day.minutes / maxDayMinutes) * 100)}%` }} /></span>
+                  <b>{toArabicDigits(day.minutes)}</b>
+                  <small>{label}</small>
+                </div>
+              )
+            })}
+          </div>
+        </article>
+
+        <aside className="home-today-card">
+          <div className="home-today-head">
+            <span className="home-section-icon"><Target /></span>
+            <div><small>هدف اليوم</small><strong>{toArabicDigits(todayMinutes)} / {toArabicDigits(dailyTarget)} دقيقة</strong></div>
+          </div>
+          <div className="home-target-ring" style={{ '--target-progress': `${targetProgress * 3.6}deg` } as React.CSSProperties}>
+            <div><strong>{toArabicDigits(Math.round(targetProgress))}%</strong><small>مكتمل</small></div>
+          </div>
+          <p>{targetProgress >= 100 ? 'أتممت هدف اليوم، بارك الله في وقتك.' : `بقي ${toArabicDigits(Math.max(0, dailyTarget - todayMinutes))} دقيقة لإتمام هدفك.`}</p>
+        </aside>
+      </section>
+
+      <section className="home-summary-strip">
+        <div><CheckCircle2 /><span><small>جلسات مكتملة</small><strong>{toArabicDigits(statistics?.completedSessions ?? 0)}</strong></span></div>
+        <div><TimerReset /><span><small>متوسط الجلسة</small><strong>{toArabicDigits(statistics?.completedSessions ? Math.round(statistics.totalMinutes / statistics.completedSessions) : 0)} دقيقة</strong></span></div>
+        <div><Flame /><span><small>أيام نشطة هذا الأسبوع</small><strong>{toArabicDigits(activeWeekDays)} من 7</strong></span></div>
+        <div><MapPin /><span><small>موضع المتابعة</small><strong>صفحة {toArabicDigits(plan.progress.currentPage)}</strong></span></div>
       </section>
 
       <blockquote className="home-quote">

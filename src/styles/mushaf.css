@@ -1,13 +1,13 @@
 @font-face {
-  font-family: 'Thmanyah Display';
-  src: url('/font/thmanyahserifdisplay/thmanyahserifdisplay-Bold.woff2') format('woff2');
+  font-family: 'IBM Plex Arabic';
+  src: url('/font/IbmPlexArabic/IBMPlexSansArabic-Bold.ttf') format('truetype');
   font-weight: 700;
   font-display: swap;
 }
 
 @font-face {
-  font-family: 'Thmanyah Text';
-  src: url('/font/thmanyahseriftext/thmanyahseriftext-Regular.woff2') format('woff2');
+  font-family: 'IBM Plex Arabic';
+  src: url('/font/IbmPlexArabic/IBMPlexSansArabic-Regular.ttf') format('truetype');
   font-weight: 400;
   font-display: swap;
 }
@@ -115,11 +115,11 @@
   margin-inline: auto;
   grid-template-columns: minmax(0, 1fr) 1.25rem minmax(0, 1fr);
   min-height: min(72vh, 52rem);
-  border: 1px solid color-mix(in srgb, var(--gold) 42%, var(--border));
-  border-radius: 1.15rem;
+  border: 0;
+  border-radius: .35rem;
   overflow: hidden;
   background: #f8efdE;
-  box-shadow: 0 20px 60px rgb(55 37 15 / .16), inset 0 0 0 5px rgb(255 255 255 / .3);
+  box-shadow: 0 18px 55px rgb(55 37 15 / .13);
 }
 
 .mushaf-stage {
@@ -128,7 +128,7 @@
 
 .dark .mushaf-spread {
   background: #292c30;
-  box-shadow: 0 20px 60px rgb(0 0 0 / .34), inset 0 0 0 5px rgb(255 255 255 / .025);
+  box-shadow: 0 18px 55px rgb(0 0 0 / .3);
 }
 
 .mushaf-page {
@@ -180,7 +180,7 @@
   min-height: 2rem;
   padding-bottom: .55rem;
   border-bottom: 1px solid color-mix(in srgb, var(--gold) 40%, transparent);
-  font: 700 .78rem 'Thmanyah Text', sans-serif;
+  font: 700 .78rem 'IBM Plex Arabic', sans-serif;
   color: color-mix(in srgb, currentColor 68%, transparent);
 }
 
@@ -229,7 +229,7 @@
   margin-inline: .25rem;
   padding: .15rem .4rem;
   border-radius: 999px;
-  font: 700 .62rem 'Thmanyah Text', sans-serif;
+  font: 700 .62rem 'IBM Plex Arabic', sans-serif;
   line-height: 1.25;
   vertical-align: middle;
 }
@@ -260,7 +260,7 @@
   background: color-mix(in srgb, var(--gold) 8%, transparent);
   text-align: center;
   text-align-last: center;
-  font: 700 1rem 'Thmanyah Display', serif;
+  font: 700 1rem 'IBM Plex Arabic', sans-serif;
 }
 
 .surah-divider svg:last-of-type {
@@ -281,7 +281,7 @@
   padding-top: .45rem;
   border-top: 1px solid color-mix(in srgb, var(--gold) 35%, transparent);
   text-align: center;
-  font: 700 .8rem 'Thmanyah Text', sans-serif;
+  font: 700 .8rem 'IBM Plex Arabic', sans-serif;
 }
 
 .mushaf-loading {
@@ -452,10 +452,7 @@
 
 .mushaf-page-canvas::before,
 .mushaf-page-canvas::after {
-  content: '';
-  position: absolute;
-  pointer-events: none;
-  z-index: 2;
+  display: none;
 }
 
 .mushaf-page-canvas::before {
@@ -528,7 +525,7 @@
   border: 1px solid color-mix(in srgb, var(--gold) 48%, transparent);
   border-radius: 999px;
   background: color-mix(in srgb, var(--gold) 8%, transparent);
-  font-family: 'Thmanyah Display', serif;
+  font-family: 'IBM Plex Arabic', sans-serif;
   font-size: .7em;
   font-weight: 700;
 }
@@ -587,7 +584,7 @@
   inset: auto 0 1.35cqw;
   z-index: 3;
   text-align: center;
-  font: 700 2.2cqw 'Thmanyah Text', sans-serif;
+  font: 700 2.2cqw 'IBM Plex Arabic', sans-serif;
   color: color-mix(in srgb, currentColor 72%, transparent);
 }
 

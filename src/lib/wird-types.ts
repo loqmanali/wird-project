@@ -132,6 +132,12 @@ export type Statistics = {
   ayahsRead: number
   approximatePages: number
   lastPosition: QuranAyah | null
+  weeklyTrend: Array<{
+    date: string
+    minutes: number
+    pages: number
+    sessions: number
+  }>
 }
 
 export type WirdApi = {

@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { BarChart3, BookOpen, ChevronDown, Home, Moon, Settings2, Sun } from 'lucide-react'
+import { BarChart3, BookOpen, Home, Moon, Settings2, Sun } from 'lucide-react'
 import { SetupWizard } from '@/components/setup-wizard'
 import { ReaderView } from '@/components/reader-view'
 import { StatsView } from '@/components/stats-view'
@@ -22,7 +22,6 @@ const navigation = [
 export function AppShell({ wird }: { wird: ReturnType<typeof useWird> }) {
   const [view, setView] = useState<View>('home')
   const [editing, setEditing] = useState(false)
-  const [moreOpen, setMoreOpen] = useState(false)
 
   useEffect(() => {
     if (wird.requestedSessionId !== null) setView('reader')
@@ -88,20 +87,23 @@ export function AppShell({ wird }: { wird: ReturnType<typeof useWird> }) {
           </div>
 
           <div className="app-header-controls">
+            <button
+              type="button"
+              onClick={() => setView('stats')}
+              className={cn('app-header-link', view === 'stats' && 'is-active')}
+            >
+              <BarChart3 /> الإحصائيات
+            </button>
+            <button
+              type="button"
+              onClick={() => setView('settings')}
+              className={cn('app-header-link', view === 'settings' && 'is-active')}
+            >
+              <Settings2 /> الإعدادات
+            </button>
             <button type="button" onClick={() => void wird.toggleTheme()} aria-label="تبديل المظهر" className="app-header-action">
               {wird.settings.theme === 'dark' ? <Sun className="h-5 w-5" /> : <Moon className="h-5 w-5" />}
             </button>
-            <div className="app-more">
-              <button className="app-more-trigger" onClick={() => setMoreOpen((open) => !open)}>
-                المزيد <ChevronDown />
-              </button>
-              {moreOpen && (
-                <div className="app-more-menu">
-                  <button onClick={() => { setView('stats'); setMoreOpen(false) }}><BarChart3 /> الإحصائيات</button>
-                  <button onClick={() => { setView('settings'); setMoreOpen(false) }}><Settings2 /> الإعدادات</button>
-                </div>
-              )}
-            </div>
           </div>
         </div>
       </header>

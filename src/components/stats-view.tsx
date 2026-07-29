@@ -1,26 +1,38 @@
-import { BookMarked, CalendarCheck, Clock3, Layers, MapPin, TrendingUp, XCircle } from 'lucide-react'
-import { OrnamentDivider, toArabicDigits } from '@/components/ornaments'
+import {
+  BookMarked,
+  CalendarCheck,
+  CheckCircle2,
+  Clock3,
+  Flame,
+  MapPin,
+  Target,
+  TrendingDown,
+  TrendingUp,
+  XCircle,
+} from 'lucide-react'
+import { toArabicDigits } from '@/components/ornaments'
 import type { Statistics } from '@/lib/wird-types'
 
-function Card({
+function MetricCard({
   icon,
   label,
   value,
+  note,
 }: {
   icon: React.ReactNode
   label: string
   value: number | string
+  note: string
 }) {
   return (
-    <div className="rounded-2xl border border-border bg-card p-5">
-      <div className="mb-3 flex h-10 w-10 items-center justify-center rounded-xl bg-primary/10 text-primary">
-        {icon}
+    <article className="stats-metric">
+      <span>{icon}</span>
+      <div>
+        <small>{label}</small>
+        <strong>{typeof value === 'number' ? toArabicDigits(value) : value}</strong>
+        <p>{note}</p>
       </div>
-      <div className="text-2xl font-bold text-foreground">
-        {typeof value === 'number' ? toArabicDigits(value) : value}
-      </div>
-      <div className="mt-1 text-sm text-muted-foreground">{label}</div>
-    </div>
+    </article>
   )
 }
 
@@ -33,50 +45,106 @@ export function StatsView({ statistics }: { statistics: Statistics | null }) {
     ayahsRead: 0,
     approximatePages: 0,
     lastPosition: null,
+    weeklyTrend: [],
   }
+  const totalSessions = stats.completedSessions + stats.incompleteSessions
+  const completionRate = totalSessions ? Math.round((stats.completedSessions / totalSessions) * 100) : 0
+  const averageSession = stats.completedSessions ? Math.round(stats.totalMinutes / stats.completedSessions) : 0
+  const maxMinutes = Math.max(1, ...stats.weeklyTrend.map((day) => day.minutes))
+  const today = stats.weeklyTrend.at(-1)?.minutes ?? 0
+  const yesterday = stats.weeklyTrend.at(-2)?.minutes ?? 0
+  const comparison = yesterday ? Math.round(((today - yesterday) / yesterday) * 100) : today ? 100 : 0
+  const activeThisWeek = stats.weeklyTrend.filter((day) => day.minutes > 0).length
 
   return (
-    <div className="page-container max-w-4xl py-7">
-      <div className="mb-6 flex items-center gap-3">
-        <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-primary/10 text-primary">
-          <TrendingUp className="h-6 w-6" />
-        </div>
+    <div className="stats-view">
+      <header className="stats-hero">
         <div>
-          <h2 className="text-lg font-semibold text-foreground">الإحصائيات</h2>
-          <p className="text-sm text-muted-foreground">ملخص قراءتك المحفوظة</p>
+          <span className="stats-eyebrow"><TrendingUp /> لوحة تقدمك</span>
+          <h1>قراءتك بالأرقام،<br /><em>بصورة أوضح.</em></h1>
+          <p>تابع انتظامك، قارن أداءك اليومي، واعرف أين وصلت في رحلتك مع القرآن.</p>
         </div>
-      </div>
+        <div className="stats-score">
+          <div className="stats-score-ring" style={{ '--score': `${completionRate * 3.6}deg` } as React.CSSProperties}>
+            <span><strong>{toArabicDigits(completionRate)}%</strong><small>نسبة الإكمال</small></span>
+          </div>
+          <p>{completionRate >= 80 ? 'انتظام ممتاز، استمر على هذا الإيقاع.' : completionRate >= 50 ? 'تقدم جيد، حافظ على موعدك القادم.' : 'كل جلسة مكتملة ترفع انتظامك.'}</p>
+        </div>
+      </header>
 
       {stats.completedSessions === 0 && (
-        <div className="mb-5 rounded-2xl border border-dashed border-border bg-card/60 p-6 text-center">
-          <BookMarked className="mx-auto mb-2 h-7 w-7 text-primary" />
-          <h3 className="font-semibold text-foreground">لا توجد جلسات مكتملة بعد</h3>
-          <p className="mt-1 text-sm text-muted-foreground">ستظهر إحصاءات قراءتك هنا بعد إكمال أول جلسة.</p>
+        <div className="stats-empty">
+          <BookMarked />
+          <div><strong>ابدأ أول جلسة لتظهر المقارنات</strong><p>سيتم بناء الرسوم تلقائيًا من جلساتك المكتملة.</p></div>
         </div>
       )}
-      <div className="stats-grid grid grid-cols-2 gap-4 lg:grid-cols-3">
-        <Card icon={<Layers />} label="الجلسات المكتملة" value={stats.completedSessions} />
-        <Card icon={<XCircle />} label="الجلسات غير المكتملة" value={stats.incompleteSessions} />
-        <Card icon={<Clock3 />} label="دقائق القراءة" value={stats.totalMinutes} />
-        <Card icon={<CalendarCheck />} label="أيام القراءة" value={stats.readingDays} />
-        <Card icon={<BookMarked />} label="الآيات المقروءة" value={stats.ayahsRead} />
-        <Card icon={<MapPin />} label="الصفحات تقريبًا" value={stats.approximatePages} />
-      </div>
 
-      <OrnamentDivider className="my-8" />
+      <section className="stats-metrics">
+        <MetricCard icon={<CheckCircle2 />} label="الجلسات المكتملة" value={stats.completedSessions} note={`من أصل ${toArabicDigits(totalSessions)} جلسة`} />
+        <MetricCard icon={<Clock3 />} label="إجمالي وقت القراءة" value={`${toArabicDigits(stats.totalMinutes)} دقيقة`} note={`متوسط ${toArabicDigits(averageSession)} دقيقة للجلسة`} />
+        <MetricCard icon={<BookMarked />} label="الصفحات المقروءة" value={stats.approximatePages} note={`${toArabicDigits(stats.ayahsRead)} آية محفوظة في السجل`} />
+        <MetricCard icon={<CalendarCheck />} label="أيام القراءة" value={stats.readingDays} note={`${toArabicDigits(activeThisWeek)} أيام نشطة هذا الأسبوع`} />
+      </section>
 
-      <div className="rounded-2xl border border-border bg-card p-6">
-        <h3 className="mb-2 font-semibold text-foreground">آخر موضع</h3>
-        {stats.lastPosition ? (
-          <p className="text-muted-foreground">
-            سورة {stats.lastPosition.surahName} — الآية{' '}
-            {toArabicDigits(stats.lastPosition.ayahNumber)} — الصفحة{' '}
-            {toArabicDigits(stats.lastPosition.page)}
-          </p>
-        ) : (
-          <p className="text-muted-foreground">لم تبدأ القراءة بعد.</p>
-        )}
-      </div>
+      <section className="stats-analytics">
+        <article className="stats-chart-card">
+          <header>
+            <div><small>مقارنة يومية</small><h2>دقائق القراءة خلال آخر 7 أيام</h2></div>
+            <div className={comparison >= 0 ? 'is-positive' : 'is-negative'}>
+              {comparison >= 0 ? <TrendingUp /> : <TrendingDown />}
+              <strong>{comparison >= 0 ? '+' : ''}{toArabicDigits(comparison)}%</strong>
+              <small>مقارنة بالأمس</small>
+            </div>
+          </header>
+          <div className="stats-bars">
+            {stats.weeklyTrend.map((day) => {
+              const dayName = new Intl.DateTimeFormat('ar-u-nu-latn', { weekday: 'short' })
+                .format(new Date(`${day.date}T12:00:00`))
+              return (
+                <div className="stats-bar-day" key={day.date}>
+                  <b>{toArabicDigits(day.minutes)}</b>
+                  <span><i style={{ height: `${Math.max(4, (day.minutes / maxMinutes) * 100)}%` }} /></span>
+                  <small>{dayName}</small>
+                </div>
+              )
+            })}
+          </div>
+          <footer>
+            <span><i /> دقائق القراءة</span>
+            <strong>إجمالي الأسبوع: {toArabicDigits(stats.weeklyTrend.reduce((sum, day) => sum + day.minutes, 0))} دقيقة</strong>
+          </footer>
+        </article>
+
+        <aside className="stats-breakdown">
+          <div className="stats-breakdown-head"><Target /><div><small>جودة الالتزام</small><h2>تفاصيل الجلسات</h2></div></div>
+          <div className="stats-donut" style={{ '--score': `${completionRate * 3.6}deg` } as React.CSSProperties}>
+            <span><strong>{toArabicDigits(stats.completedSessions)}</strong><small>مكتملة</small></span>
+          </div>
+          <div className="stats-legend">
+            <p><span className="is-complete" /> مكتملة <b>{toArabicDigits(stats.completedSessions)}</b></p>
+            <p><span className="is-missed" /> غير مكتملة <b>{toArabicDigits(stats.incompleteSessions)}</b></p>
+          </div>
+        </aside>
+      </section>
+
+      <section className="stats-details">
+        <article>
+          <span><MapPin /></span>
+          <div><small>آخر موضع محفوظ</small>
+            {stats.lastPosition
+              ? <strong>سورة {stats.lastPosition.surahName} · الآية {toArabicDigits(stats.lastPosition.ayahNumber)} · الصفحة {toArabicDigits(stats.lastPosition.page)}</strong>
+              : <strong>لم تبدأ القراءة بعد</strong>}
+          </div>
+        </article>
+        <article>
+          <span><Flame /></span>
+          <div><small>أفضل مؤشر حالي</small><strong>{activeThisWeek >= 5 ? 'استمرارية قوية هذا الأسبوع' : `${toArabicDigits(activeThisWeek)} أيام قراءة من آخر 7 أيام`}</strong></div>
+        </article>
+        <article>
+          <span><XCircle /></span>
+          <div><small>فرصة التحسين</small><strong>{stats.incompleteSessions ? `لديك ${toArabicDigits(stats.incompleteSessions)} جلسة غير مكتملة` : 'جميع جلساتك مكتملة'}</strong></div>
+        </article>
+      </section>
     </div>
   )
 }

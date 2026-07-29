@@ -669,7 +669,34 @@ export class WirdService {
       .get(plan.id)
     const progress = plan.progress as Record<string, unknown>
     const lastAyah = this.quran.getAyahByGlobal(Number(progress.currentGlobalAyah))
-    return { ...summary, lastPosition: lastAyah }
+    const trendRows = this.userDb
+      .prepare(
+        `SELECT scheduled_date AS date,
+          COALESCE(SUM(duration_minutes), 0) AS minutes,
+          COALESCE(SUM(CASE WHEN end_page IS NOT NULL AND start_page IS NOT NULL
+            THEN end_page - start_page + 1 ELSE 0 END), 0) AS pages,
+          COUNT(*) AS sessions
+         FROM reading_sessions
+         WHERE plan_id = ? AND status = 'completed'
+           AND scheduled_date >= date('now', 'localtime', '-6 days')
+         GROUP BY scheduled_date`,
+      )
+      .all(plan.id) as Array<{ date: string; minutes: number; pages: number; sessions: number }>
+    const trendByDate = new Map(trendRows.map((row) => [row.date, row]))
+    const weeklyTrend = Array.from({ length: 7 }, (_, index) => {
+      const day = new Date()
+      day.setHours(12, 0, 0, 0)
+      day.setDate(day.getDate() - (6 - index))
+      const date = dateKey(day)
+      const row = trendByDate.get(date)
+      return {
+        date,
+        minutes: Number(row?.minutes ?? 0),
+        pages: Number(row?.pages ?? 0),
+        sessions: Number(row?.sessions ?? 0),
+      }
+    })
+    return { ...summary, lastPosition: lastAyah, weeklyTrend }
   }
 
   getSettings() {

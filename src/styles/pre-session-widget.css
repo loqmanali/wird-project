@@ -1,12 +1,12 @@
 @font-face {
   font-family: 'Thmanyah Widget Display';
-  src: url('../font/thmanyahserifdisplay/thmanyahserifdisplay-Bold.woff2') format('woff2');
+  src: url('/font/IbmPlexArabic/IBMPlexSansArabic-Bold.ttf') format('truetype');
   font-weight: 700;
 }
 
 @font-face {
   font-family: 'Thmanyah Widget Text';
-  src: url('../font/thmanyahseriftext/thmanyahseriftext-Regular.woff2') format('woff2');
+  src: url('/font/IbmPlexArabic/IBMPlexSansArabic-Regular.ttf') format('truetype');
 }
 
 html:has(.pre-widget),
