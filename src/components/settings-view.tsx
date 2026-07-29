@@ -67,7 +67,7 @@ export function SettingsView({
         : `سورة ${getSurah(plan.startSurah)?.name} — الآية ${toArabicDigits(plan.startAyah)}`
 
   return (
-    <div className="page-container max-w-3xl py-7">
+    <div className="settings-view page-container max-w-3xl py-7">
       <div className="mb-6 flex items-center gap-3">
         <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-primary/10 text-primary">
           <Settings2 className="h-6 w-6" />

@@ -13,6 +13,7 @@
 
 .app-shell.is-focusing > .app-content,
 .app-shell.is-pre-session-preview > .app-content {
+  width: 100%;
   margin-inline-end: 0;
 }
 

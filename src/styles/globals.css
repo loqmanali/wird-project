@@ -192,49 +192,14 @@
   }
 
   html {
-    scrollbar-gutter: stable;
-    scrollbar-width: thin;
-    scrollbar-color:
-      color-mix(in srgb, var(--primary) 52%, var(--muted-foreground))
-      color-mix(in srgb, var(--muted) 72%, transparent);
+    scrollbar-gutter: auto;
+    scrollbar-width: none;
   }
 
   *::-webkit-scrollbar {
-    width: 11px;
-    height: 11px;
-  }
-
-  *::-webkit-scrollbar-track {
-    margin-block: 5px;
-    border-radius: 999px;
-    background: color-mix(in srgb, var(--muted) 70%, transparent);
-  }
-
-  *::-webkit-scrollbar-thumb {
-    min-height: 42px;
-    border: 3px solid transparent;
-    border-radius: 999px;
-    background:
-      linear-gradient(
-        180deg,
-        color-mix(in srgb, var(--primary) 78%, var(--gold)),
-        color-mix(in srgb, var(--primary) 62%, var(--muted-foreground))
-      )
-      padding-box;
-  }
-
-  *::-webkit-scrollbar-thumb:hover {
-    background:
-      linear-gradient(
-        180deg,
-        color-mix(in srgb, var(--primary) 92%, var(--gold)),
-        var(--primary)
-      )
-      padding-box;
-  }
-
-  *::-webkit-scrollbar-corner {
-    background: transparent;
+    display: none;
+    width: 0;
+    height: 0;
   }
 
   button,

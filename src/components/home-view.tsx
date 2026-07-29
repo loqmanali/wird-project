@@ -139,7 +139,22 @@ export function HomeView({
                     : countdown(sessionTime(session) - now)
                 : 'لا موعد اليوم'}
             </strong>
-            {session && <p>{toArabicDigits(session.durationMinutes)} دقيقة · الصفحة {toArabicDigits(plan.progress.currentPage)}</p>}
+            {session && (
+              <div className="home-session-details">
+                <div>
+                  <small>الموعد</small>
+                  <b>{session.postponedUntil ? 'موعد مؤجّل' : session.scheduledTime}</b>
+                </div>
+                <div>
+                  <small>المدة</small>
+                  <b>{toArabicDigits(session.durationMinutes)} دقيقة</b>
+                </div>
+                <div>
+                  <small>موضع القراءة</small>
+                  <b>صفحة {toArabicDigits(plan.progress.currentPage)}</b>
+                </div>
+              </div>
+            )}
           </div>
         </div>
       </section>

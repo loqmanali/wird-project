@@ -1103,7 +1103,7 @@
 
 .app-content {
   min-height: 100vh;
-  margin-inline-end: 5.5rem;
+  margin: 0;
 }
 
 .app-side-rail {
@@ -1201,7 +1201,7 @@
 
 .home-view,
 .stats-view {
-  width: min(100% - 3rem, 68rem);
+  width: min(100% - 3rem, 86rem);
   padding-top: clamp(2rem, 5vw, 4rem);
 }
 
@@ -1266,6 +1266,43 @@
 .home-session-card strong { position: relative; z-index: 1; margin: 3rem 0 0; color: var(--foreground); font-family: var(--font-display); font-size: clamp(2.5rem, 4vw, 4rem); text-align: center; letter-spacing: -.03em; }
 .home-session-card p { position: relative; z-index: 1; margin-top: auto; padding-top: 1.25rem; border-top-color: var(--border); font-size: .8rem; }
 
+.home-session-details {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  margin-top: auto;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  padding-top: 1.2rem;
+  border-top: 1px solid var(--border);
+}
+
+.home-session-details > div {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: .2rem;
+  padding-inline: .75rem;
+  border-inline-start: 1px solid var(--border);
+}
+
+.home-session-details > div:first-child {
+  padding-inline-start: 0;
+  border-inline-start: 0;
+}
+
+.home-session-details small {
+  color: var(--muted-foreground);
+  font-size: .68rem;
+}
+
+.home-session-details b {
+  overflow: hidden;
+  color: var(--foreground);
+  font-size: .78rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .home-dashboard {
   grid-template-columns: 2fr 1fr 1fr;
   gap: 0;
@@ -1323,8 +1360,9 @@
 
 .settings-view {
   width: min(100% - 3rem, 68rem);
+  max-width: 58rem !important;
   margin-inline: auto;
-  padding-top: 3rem;
+  padding-block: 3rem 4rem;
 }
 
 .reader-layout:not(.focus-mode) {
@@ -1333,6 +1371,14 @@
 }
 
 .reader-layout:not(.focus-mode) .session-status-strip {
+  position: relative;
+  inset: auto;
+  width: min(100%, 34rem);
+  margin: .25rem auto 1.25rem;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  justify-items: stretch;
+  padding: .85rem 1rem;
+  translate: none;
   border: 1px solid var(--border);
   background: var(--card);
 }
@@ -1350,6 +1396,130 @@
   box-shadow: 0 2px 3px rgb(35 43 39 / .04), 0 10px 24px rgb(35 43 39 / .045);
 }
 
+.settings-view > .mb-6 {
+  margin-bottom: 2rem;
+}
+
+.settings-view > .mb-6 > div:first-child {
+  width: 3.25rem;
+  height: 3.25rem;
+  border-radius: 1rem;
+}
+
+.settings-view > .mb-6 h2 {
+  font-family: var(--font-display);
+  font-size: 2rem;
+  line-height: 1.25;
+}
+
+.settings-view .elevated-panel {
+  overflow: hidden;
+  border: 1px solid var(--border) !important;
+  border-radius: 1.5rem;
+  background: var(--card);
+  box-shadow: 0 2px 3px rgb(35 43 39 / .04), 0 12px 30px rgb(35 43 39 / .05);
+}
+
+.settings-view .settings-row {
+  min-height: 5.4rem;
+  padding: 1.1rem .35rem;
+}
+
+.settings-view .settings-row > div:first-child {
+  max-width: 31rem;
+}
+
+.settings-view .settings-row > div:first-child > div:first-child {
+  font-weight: 650;
+}
+
+.settings-view h3 {
+  margin: 2rem 0 .8rem;
+  font-family: var(--font-display);
+  font-size: 1.05rem;
+}
+
+.settings-view select {
+  min-width: 11rem;
+  min-height: 2.75rem;
+  padding-inline: .85rem;
+  border-radius: .8rem;
+}
+
+@media (max-width: 1250px) {
+  .home-view,
+  .stats-view {
+    width: min(100% - 2rem, 62rem);
+  }
+
+  .home-hero {
+    grid-template-columns: minmax(0, 1fr) minmax(21rem, .82fr);
+    gap: 2.25rem;
+  }
+
+  .home-hero > *,
+  .stats-hero > * { min-width: 0; }
+  .home-hero h1,
+  .stats-hero h1 { font-size: clamp(2.65rem, 4.8vw, 3.5rem); overflow-wrap: anywhere; }
+  .home-hero-copy > p,
+  .stats-hero > div:first-child > p { font-size: .95rem; }
+  .home-session-card { min-height: 17rem; padding: 1.6rem; }
+  .home-session-card strong { font-size: clamp(2.25rem, 4vw, 3.25rem); }
+  .stats-hero { grid-template-columns: minmax(0, 1.2fr) minmax(17rem, .8fr); }
+}
+
+@media (max-width: 1050px) {
+  .home-hero,
+  .stats-hero {
+    grid-template-columns: 1fr;
+    gap: 2rem;
+  }
+
+  .home-session-orbit {
+    order: -1;
+    min-height: auto;
+  }
+
+  .home-session-card {
+    width: 100%;
+    min-height: 17rem;
+  }
+
+  .stats-score {
+    min-height: 14rem;
+  }
+
+  .home-dashboard {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .home-progress-card {
+    grid-column: 1 / -1;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .home-mini-stat {
+    border-top: 0;
+  }
+
+  .home-insights,
+  .stats-analytics {
+    grid-template-columns: 1fr;
+  }
+
+  .stats-metrics {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .stats-metric:nth-child(3) {
+    border-inline-start: 0;
+  }
+
+  .stats-details {
+    grid-template-columns: 1fr;
+  }
+}
+
 @media (max-width: 800px) {
   .app-side-rail { display: none; }
   .app-content { margin-inline-end: 0; }
@@ -1363,4 +1533,271 @@
   .home-dashboard { grid-template-columns: 1fr; }
   .home-progress-card, .home-mini-stat { border-inline-start: 0; border-top: 1px solid var(--border); }
   .home-dashboard > :first-child { border-top: 0; }
+  .home-hero-copy { text-align: center; }
+  .home-eyebrow { justify-content: center; }
+  .home-hero-copy > p { margin-inline: auto; }
+  .home-hero-actions { justify-content: center; }
+  .reader-layout:not(.focus-mode) { width: min(100% - .75rem, 74rem); padding-top: .75rem; }
+  .reader-layout:not(.focus-mode) .session-status-strip { width: 100%; margin-bottom: .75rem; }
+  .settings-view { padding-top: 1.5rem; }
+  .settings-view .settings-row > div:first-child { max-width: none; }
+}
+
+@media (max-width: 620px) {
+  .home-view,
+  .stats-view { width: min(100% - 1rem, 62rem); padding-top: 1.25rem; }
+  .home-hero h1,
+  .stats-hero h1 { font-size: clamp(2.2rem, 12vw, 3rem); }
+  .home-session-card { min-height: 20rem; padding: 1.35rem; }
+  .home-session-details { grid-template-columns: 1fr; gap: .55rem; }
+  .home-session-details > div { flex-direction: row; justify-content: space-between; padding: 0; border: 0; }
+  .home-dashboard,
+  .stats-metrics { grid-template-columns: 1fr; }
+  .home-progress-card { grid-column: auto; }
+  .home-mini-stat,
+  .stats-metric { border-inline-start: 0; border-top: 1px solid var(--border); }
+  .home-insights { gap: 1rem; }
+  .home-week-card,
+  .home-today-card,
+  .stats-chart-card,
+  .stats-breakdown { padding: 1rem; }
+  .home-week-card > header,
+  .stats-chart-card > header { align-items: flex-start; flex-direction: column; }
+  .home-summary-strip { grid-template-columns: 1fr 1fr; }
+  .stats-bars { gap: .3rem; }
+  .reader-layout:not(.focus-mode) .session-status-strip {
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+  .reader-layout:not(.focus-mode) .session-status-actions {
+    grid-column: 1 / -1;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+  .settings-view { width: min(100% - 1rem, 58rem); }
+}
+
+/*
+ * Canonical responsive shell.
+ * Mirrors the approved prototype: a physical 88px rail, a centered 1152px
+ * canvas, and only two structural breakpoints (1024px and 768px).
+ */
+.app-side-rail {
+  display: flex;
+}
+
+.mobile-nav {
+  display: none;
+}
+
+.app-content {
+  width: auto;
+  min-width: 0;
+  margin: 0 5.5rem 0 0;
+  overflow-x: clip;
+}
+
+.app-shell.is-focusing > .app-content,
+.app-shell.is-pre-session-preview > .app-content {
+  width: 100%;
+  margin-right: 0;
+}
+
+.home-view,
+.stats-view,
+.settings-view {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 72rem;
+  margin-inline: auto;
+  padding-inline: 2.5rem;
+}
+
+.home-view,
+.stats-view {
+  padding-top: 3rem;
+  padding-bottom: 3.5rem;
+}
+
+.settings-view {
+  padding-top: 2.5rem;
+  padding-bottom: 3.5rem;
+}
+
+.home-hero {
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, .9fr);
+  gap: 2rem;
+}
+
+.stats-hero {
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, .8fr);
+  gap: 2rem;
+}
+
+.home-hero > *,
+.stats-hero > *,
+.home-hero-copy,
+.home-session-orbit {
+  min-width: 0;
+}
+
+.home-session-orbit {
+  order: initial;
+  min-height: 20rem;
+}
+
+.home-session-card,
+.stats-score {
+  width: 100%;
+  margin-inline: 0;
+}
+
+.home-hero-copy,
+.stats-hero > div:first-child {
+  max-width: none;
+  margin-inline: 0;
+  text-align: start;
+}
+
+.home-hero-copy > p,
+.stats-hero > div:first-child > p {
+  max-width: 34rem;
+  margin-inline: 0;
+}
+
+.home-hero-actions {
+  justify-content: flex-start;
+}
+
+.home-hero h1,
+.stats-hero h1,
+.home-hero-copy > p,
+.stats-hero > div:first-child > p {
+  overflow-wrap: normal;
+}
+
+.home-eyebrow,
+.stats-eyebrow {
+  max-width: 100%;
+  white-space: normal;
+}
+
+@media (max-width: 1023px) {
+  .home-hero,
+  .stats-hero {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 2rem;
+  }
+
+  .home-session-orbit {
+    order: -1;
+    min-height: auto;
+  }
+
+  .home-session-card,
+  .stats-score {
+    width: min(100%, 42rem);
+    margin-inline: auto;
+  }
+
+  .home-hero-copy,
+  .stats-hero > div:first-child {
+    max-width: 46rem;
+    margin-inline: auto;
+    text-align: center;
+  }
+
+  .home-hero-copy > p,
+  .stats-hero > div:first-child > p {
+    margin-inline: auto;
+  }
+
+  .home-hero-actions {
+    justify-content: center;
+  }
+
+  .home-dashboard {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .home-progress-card {
+    grid-column: 1 / -1;
+  }
+
+  .home-insights,
+  .stats-analytics,
+  .stats-details {
+    grid-template-columns: 1fr;
+  }
+
+  .stats-metrics {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+@media (max-width: 767px) {
+  .app-side-rail {
+    display: none;
+  }
+
+  .app-content {
+    width: 100%;
+    margin-right: 0;
+    padding-bottom: 5.25rem;
+  }
+
+  .mobile-nav {
+    position: fixed;
+    z-index: 90;
+    inset: auto 0 0;
+    display: flex;
+    justify-content: space-around;
+    padding: .55rem;
+    border-top: 1px solid var(--sidebar-border);
+    background: var(--sidebar);
+  }
+
+  .home-view,
+  .stats-view,
+  .settings-view {
+    max-width: 72rem;
+    padding-inline: 1.25rem;
+  }
+
+  .home-view,
+  .stats-view {
+    padding-top: 2rem;
+    padding-bottom: 2rem;
+  }
+
+  .settings-view {
+    padding-top: 1.5rem;
+    padding-bottom: 2rem;
+  }
+
+  .home-dashboard,
+  .stats-metrics {
+    grid-template-columns: 1fr;
+  }
+
+  .home-progress-card {
+    grid-column: auto;
+  }
+
+  .reader-layout:not(.focus-mode) {
+    width: min(100% - 1rem, 74rem);
+    padding-top: .75rem;
+  }
+}
+
+@media (min-width: 1600px) {
+  .reader-layout:not(.focus-mode) .session-status-strip {
+    position: absolute;
+    z-index: 55;
+    top: 1.5rem;
+    right: calc(100% + 1.25rem);
+    left: auto;
+    width: 15.5rem;
+    margin: 0;
+    transform: none;
+  }
 }
