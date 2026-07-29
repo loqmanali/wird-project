@@ -110,6 +110,7 @@ export type ReadingSession = {
   endPage?: number
   endGlobalAyah?: number
   status: SessionStatus
+  resumed?: boolean
 }
 
 export type WirdSettings = {

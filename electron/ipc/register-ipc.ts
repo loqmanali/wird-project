@@ -30,9 +30,8 @@ export function registerWirdIpc(
 
   ipcMain.handle('wird:session:get-today', () => service.getTodaySessions())
   ipcMain.handle('wird:session:start', (_event, sessionId: unknown) => {
-    const session = service.startSession(sessionId) as { id: number }
+    const session = service.startSession(sessionId)
     onSessionStarted?.(Number(session.id))
-    onScheduleChanged?.()
     return session
   })
   ipcMain.handle(

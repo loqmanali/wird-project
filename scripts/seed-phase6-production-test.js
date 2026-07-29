@@ -37,6 +37,9 @@ user.database
     ).toISOString(),
     session.id,
   )
+if (process.argv[6] === 'in-progress') {
+  wird.startSession(session.id)
+}
 console.log(session.id)
 user.close()
 quran.close()

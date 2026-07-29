@@ -17,6 +17,61 @@ const durationOptions = [10, 15, 20, 30, 45, 60]
 const inputClass =
   'h-11 w-full rounded-lg border border-input bg-background px-3 text-foreground outline-none transition focus:border-primary focus:ring-3 focus:ring-primary/20'
 
+function SessionTimePicker({
+  value,
+  onChange,
+}: {
+  value: string
+  onChange: (value: string) => void
+}) {
+  const [storedHour = 0, storedMinute = 0] = value.split(':').map(Number)
+  const period = storedHour >= 12 ? 'pm' : 'am'
+  const displayHour = storedHour % 12 || 12
+  const update = (hour: number, minute: number, nextPeriod: 'am' | 'pm') => {
+    const hour24 = (hour % 12) + (nextPeriod === 'pm' ? 12 : 0)
+    onChange(`${String(hour24).padStart(2, '0')}:${String(minute).padStart(2, '0')}`)
+  }
+
+  return (
+    <div>
+      <div className="grid grid-cols-[1fr_1fr_1.15fr] gap-2" dir="ltr">
+        <select
+          className={inputClass}
+          aria-label="الساعة"
+          value={displayHour}
+          onChange={(event) => update(Number(event.target.value), storedMinute, period)}
+        >
+          {Array.from({ length: 12 }, (_, index) => index + 1).map((hour) => (
+            <option key={hour} value={hour}>{toArabicDigits(hour)}</option>
+          ))}
+        </select>
+        <select
+          className={inputClass}
+          aria-label="الدقيقة"
+          value={storedMinute}
+          onChange={(event) => update(displayHour, Number(event.target.value), period)}
+        >
+          {Array.from({ length: 60 }, (_, minute) => (
+            <option key={minute} value={minute}>{toArabicDigits(String(minute).padStart(2, '0'))}</option>
+          ))}
+        </select>
+        <select
+          className={inputClass}
+          aria-label="صباحًا أو مساءً"
+          value={period}
+          onChange={(event) => update(displayHour, storedMinute, event.target.value as 'am' | 'pm')}
+        >
+          <option value="am">صباحًا</option>
+          <option value="pm">مساءً</option>
+        </select>
+      </div>
+      <p className="mt-1 text-xs text-muted-foreground">
+        الموعد: {toArabicDigits(displayHour)}:{toArabicDigits(String(storedMinute).padStart(2, '0'))} {period === 'pm' ? 'مساءً' : 'صباحًا'}
+      </p>
+    </div>
+  )
+}
+
 export function SetupWizard({
   onSave,
   initial,
@@ -243,11 +298,9 @@ export function SetupWizard({
                   </span>
                   <label>
                     <span className="mb-1 block text-xs text-muted-foreground">وقت البدء</span>
-                    <input
-                      type="time"
-                      className={inputClass}
+                    <SessionTimePicker
                       value={time.startTime}
-                      onChange={(event) => updateTime(index, { startTime: event.target.value })}
+                      onChange={(startTime) => updateTime(index, { startTime })}
                     />
                   </label>
                   <label>

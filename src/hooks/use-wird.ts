@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { toast } from 'sonner'
 import type {
   PlanInput,
@@ -47,6 +47,7 @@ export function useWird() {
   })
   const [requestedSessionId, setRequestedSessionId] = useState<number | null>(null)
   const [error, setError] = useState<string | null>(null)
+  const activeSessionRef = useRef<ReadingSession | null>(null)
 
   const applyTheme = useCallback((theme: 'light' | 'dark') => {
     document.documentElement.classList.toggle('dark', theme === 'dark')
@@ -78,10 +79,11 @@ export function useWird() {
         ])
         setSessions(nextSessions)
         setStatistics(nextStatistics)
-        if (!preserveActiveSession) setActiveSession(null)
+        if (!preserveActiveSession && !activeSessionRef.current) setActiveSession(null)
       } else {
         setSessions([])
         setStatistics(null)
+        activeSessionRef.current = null
         setActiveSession(null)
       }
       setError(null)
@@ -115,7 +117,7 @@ export function useWird() {
 
   useEffect(() => {
     if (!window.wird) return
-    const updateStatus = () => void refresh(Boolean(activeSession))
+    const updateStatus = () => void refresh(Boolean(activeSessionRef.current))
     const removeStatusListener = window.wird.desktop.onStatusChanged(updateStatus)
     const interval = window.setInterval(updateStatus, 30_000)
     const onVisibilityChange = () => {
@@ -127,7 +129,7 @@ export function useWird() {
       window.clearInterval(interval)
       document.removeEventListener('visibilitychange', onVisibilityChange)
     }
-  }, [activeSession, refresh])
+  }, [refresh])
 
   const createPlan = useCallback(
     async (input: PlanInput) => {
@@ -176,6 +178,7 @@ export function useWird() {
     if (!window.wird) return null
     try {
       const session = await window.wird.session.start(sessionId)
+      activeSessionRef.current = session
       setActiveSession(session)
       setRequestedSessionId(null)
       setError(null)
@@ -184,7 +187,9 @@ export function useWird() {
       } catch {
         // Fullscreen is optional; the active session must remain usable.
       }
-      toast.success(session.status === 'in_progress' ? 'تم استكمال الجلسة' : 'بدأت جلسة الورد')
+      toast.success(session.resumed ? 'تم استكمال الجلسة' : 'بدأت جلسة الورد', {
+        id: 'session-started',
+      })
       return session
     } catch (caught) {
       const message = actionError(caught, 'تعذر بدء الجلسة')
@@ -208,6 +213,7 @@ export function useWird() {
         } catch {
           // Saving does not depend on fullscreen state.
         }
+        activeSessionRef.current = null
         setActiveSession(null)
         await refresh(false)
         toast.success('تم حفظ موضع القراءة')
@@ -225,6 +231,7 @@ export function useWird() {
       if (!window.wird || !activeSession) return null
       try {
         const result = await window.wird.session.complete(activeSession.id, globalNumber)
+        activeSessionRef.current = null
         setActiveSession(null)
         setRequestedSessionId(null)
         await refresh(false)

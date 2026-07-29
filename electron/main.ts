@@ -220,6 +220,25 @@ async function createMainWindow(showOnReady = true): Promise<void> {
           )
         }, 1_200)
       }
+      if (process.env.WIRD_CAPTURE_START_SESSION === '1') {
+        void mainWindow?.webContents.executeJavaScript(`
+          new Promise((resolve) => {
+            let attempts = 0;
+            const timer = setInterval(() => {
+              const button = document.querySelector('.session-status-actions button');
+              attempts += 1;
+              if (button) {
+                clearInterval(timer);
+                button.click();
+                resolve(true);
+              } else if (attempts >= 30) {
+                clearInterval(timer);
+                resolve(false);
+              }
+            }, 200);
+          })
+        `)
+      }
       setTimeout(() => {
         void mainWindow?.webContents
           .capturePage()
@@ -229,7 +248,7 @@ async function createMainWindow(showOnReady = true): Promise<void> {
             fs.writeFileSync(capturePath, image.toPNG())
             app.quit()
           })
-      }, 2_500)
+      }, process.env.WIRD_CAPTURE_START_SESSION === '1' ? 5_000 : 2_500)
     }
   })
 
@@ -294,7 +313,11 @@ if (!hasSingleInstanceLock) {
         void reminderService?.rescheduleTask()
         broadcastStatusChanged()
       },
-      (sessionId) => preSessionWidgetService?.closeForSession(sessionId),
+      (sessionId) => {
+        preSessionWidgetService?.closeForSession(sessionId)
+        void reminderService?.rescheduleTask()
+        trayService?.refresh()
+      },
     )
     registerMushafLayoutIpc(mushafLayoutDatabase)
     registerReminderIpc(wirdService, reminderService, openScheduledSession)

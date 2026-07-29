@@ -63,7 +63,12 @@ try {
   sessions = service.getTodaySessions()
   assert(sessions.length === 3, 'Three-session plan failed')
   const resumed = service.startSession(Number(sessions[0].id))
+  assert(resumed.resumed === false, 'A fresh session must not be marked as resumed')
   service.saveSessionProgress(Number(resumed.id), pageTwoStart.globalNumber + 1)
+  assert(
+    service.startSession(Number(resumed.id)).resumed === true,
+    'An in-progress session must be marked as resumed',
+  )
 
   user.close()
   user = new UserDatabase(userPath)

@@ -58,6 +58,14 @@ function effectiveSessionDateKey(session: ReadingSession): string {
   ).padStart(2, '0')}`
 }
 
+function formatSessionClock(session: ReadingSession): string {
+  return new Date(sessionTimestamp(session)).toLocaleTimeString('ar', {
+    hour: 'numeric',
+    minute: '2-digit',
+    hour12: true,
+  })
+}
+
 function formatSessionCountdown(milliseconds: number): string {
   const totalSeconds = Math.max(0, Math.ceil(milliseconds / 1000))
   const hours = Math.floor(totalSeconds / 3600)
@@ -114,6 +122,7 @@ export function ReaderView({
   const [leaveDialog, setLeaveDialog] = useState(false)
   const [isWide, setIsWide] = useState(() => window.matchMedia('(min-width: 1200px)').matches)
   const [deviceNow, setDeviceNow] = useState(() => Date.now())
+  const [startingSession, setStartingSession] = useState(false)
   const pendingRestoreRef = useRef<ReaderState | null>(null)
 
   const availableSession = useMemo(() => {
@@ -298,11 +307,16 @@ export function ReaderView({
   })
 
   async function start() {
-    if (!availableSession) return
-    const session = await onStart(availableSession.id)
-    if (session?.startPage) setPage(session.startPage)
-    setSelectedGlobal(session?.endGlobalAyah ?? session?.startGlobalAyah ?? null)
-    setSelectionRequired(false)
+    if (!availableSession || startingSession) return
+    setStartingSession(true)
+    try {
+      const session = await onStart(availableSession.id)
+      if (session?.startPage) setPage(session.startPage)
+      setSelectedGlobal(session?.endGlobalAyah ?? session?.startGlobalAyah ?? null)
+      setSelectionRequired(false)
+    } finally {
+      setStartingSession(false)
+    }
   }
 
   async function saveAndLeave() {
@@ -344,7 +358,7 @@ export function ReaderView({
       {activeSession && (
         <FocusSessionBar
           sessionNumber={activeSession.sessionOrder ?? 1}
-          startTime={activeSession.scheduledTime}
+          startTime={formatSessionClock(activeSession)}
           duration={activeSession.durationMinutes}
           page={page}
           timeLabel={timeExpired ? `+ ${formatTime(elapsedSeconds)}` : formatTime(remaining)}
@@ -363,7 +377,7 @@ export function ReaderView({
             ) : availableSession && reminderStatus.dueSession?.id === availableSession.id ? (
               <>
                 <h2>حان وقت وردك</h2>
-                <p>الساعة {availableSession?.scheduledTime} · {toArabicDigits(availableSession?.durationMinutes ?? 0)} دقيقة</p>
+                <p>الساعة {formatSessionClock(availableSession)} · {toArabicDigits(availableSession.durationMinutes)} دقيقة</p>
                 <span className="session-countdown-label">بدأ الموعد منذ</span>
                 <strong className="next-session-countdown is-overdue" dir="ltr">
                   {formatSessionCountdown(deviceNow - sessionTimestamp(availableSession))}
@@ -372,7 +386,7 @@ export function ReaderView({
             ) : availableSession ? (
               <>
                 <h2>الجلسة القادمة</h2>
-                <p>{sessionDateLabel(effectiveSessionDateKey(availableSession))}، الساعة {new Date(sessionTimestamp(availableSession)).toLocaleTimeString('ar', { hour: '2-digit', minute: '2-digit' })} · {toArabicDigits(availableSession.durationMinutes)} دقيقة</p>
+                <p>{sessionDateLabel(effectiveSessionDateKey(availableSession))}، الساعة {formatSessionClock(availableSession)} · {toArabicDigits(availableSession.durationMinutes)} دقيقة</p>
                 <span className="session-countdown-label">متبقي على الموعد</span>
                 <strong className="next-session-countdown" dir="ltr">{formatSessionCountdown(sessionTimestamp(availableSession) - deviceNow)}</strong>
               </>
@@ -382,8 +396,10 @@ export function ReaderView({
           </div>
           {availableSession && (
             <div className="session-status-actions">
-              <Button onClick={() => void start()}>
-                {availableSession.status === 'in_progress'
+              <Button disabled={startingSession} onClick={() => void start()}>
+                {startingSession
+                  ? 'جارٍ فتح الجلسة…'
+                  : availableSession.status === 'in_progress'
                   ? 'استكمال'
                   : reminderStatus.dueSession?.id === availableSession.id
                     ? 'ابدأ الآن'

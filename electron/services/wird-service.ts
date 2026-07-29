@@ -360,7 +360,7 @@ export class WirdService {
       .all(now, plan.id, today)
   }
 
-  startSession(sessionIdValue: unknown) {
+  startSession(sessionIdValue: unknown): Record<string, unknown> {
     const sessionId = assertInteger(sessionIdValue, 1, Number.MAX_SAFE_INTEGER, 'session')
     const session = this.userDb
       .prepare('SELECT * FROM reading_sessions WHERE id = ?')
@@ -375,6 +375,7 @@ export class WirdService {
     const progress = this.userDb
       .prepare('SELECT * FROM reading_progress WHERE plan_id = ?')
       .get(Number(session.plan_id)) as Record<string, unknown>
+    const resumed = session.status === 'in_progress'
     if (session.status === 'scheduled') {
       this.userDb
         .prepare(
@@ -392,7 +393,7 @@ export class WirdService {
           sessionId,
         )
     }
-    return this.getSession(sessionId)
+    return { ...(this.getSession(sessionId) as Record<string, unknown>), resumed }
   }
 
   getSession(sessionId: number) {
