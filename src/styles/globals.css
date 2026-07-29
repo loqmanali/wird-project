@@ -131,6 +131,10 @@
   --sidebar-accent-foreground: #59431f;
   --sidebar-border: #d9d3c5;
   --sidebar-ring: #25836a;
+  --motion-fast: 150ms;
+  --motion-standard: 220ms;
+  --motion-slow: 420ms;
+  --motion-ease: cubic-bezier(.2, .8, .2, 1);
 }
 
 .dark {
@@ -185,13 +189,83 @@
       background-color 180ms ease,
       color 180ms ease;
   }
+
+  html {
+    scrollbar-gutter: stable;
+    scrollbar-width: thin;
+    scrollbar-color:
+      color-mix(in srgb, var(--primary) 52%, var(--muted-foreground))
+      color-mix(in srgb, var(--muted) 72%, transparent);
+  }
+
+  *::-webkit-scrollbar {
+    width: 11px;
+    height: 11px;
+  }
+
+  *::-webkit-scrollbar-track {
+    margin-block: 5px;
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--muted) 70%, transparent);
+  }
+
+  *::-webkit-scrollbar-thumb {
+    min-height: 42px;
+    border: 3px solid transparent;
+    border-radius: 999px;
+    background:
+      linear-gradient(
+        180deg,
+        color-mix(in srgb, var(--primary) 78%, var(--gold)),
+        color-mix(in srgb, var(--primary) 62%, var(--muted-foreground))
+      )
+      padding-box;
+  }
+
+  *::-webkit-scrollbar-thumb:hover {
+    background:
+      linear-gradient(
+        180deg,
+        color-mix(in srgb, var(--primary) 92%, var(--gold)),
+        var(--primary)
+      )
+      padding-box;
+  }
+
+  *::-webkit-scrollbar-corner {
+    background: transparent;
+  }
+
   button,
   input,
   select {
     @apply focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background;
+    transition:
+      color var(--motion-fast) var(--motion-ease),
+      background-color var(--motion-fast) var(--motion-ease),
+      border-color var(--motion-fast) var(--motion-ease),
+      box-shadow var(--motion-fast) var(--motion-ease),
+      opacity var(--motion-fast) var(--motion-ease),
+      transform var(--motion-fast) var(--motion-ease);
   }
+
+  button:not(:disabled):active {
+    transform: translateY(1px) scale(.985);
+  }
+
   button:disabled {
     @apply cursor-not-allowed opacity-50;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+    animation-duration: .01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: .01ms !important;
   }
 }
 

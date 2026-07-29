@@ -70,7 +70,7 @@ try {
   assert.match(widgetService, /showInactive\(\)/)
   assert.match(widgetService, /getDisplayNearestPoint|workArea/)
   assert.match(widgetService, /width:\s*420/)
-  assert.match(widgetService, /height:\s*260/)
+  assert.match(widgetService, /height:\s*350/)
   assert.match(widgetRenderer, /new Date\(data\.scheduledAt\)\.getTime\(\) - Date\.now\(\)/)
   assert.doesNotMatch(widgetRenderer, /startSession/)
   assert.doesNotMatch(preload, /BrowserWindow|shell|nodeIntegration|ipcRenderer:\s*ipcRenderer/)
@@ -86,7 +86,7 @@ try {
   console.log('Safe limited preload bridge: passed')
   console.log('Windows --pre-session task: passed')
   console.log('Single-instance forwarding contract: passed')
-  console.log('420x260 work-area positioning and showInactive: passed')
+  console.log('420x350 work-area positioning and showInactive: passed')
 } finally {
   user?.close()
   quran?.close()

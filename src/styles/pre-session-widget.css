@@ -19,22 +19,25 @@ body:has(.pre-widget),
 
 .pre-widget {
   position: relative;
+  display: flex;
   min-height: 100vh;
-  padding: 1rem 1.15rem;
+  flex-direction: column;
+  padding: 1.1rem 1.2rem 1.2rem;
   border: 1px solid color-mix(in srgb, var(--primary) 36%, var(--border));
   background:
     radial-gradient(circle at 88% 0, color-mix(in srgb, var(--primary) 12%, transparent), transparent 42%),
     var(--background);
   color: var(--foreground);
   font-family: 'Thmanyah Widget Text', sans-serif;
+  animation: widget-enter 280ms cubic-bezier(.2, .8, .2, 1) both;
 }
 
 .pre-widget .spiritual-card {
   display: grid;
-  margin: .45rem 0;
+  margin: .65rem 0 .5rem;
   grid-template-columns: auto 1fr;
   gap: .5rem;
-  padding: .55rem .65rem;
+  padding: .7rem .75rem;
   border-radius: .7rem;
   background: color-mix(in srgb, var(--gold) 7%, var(--card));
   box-shadow: 0 8px 24px rgb(0 0 0 / .08);
@@ -52,8 +55,8 @@ body:has(.pre-widget),
 
 .pre-widget .spiritual-card-icon svg { width: .9rem; }
 .pre-widget .spiritual-card-content > small { color: var(--gold); font-size: .62rem; font-weight: 700; }
-.pre-widget .spiritual-card blockquote { margin: .1rem 0 0; font-size: .72rem; line-height: 1.45; }
-.pre-widget .spiritual-card footer { display: flex; gap: .35rem; color: var(--muted-foreground); font-size: .57rem; }
+.pre-widget .spiritual-card blockquote { margin: .15rem 0 0; font-size: .76rem; line-height: 1.6; }
+.pre-widget .spiritual-card footer { display: flex; flex-wrap: wrap; gap: .25rem .45rem; margin-top: .2rem; color: var(--muted-foreground); font-size: .6rem; }
 .pre-widget .spiritual-card footer b { color: var(--primary); }
 
 .pre-widget-loading {
@@ -111,7 +114,8 @@ body:has(.pre-widget),
   display: flex;
   align-items: center;
   gap: .45rem;
-  margin-top: .72rem;
+  margin-top: auto;
+  padding-top: .7rem;
   color: var(--muted-foreground);
   font-size: .75rem;
 }
@@ -135,10 +139,16 @@ body:has(.pre-widget),
 .pre-widget-actions {
   display: flex;
   gap: .55rem;
-  margin-top: .8rem;
+  margin-top: .75rem;
 }
 
 .pre-widget-actions button:first-child { flex: 1; }
+.pre-widget-actions button { min-height: 2.65rem; padding-inline: 1rem; }
+
+@keyframes widget-enter {
+  from { opacity: 0; transform: translateY(10px) scale(.985); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
 
 .pre-widget-postpone {
   margin-top: 1rem;

@@ -12,7 +12,7 @@
 .reader-layout.focus-mode {
   max-width: none;
   min-height: 100vh;
-  padding-top: 5.1rem;
+  padding-top: 6rem;
   padding-bottom: .75rem;
 }
 
@@ -119,7 +119,7 @@
 
 @media (max-width: 760px) {
   .reader-layout.focus-mode {
-    padding-top: 9.5rem;
+    padding-top: 10.25rem;
     padding-inline: .65rem;
   }
 

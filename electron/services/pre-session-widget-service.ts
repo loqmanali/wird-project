@@ -65,7 +65,7 @@ export class PreSessionWidgetService {
     this.wird.markPreSessionWidgetShown(sessionId)
     this.window = new BrowserWindow({
       width: 420,
-      height: 260,
+      height: 350,
       frame: false,
       resizable: false,
       maximizable: false,

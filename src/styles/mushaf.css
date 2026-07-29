@@ -90,8 +90,8 @@
 }
 
 .session-status-actions button {
-  height: 2.15rem;
-  padding-inline: .85rem;
+  min-height: 2.5rem;
+  padding-inline: 1rem;
 }
 
 @media (max-width: 640px) {
