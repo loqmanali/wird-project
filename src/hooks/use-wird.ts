@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
+import { toast } from 'sonner'
 import type {
   PlanInput,
   ReminderStatus,
@@ -71,7 +72,9 @@ export function useWird() {
       }
       setError(null)
     } catch (caught) {
-      setError(caught instanceof Error ? caught.message : 'تعذّر تحميل بيانات التطبيق')
+      const message = caught instanceof Error ? caught.message : 'تعذّر تحميل بيانات التطبيق'
+      setError(message)
+      toast.error('تعذّر تحديث بيانات التطبيق', { description: message })
     } finally {
       setReady(true)
     }
@@ -162,9 +165,12 @@ export function useWird() {
       } catch {
         // Fullscreen is optional; the active session must remain usable.
       }
+      toast.success(session.status === 'in_progress' ? 'تم استكمال الجلسة' : 'بدأت جلسة الورد')
       return session
     } catch (caught) {
-      setError(caught instanceof Error ? caught.message : 'تعذر بدء الجلسة')
+      const message = caught instanceof Error ? caught.message : 'تعذر بدء الجلسة'
+      setError(message)
+      toast.error('لم تبدأ الجلسة', { description: message })
       await refresh(false)
       return null
     }
@@ -182,6 +188,7 @@ export function useWird() {
       } finally {
         setActiveSession(null)
         await refresh(false)
+        toast.success('تم حفظ موضع القراءة')
       }
     },
     [activeSession, refresh],
@@ -195,9 +202,12 @@ export function useWird() {
         setActiveSession(null)
         setRequestedSessionId(null)
         await refresh(false)
+        toast.success('تم إنهاء الجلسة وحفظ تقدمك')
         return result
       } catch (caught) {
-        setError(caught instanceof Error ? caught.message : 'تعذر إنهاء الجلسة')
+        const message = caught instanceof Error ? caught.message : 'تعذر إنهاء الجلسة'
+        setError(message)
+        toast.error('لم يتم إنهاء الجلسة', { description: message })
         return null
       } finally {
         try {
@@ -215,6 +225,7 @@ export function useWird() {
       if (!window.wird) return
       await window.wird.reminders.postpone(sessionId, until)
       await refresh(false)
+      toast.success('تم تأجيل الجلسة')
     },
     [refresh],
   )
