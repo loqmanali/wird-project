@@ -4,9 +4,16 @@
 
 .app-shell.is-focusing > header,
 .app-shell.is-focusing > nav,
+.app-shell.is-focusing > .app-side-rail,
 .app-shell.is-pre-session-preview > header,
-.app-shell.is-pre-session-preview > nav {
+.app-shell.is-pre-session-preview > nav,
+.app-shell.is-pre-session-preview > .app-side-rail {
   display: none;
+}
+
+.app-shell.is-focusing > .app-content,
+.app-shell.is-pre-session-preview > .app-content {
+  margin-inline-end: 0;
 }
 
 .reader-layout.focus-mode {
