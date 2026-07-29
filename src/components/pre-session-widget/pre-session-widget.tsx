@@ -1,9 +1,9 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { BookOpen, X } from 'lucide-react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { toArabicDigits } from '@/components/ornaments'
-import { SESSION_REMINDERS } from '@/data/session-reminders'
+import { SpiritualCard } from '@/components/spiritual-card'
 import type { PreSessionWidgetData } from '@/lib/wird-types'
 import { WidgetCountdown } from './widget-countdown'
 import { WidgetPostponeMenu } from './widget-postpone-menu'
@@ -33,11 +33,6 @@ export function PreSessionWidget() {
     const interval = window.setInterval(update, 250)
     return () => window.clearInterval(interval)
   }, [data])
-
-  const reminder = useMemo(
-    () => SESSION_REMINDERS[data?.reminderIndex ?? 0] ?? SESSION_REMINDERS[0],
-    [data?.reminderIndex],
-  )
 
   if (!data) return <main className="pre-widget pre-widget-loading">جارٍ تجهيز تذكير الورد…</main>
 
@@ -90,7 +85,7 @@ export function PreSessionWidget() {
               ? 'استعد لوردك، بقيت دقيقة واحدة على موعد الجلسة'
               : 'حان الآن وقت وردك'}
           </p>
-          <blockquote>{reminder.text}</blockquote>
+          {data.spiritualMessage && <SpiritualCard compact message={data.spiritualMessage} />}
           <div className="pre-widget-details">
             <span>الجلسة {toArabicDigits(data.sessionOrder)}</span>
             <span>الساعة {data.scheduledTime}</span>

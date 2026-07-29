@@ -881,6 +881,57 @@
   font-weight: 600;
 }
 
+.spiritual-card {
+  position: relative;
+  display: grid;
+  width: min(100%, 46rem);
+  margin: 1.25rem auto 0;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: start;
+  gap: .9rem;
+  padding: 1.15rem 1.25rem;
+  overflow: hidden;
+  border-radius: 1.15rem;
+  background:
+    linear-gradient(135deg, color-mix(in srgb, var(--gold) 7%, var(--card)), color-mix(in srgb, var(--primary) 4%, var(--card)));
+  box-shadow: var(--surface-shadow), var(--surface-inset);
+}
+
+.spiritual-card::after {
+  content: '';
+  position: absolute;
+  width: 5rem;
+  height: .18rem;
+  inset: 0 1.2rem auto auto;
+  border-radius: 0 0 99px 99px;
+  background: linear-gradient(90deg, var(--gold), var(--primary));
+}
+
+.spiritual-card-icon {
+  display: grid;
+  width: 2.55rem;
+  height: 2.55rem;
+  place-items: center;
+  border-radius: .75rem;
+  background: color-mix(in srgb, var(--gold) 11%, transparent);
+  color: var(--gold);
+}
+
+.spiritual-card-icon svg { width: 1.15rem; }
+.spiritual-card-content { min-width: 0; }
+.spiritual-card-content > small { color: var(--gold); font-size: var(--ui-text-xs); font-weight: 700; }
+.spiritual-card blockquote { margin-top: .3rem; color: var(--foreground); font: 500 1rem/1.85 'IBM Plex Arabic', sans-serif; }
+.spiritual-card footer { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem .65rem; margin-top: .45rem; color: var(--muted-foreground); font-size: .7rem; }
+.spiritual-card footer b { padding: .1rem .4rem; border-radius: 99px; background: color-mix(in srgb, var(--primary) 9%, transparent); color: var(--primary); }
+.spiritual-card.is-compact { margin-top: .75rem; padding: .75rem .85rem; gap: .65rem; border-radius: .85rem; }
+.spiritual-card.is-compact .spiritual-card-icon { width: 2rem; height: 2rem; }
+.spiritual-card.is-compact blockquote { margin-top: .15rem; font-size: .82rem; line-height: 1.55; }
+.spiritual-card.is-compact footer { margin-top: .2rem; font-size: .62rem; }
+.home-spiritual-card,
+.stats-spiritual-card { width: 100%; max-width: none; }
+.reading-ritual .spiritual-card { width: min(90vw, 34rem); color: var(--foreground); text-align: start; }
+.completion-dialog .spiritual-card { margin-block: .9rem; text-align: start; }
+
 .reading-ritual {
   position: fixed;
   z-index: 150;

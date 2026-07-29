@@ -43,6 +43,9 @@ contextBridge.exposeInMainWorld('wird', {
   statistics: {
     get: () => ipcRenderer.invoke('wird:statistics:get'),
   },
+  spiritual: {
+    get: (occasion: string) => ipcRenderer.invoke('wird:spiritual:get', occasion),
+  },
   settings: {
     get: () => ipcRenderer.invoke('wird:settings:get'),
     update: (settings: unknown) => ipcRenderer.invoke('wird:settings:update', settings),

@@ -29,6 +29,33 @@ body:has(.pre-widget),
   font-family: 'Thmanyah Widget Text', sans-serif;
 }
 
+.pre-widget .spiritual-card {
+  display: grid;
+  margin: .45rem 0;
+  grid-template-columns: auto 1fr;
+  gap: .5rem;
+  padding: .55rem .65rem;
+  border-radius: .7rem;
+  background: color-mix(in srgb, var(--gold) 7%, var(--card));
+  box-shadow: 0 8px 24px rgb(0 0 0 / .08);
+}
+
+.pre-widget .spiritual-card-icon {
+  display: grid;
+  width: 1.75rem;
+  height: 1.75rem;
+  place-items: center;
+  border-radius: .5rem;
+  background: color-mix(in srgb, var(--gold) 10%, transparent);
+  color: var(--gold);
+}
+
+.pre-widget .spiritual-card-icon svg { width: .9rem; }
+.pre-widget .spiritual-card-content > small { color: var(--gold); font-size: .62rem; font-weight: 700; }
+.pre-widget .spiritual-card blockquote { margin: .1rem 0 0; font-size: .72rem; line-height: 1.45; }
+.pre-widget .spiritual-card footer { display: flex; gap: .35rem; color: var(--muted-foreground); font-size: .57rem; }
+.pre-widget .spiritual-card footer b { color: var(--primary); }
+
 .pre-widget-loading {
   display: grid;
   place-items: center;

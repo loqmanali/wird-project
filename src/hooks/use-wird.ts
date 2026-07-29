@@ -18,6 +18,8 @@ const defaultSettings: WirdSettings = {
   startupEnabled: false,
   notificationsEnabled: true,
   preSessionWidgetEnabled: true,
+  spiritualMessagesEnabled: true,
+  spiritualContentMode: 'all',
   closeBehavior: 'tray',
 }
 

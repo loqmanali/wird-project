@@ -11,6 +11,7 @@ export type PreSessionWidgetData = {
   durationMinutes: number
   theme: 'light' | 'dark'
   reminderIndex: number
+  spiritualMessage: ReturnType<WirdService['getSpiritualMessage']>
 }
 
 export class PreSessionWidgetService {
@@ -153,6 +154,7 @@ export class PreSessionWidgetService {
       durationMinutes: Number(session.durationMinutes),
       theme: this.wird.getSettings().theme === 'dark' ? 'dark' : 'light',
       reminderIndex,
+      spiritualMessage: this.wird.getSpiritualMessage('before_session'),
     }
   }
 

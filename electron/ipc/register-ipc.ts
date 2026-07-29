@@ -61,6 +61,9 @@ export function registerWirdIpc(
   )
 
   ipcMain.handle('wird:statistics:get', () => service.getStatistics())
+  ipcMain.handle('wird:spiritual:get', (_event, occasion: unknown) =>
+    service.getSpiritualMessage(occasion),
+  )
   ipcMain.handle('wird:settings:get', () => service.getSettings())
   ipcMain.handle('wird:settings:update', (_event, settings: SettingsInput) =>
     service.updateSettings(settings),

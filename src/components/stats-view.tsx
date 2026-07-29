@@ -11,6 +11,8 @@ import {
   XCircle,
 } from 'lucide-react'
 import { toArabicDigits } from '@/components/ornaments'
+import { SpiritualCard } from '@/components/spiritual-card'
+import { useSpiritualMessage } from '@/hooks/use-spiritual-message'
 import type { Statistics } from '@/lib/wird-types'
 
 function MetricCard({
@@ -37,6 +39,7 @@ function MetricCard({
 }
 
 export function StatsView({ statistics }: { statistics: Statistics | null }) {
+  const spiritualMessage = useSpiritualMessage('weekly_summary')
   const stats = statistics ?? {
     completedSessions: 0,
     incompleteSessions: 0,
@@ -145,6 +148,7 @@ export function StatsView({ statistics }: { statistics: Statistics | null }) {
           <div><small>فرصة التحسين</small><strong>{stats.incompleteSessions ? `لديك ${toArabicDigits(stats.incompleteSessions)} جلسة غير مكتملة` : 'جميع جلساتك مكتملة'}</strong></div>
         </article>
       </section>
+      {spiritualMessage && <SpiritualCard message={spiritualMessage} className="stats-spiritual-card" />}
     </div>
   )
 }

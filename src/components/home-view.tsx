@@ -13,7 +13,9 @@ import {
   TrendingUp,
 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
+import { SpiritualCard } from '@/components/spiritual-card'
 import { toArabicDigits } from '@/components/ornaments'
+import { useSpiritualMessage } from '@/hooks/use-spiritual-message'
 import { getSurah } from '@/lib/quran-data'
 import type { ReadingPlan, ReadingSession, ReminderStatus, Statistics } from '@/lib/wird-types'
 
@@ -52,6 +54,7 @@ export function HomeView({
   const [now, setNow] = useState(Date.now())
   const [starting, setStarting] = useState(false)
   const [ritualCountdown, setRitualCountdown] = useState<number | null>(null)
+  const spiritualMessage = useSpiritualMessage('app_open')
   useEffect(() => {
     const timer = window.setInterval(() => setNow(Date.now()), 1000)
     return () => window.clearInterval(timer)
@@ -207,12 +210,7 @@ export function HomeView({
         <div><MapPin /><span><small>موضع المتابعة</small><strong>صفحة {toArabicDigits(plan.progress.currentPage)}</strong></span></div>
       </section>
 
-      <blockquote className="home-quote">
-        <span>﴿</span>
-        <p>وَرَتِّلِ الْقُرْآنَ تَرْتِيلًا</p>
-        <small>المزمل · 4</small>
-        <span>﴾</span>
-      </blockquote>
+      {spiritualMessage && <SpiritualCard message={spiritualMessage} className="home-spiritual-card" />}
     </div>
   )
 }

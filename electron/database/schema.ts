@@ -74,7 +74,32 @@ export const USER_DATABASE_SCHEMA = `
     startup_enabled INTEGER NOT NULL DEFAULT 0 CHECK (startup_enabled IN (0, 1)),
     notifications_enabled INTEGER NOT NULL DEFAULT 1 CHECK (notifications_enabled IN (0, 1)),
     pre_session_widget_enabled INTEGER NOT NULL DEFAULT 1 CHECK (pre_session_widget_enabled IN (0, 1)),
+    spiritual_messages_enabled INTEGER NOT NULL DEFAULT 1 CHECK (spiritual_messages_enabled IN (0, 1)),
+    spiritual_content_mode TEXT NOT NULL DEFAULT 'all' CHECK (spiritual_content_mode IN ('all', 'verse_dua', 'hadith', 'encouragement')),
     close_behavior TEXT NOT NULL DEFAULT 'tray' CHECK (close_behavior IN ('tray', 'quit'))
+  );
+
+  CREATE TABLE IF NOT EXISTS spiritual_messages (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    type TEXT NOT NULL CHECK (type IN ('verse', 'hadith', 'dua', 'dhikr', 'encouragement')),
+    text TEXT,
+    source TEXT,
+    reference TEXT,
+    occasion TEXT NOT NULL,
+    enabled INTEGER NOT NULL DEFAULT 1 CHECK (enabled IN (0, 1)),
+    surah_number INTEGER,
+    ayah_start INTEGER,
+    ayah_end INTEGER,
+    narrator TEXT,
+    grade TEXT,
+    review_url TEXT
+  );
+
+  CREATE TABLE IF NOT EXISTS spiritual_message_state (
+    id INTEGER PRIMARY KEY CHECK (id = 1),
+    last_message_id INTEGER,
+    last_missed_session_id INTEGER,
+    FOREIGN KEY (last_message_id) REFERENCES spiritual_messages(id) ON DELETE SET NULL
   );
 
   CREATE TABLE IF NOT EXISTS reader_state (
@@ -92,4 +117,7 @@ export const USER_DATABASE_SCHEMA = `
   INSERT OR IGNORE INTO settings (
     id, theme, quran_font_size, show_ayah_numbers, last_opened_page
   ) VALUES (1, 'light', 28, 1, 1);
+
+  INSERT OR IGNORE INTO spiritual_message_state (id, last_message_id, last_missed_session_id)
+  VALUES (1, NULL, NULL);
 `

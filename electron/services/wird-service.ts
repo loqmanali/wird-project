@@ -27,6 +27,8 @@ export type SettingsInput = Partial<{
   startupEnabled: boolean
   notificationsEnabled: boolean
   preSessionWidgetEnabled: boolean
+  spiritualMessagesEnabled: boolean
+  spiritualContentMode: 'all' | 'verse_dua' | 'hadith' | 'encouragement'
   closeBehavior: 'tray' | 'quit'
 }>
 
@@ -757,6 +759,104 @@ export class WirdService {
     return { ...summary, lastPosition: lastAyah, weeklyTrend }
   }
 
+  getSpiritualMessage(occasionValue: unknown) {
+    const allowedOccasions = [
+      'app_open',
+      'before_session',
+      'session_start',
+      'session_completed',
+      'session_ended_early',
+      'session_missed',
+      'weekly_summary',
+      'surah_completed',
+      'quran_completed',
+    ]
+    if (typeof occasionValue !== 'string' || !allowedOccasions.includes(occasionValue)) {
+      throw new Error('Invalid spiritual message occasion')
+    }
+    const settings = this.getSettings()
+    if (!settings.spiritualMessagesEnabled) return null
+    let occasion = occasionValue
+    let pendingMissedSessionId: number | null = null
+    if (occasion === 'app_open') {
+      const latestMissed = this.userDb
+        .prepare(`SELECT MAX(id) AS id FROM reading_sessions WHERE status = 'skipped'`)
+        .get() as { id?: number | null }
+      const state = this.userDb
+        .prepare(
+          'SELECT last_missed_session_id AS lastMissedSessionId FROM spiritual_message_state WHERE id = 1',
+        )
+        .get() as { lastMissedSessionId?: number | null }
+      if (
+        latestMissed.id &&
+        Number(latestMissed.id) > Number(state.lastMissedSessionId ?? 0)
+      ) {
+        occasion = 'session_missed'
+        pendingMissedSessionId = Number(latestMissed.id)
+      }
+    }
+    const typeClause =
+      settings.spiritualContentMode === 'verse_dua'
+        ? "AND type IN ('verse', 'dua', 'dhikr')"
+        : settings.spiritualContentMode === 'hadith'
+          ? "AND type = 'hadith'"
+          : settings.spiritualContentMode === 'encouragement'
+            ? "AND type = 'encouragement'"
+            : ''
+    const last = this.userDb
+      .prepare('SELECT last_message_id AS id FROM spiritual_message_state WHERE id = 1')
+      .get() as { id?: number | null } | undefined
+    const select = (excludeLast: boolean) =>
+      this.userDb
+        .prepare(
+          `SELECT * FROM spiritual_messages
+           WHERE enabled = 1
+             AND instr(',' || occasion || ',', ',' || ? || ',') > 0
+             ${typeClause}
+             ${excludeLast && last?.id ? 'AND id != ?' : ''}
+           ORDER BY RANDOM() LIMIT 1`,
+        )
+        .get(...(excludeLast && last?.id ? [occasion, last.id] : [occasion])) as
+        | Record<string, unknown>
+        | undefined
+    const row = select(true) ?? select(false)
+    if (!row) return null
+    this.userDb
+      .prepare(
+        `UPDATE spiritual_message_state
+         SET last_message_id = ?,
+             last_missed_session_id = COALESCE(?, last_missed_session_id)
+         WHERE id = 1`,
+      )
+      .run(Number(row.id), pendingMissedSessionId)
+    let text = row.text ? String(row.text) : ''
+    let source = row.source ? String(row.source) : ''
+    let reference = row.reference ? String(row.reference) : ''
+    if (row.type === 'verse') {
+      const surah = Number(row.surah_number)
+      const start = Number(row.ayah_start)
+      const end = Number(row.ayah_end ?? row.ayah_start)
+      const ayahs = Array.from({ length: end - start + 1 }, (_, index) =>
+        this.quran.getAyah(surah, start + index),
+      ).filter((ayah): ayah is QuranAyah => Boolean(ayah))
+      if (!ayahs.length) return null
+      text = ayahs.map((ayah) => ayah.text).join(' ')
+      source = 'القرآن الكريم'
+      reference = `سورة ${ayahs[0].surahName}، ${start === end ? `الآية ${start}` : `الآيات ${start}–${end}`}`
+    }
+    return {
+      id: Number(row.id),
+      type: String(row.type),
+      text,
+      source,
+      reference,
+      narrator: row.narrator ? String(row.narrator) : null,
+      grade: row.grade ? String(row.grade) : null,
+      reviewUrl: row.review_url ? String(row.review_url) : null,
+      occasion,
+    }
+  }
+
   getSettings() {
     const row = this.userDb.prepare('SELECT * FROM settings WHERE id = 1').get() as Record<
       string,
@@ -770,6 +870,14 @@ export class WirdService {
       startupEnabled: Boolean(row.startup_enabled),
       notificationsEnabled: Boolean(row.notifications_enabled),
       preSessionWidgetEnabled: Boolean(row.pre_session_widget_enabled),
+      spiritualMessagesEnabled: Boolean(row.spiritual_messages_enabled),
+      spiritualContentMode: (
+        ['verse_dua', 'hadith', 'encouragement'].includes(
+          String(row.spiritual_content_mode),
+        )
+          ? String(row.spiritual_content_mode)
+          : 'all'
+      ) as 'all' | 'verse_dua' | 'hadith' | 'encouragement',
       closeBehavior: row.close_behavior === 'quit' ? 'quit' : 'tray',
     }
   }
@@ -807,6 +915,18 @@ export class WirdService {
       input.preSessionWidgetEnabled === undefined
         ? current.preSessionWidgetEnabled
         : Boolean(input.preSessionWidgetEnabled)
+    const spiritualMessagesEnabled =
+      input.spiritualMessagesEnabled === undefined
+        ? current.spiritualMessagesEnabled
+        : Boolean(input.spiritualMessagesEnabled)
+    const spiritualContentMode =
+      input.spiritualContentMode === undefined
+        ? current.spiritualContentMode
+        : ['all', 'verse_dua', 'hadith', 'encouragement'].includes(input.spiritualContentMode)
+          ? input.spiritualContentMode
+          : (() => {
+              throw new Error('Invalid spiritual content mode')
+            })()
     const closeBehavior =
       input.closeBehavior === undefined
         ? current.closeBehavior
@@ -820,6 +940,7 @@ export class WirdService {
         `UPDATE settings SET
           theme = ?, quran_font_size = ?, show_ayah_numbers = ?, last_opened_page = ?,
           startup_enabled = ?, notifications_enabled = ?, pre_session_widget_enabled = ?,
+          spiritual_messages_enabled = ?, spiritual_content_mode = ?,
           close_behavior = ?
          WHERE id = 1`,
       )
@@ -831,6 +952,8 @@ export class WirdService {
         startupEnabled ? 1 : 0,
         notificationsEnabled ? 1 : 0,
         preSessionWidgetEnabled ? 1 : 0,
+        spiritualMessagesEnabled ? 1 : 0,
+        spiritualContentMode,
         closeBehavior,
       )
     return this.getSettings()

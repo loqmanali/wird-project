@@ -22,6 +22,7 @@
     "phase5:test": "npm run build && npm run mushaf:verify && node scripts/test-phase5.js",
     "phase5:capture": "npm run build && node scripts/run-electron.cjs scripts/capture-phase5.cjs",
     "phase6:test": "npm run build && node scripts/test-phase6.js",
+    "phase6-01:test": "npm run build && node scripts/test-phase6-01.js",
     "phase6:capture": "npm run build && node scripts/run-electron.cjs scripts/capture-phase6.cjs",
     "windows-integration:test": "npm run build:electron && cross-env WIRD_ENABLE_TASK_SCHEDULER=1 node scripts/run-electron.cjs scripts/test-windows-integration.cjs",
     "package:test": "npm run quran:verify && npm run mushaf:verify && npm run build && electron-builder --win --x64 --dir && npm run package:mushaf:verify",

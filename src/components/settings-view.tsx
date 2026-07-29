@@ -7,6 +7,7 @@ import {
   Pencil,
   Power,
   Settings2,
+  Sparkles,
   Sun,
   Trash2,
   Type,
@@ -134,6 +135,44 @@ export function SettingsView({
             <Eye className="h-4 w-4" />
             {settings.showAyahNumbers ? 'إخفاء' : 'إظهار'}
           </Button>
+        </Row>
+
+        <Row
+          title="البطاقات الإيمانية"
+          description="بطاقة هادئة ومناسبة تظهر في محطات محددة فقط"
+        >
+          <Button
+            variant={settings.spiritualMessagesEnabled ? 'default' : 'secondary'}
+            onClick={() =>
+              void onUpdateSettings({
+                spiritualMessagesEnabled: !settings.spiritualMessagesEnabled,
+              })
+            }
+          >
+            <Sparkles className="h-4 w-4" />
+            {settings.spiritualMessagesEnabled ? 'مفعّلة' : 'متوقفة'}
+          </Button>
+        </Row>
+
+        <Row
+          title="المحتوى المعروض"
+          description="اختر نوع البطاقات التي تناسبك"
+        >
+          <select
+            value={settings.spiritualContentMode}
+            disabled={!settings.spiritualMessagesEnabled}
+            onChange={(event) =>
+              void onUpdateSettings({
+                spiritualContentMode: event.target.value as WirdSettings['spiritualContentMode'],
+              })
+            }
+            className="h-10 rounded-lg border border-input bg-background px-3 text-sm"
+          >
+            <option value="all">الكل</option>
+            <option value="verse_dua">آيات وأدعية</option>
+            <option value="hadith">أحاديث</option>
+            <option value="encouragement">رسائل تشجيعية</option>
+          </select>
         </Row>
 
       </div>

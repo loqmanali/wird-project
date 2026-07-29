@@ -3,6 +3,7 @@ import { BookOpenCheck, CheckCircle2, Clock3, Layers3, Sparkles } from 'lucide-r
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { FocusSessionBar } from '@/components/focus-session-bar'
+import { SpiritualCard } from '@/components/spiritual-card'
 import { LeaveSessionDialog } from '@/components/leave-session-dialog'
 import { SessionExpiredDialog } from '@/components/session-expired-dialog'
 import { MushafSpread } from '@/components/mushaf/mushaf-spread'
@@ -16,6 +17,7 @@ import type {
   ReminderStatus,
   ReadingPlan,
   ReadingSession,
+  SpiritualMessage,
   WirdSettings,
 } from '@/lib/wird-types'
 import { cn } from '@/lib/utils'
@@ -127,6 +129,7 @@ export function ReaderView({
   const [deviceNow, setDeviceNow] = useState(() => Date.now())
   const [startingSession, setStartingSession] = useState(false)
   const [ritualCountdown, setRitualCountdown] = useState<number | null>(null)
+  const [ritualMessage, setRitualMessage] = useState<SpiritualMessage | null>(null)
   const [toolsVisible, setToolsVisible] = useState(true)
   const [pageSoundEnabled, setPageSoundEnabled] = useState(
     () => localStorage.getItem('wird:page-sound') === 'true',
@@ -137,6 +140,7 @@ export function ReaderView({
     minutes: number
     nextPage: number | null
     completed: boolean
+    spiritualMessage: SpiritualMessage | null
   } | null>(null)
   const pendingRestoreRef = useRef<ReaderState | null>(null)
   const mushafStageRef = useRef<HTMLDivElement | null>(null)
@@ -419,6 +423,8 @@ export function ReaderView({
     setStartingSession(true)
     try {
       if (availableSession.status === 'scheduled') {
+        const message = await window.wird?.spiritual?.get('session_start')
+        setRitualMessage(message ?? null)
         for (const count of [3, 2, 1]) {
           setRitualCountdown(count)
           await new Promise((resolve) => window.setTimeout(resolve, 520))
@@ -431,6 +437,7 @@ export function ReaderView({
       setSelectionRequired(false)
     } finally {
       setRitualCountdown(null)
+      setRitualMessage(null)
       setStartingSession(false)
     }
   }
@@ -458,16 +465,32 @@ export function ReaderView({
         completedAt?: string
         activeSeconds?: number
         status?: string
+        startSurah?: number
+        endSurah?: number
       }
     } | null | undefined
     setReachedEnd(Boolean(result?.reachedEnd))
     if (result?.session) {
+      const nextAyah = result.nextAyah as { page?: number; surahNumber?: number } | null | undefined
+      const completedSurah =
+        result.session.startSurah !== result.session.endSurah ||
+        (nextAyah?.surahNumber !== undefined &&
+          nextAyah.surahNumber !== result.session.endSurah)
+      const occasion = result.reachedEnd
+        ? 'quran_completed'
+        : completedSurah
+          ? 'surah_completed'
+          : result.session.status === 'completed'
+            ? 'session_completed'
+            : 'session_ended_early'
+      const spiritualMessage = await window.wird?.spiritual?.get(occasion)
       setCompletionSummary({
         ayahs: Math.max(1, (result.session.endGlobalAyah ?? selectedGlobal) - (result.session.startGlobalAyah ?? selectedGlobal) + 1),
         pages: Math.max(1, (result.session.endPage ?? page) - (result.session.startPage ?? page) + 1),
         minutes: Math.max(0, Math.floor((result.session.activeSeconds ?? 0) / 60)),
         nextPage: result.nextAyah?.page ?? null,
         completed: result.session.status === 'completed',
+        spiritualMessage: spiritualMessage ?? null,
       })
     }
     setConfirming(false)
@@ -507,6 +530,7 @@ export function ReaderView({
         <div className="reading-ritual" aria-live="assertive">
           <img src="./icon.webp" alt="" />
           <span>استعن بالله وابدأ</span>
+          {ritualMessage && <SpiritualCard compact message={ritualMessage} />}
           <strong>{toArabicDigits(ritualCountdown)}</strong>
         </div>
       )}
@@ -657,6 +681,7 @@ export function ReaderView({
               <div><Clock3 /><strong>{toArabicDigits(completionSummary.minutes)}</strong><small>دقائق</small></div>
             </div>
             {completionSummary.nextPage && <p className="completion-next">موعدك القادم يبدأ من الصفحة {toArabicDigits(completionSummary.nextPage)}</p>}
+            {completionSummary.spiritualMessage && <SpiritualCard compact message={completionSummary.spiritualMessage} />}
             <Button size="lg" onClick={() => setCompletionSummary(null)}>العودة إلى المصحف</Button>
           </section>
         </div>

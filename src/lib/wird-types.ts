@@ -130,7 +130,32 @@ export type WirdSettings = {
   startupEnabled: boolean
   notificationsEnabled: boolean
   preSessionWidgetEnabled: boolean
+  spiritualMessagesEnabled: boolean
+  spiritualContentMode: 'all' | 'verse_dua' | 'hadith' | 'encouragement'
   closeBehavior: 'tray' | 'quit'
+}
+
+export type SpiritualOccasion =
+  | 'app_open'
+  | 'before_session'
+  | 'session_start'
+  | 'session_completed'
+  | 'session_ended_early'
+  | 'session_missed'
+  | 'weekly_summary'
+  | 'surah_completed'
+  | 'quran_completed'
+
+export type SpiritualMessage = {
+  id: number
+  type: 'verse' | 'hadith' | 'dua' | 'dhikr' | 'encouragement'
+  text: string
+  source: string
+  reference: string
+  narrator: string | null
+  grade: string | null
+  reviewUrl: string | null
+  occasion: SpiritualOccasion
 }
 
 export type Statistics = {
@@ -188,6 +213,9 @@ export type WirdApi = {
   statistics: {
     get: () => Promise<Statistics | null>
   }
+  spiritual: {
+    get: (occasion: SpiritualOccasion) => Promise<SpiritualMessage | null>
+  }
   settings: {
     get: () => Promise<WirdSettings>
     update: (settings: Partial<WirdSettings>) => Promise<WirdSettings>
@@ -222,6 +250,7 @@ export type PreSessionWidgetData = {
   durationMinutes: number
   theme: 'light' | 'dark'
   reminderIndex: number
+  spiritualMessage: SpiritualMessage | null
 }
 
 export type ReminderStatus = {

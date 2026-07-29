@@ -3,6 +3,35 @@ import path from 'node:path'
 import { DatabaseSync } from 'node:sqlite'
 import { USER_DATABASE_SCHEMA } from './schema'
 
+const SPIRITUAL_MESSAGES = [
+  { type: 'verse', surah: 13, start: 28, end: 28, occasion: 'app_open' },
+  { type: 'hadith', text: 'أحب الأعمال إلى الله أدومها وإن قل.', narrator: 'عائشة رضي الله عنها', source: 'صحيح البخاري', reference: '6464', grade: 'صحيح', reviewUrl: 'https://sunnah.com/bukhari:6464', occasion: 'app_open,session_ended_early' },
+  { type: 'encouragement', text: 'خطوة صغيرة اليوم تصنع وردًا ثابتًا غدًا.', source: 'رسالة من وِرد', occasion: 'app_open' },
+  { type: 'verse', surah: 73, start: 4, end: 4, occasion: 'before_session' },
+  { type: 'dua', text: 'اللهم أعني على ذكرك وشكرك وحسن عبادتك.', source: 'سنن أبي داود', reference: '1522 — صحيح', reviewUrl: 'https://sunnah.com/abudawud:1522', occasion: 'before_session' },
+  { type: 'hadith', text: 'من قرأ حرفًا من كتاب الله فله به حسنة، والحسنة بعشر أمثالها.', narrator: 'عبد الله بن مسعود رضي الله عنه', source: 'سنن الترمذي', reference: '2910', grade: 'صحيح', reviewUrl: 'https://sunnah.com/tirmidhi:2910', occasion: 'before_session' },
+  { type: 'verse', surah: 16, start: 98, end: 98, occasion: 'session_start' },
+  { type: 'hadith', text: 'الماهر بالقرآن مع السفرة الكرام البررة، والذي يقرأ القرآن ويتتعتع فيه وهو عليه شاق له أجران.', narrator: 'عائشة رضي الله عنها', source: 'صحيح مسلم', reference: '798', grade: 'صحيح', reviewUrl: 'https://sunnah.com/muslim:798a', occasion: 'session_start' },
+  { type: 'encouragement', text: 'استحضر نيتك، واجعل هذه الدقائق خالصة لله.', source: 'رسالة من وِرد', occasion: 'session_start' },
+  { type: 'verse', surah: 35, start: 29, end: 30, occasion: 'session_completed' },
+  { type: 'hadith', text: 'اقرؤوا القرآن؛ فإنه يأتي يوم القيامة شفيعًا لأصحابه.', narrator: 'أبو أمامة الباهلي رضي الله عنه', source: 'صحيح مسلم', reference: '804', grade: 'صحيح', reviewUrl: 'https://sunnah.com/muslim:804a', occasion: 'session_completed' },
+  { type: 'encouragement', text: 'تقبل الله منك، تم حفظ تقدمك بنجاح.', source: 'رسالة من وِرد', occasion: 'session_completed' },
+  { type: 'verse', surah: 2, start: 286, end: 286, occasion: 'session_ended_early' },
+  { type: 'encouragement', text: 'تم حفظ ما قرأته، والقليل المستمر خير من الانقطاع.', source: 'رسالة من وِرد', occasion: 'session_ended_early' },
+  { type: 'verse', surah: 18, start: 24, end: 24, occasion: 'session_missed' },
+  { type: 'verse', surah: 94, start: 5, end: 6, occasion: 'session_missed' },
+  { type: 'encouragement', text: 'لا بأس، يمكنك العودة الآن أو إعادة جدولة جلستك.', source: 'رسالة من وِرد', occasion: 'session_missed' },
+  { type: 'verse', surah: 54, start: 17, end: 17, occasion: 'weekly_summary' },
+  { type: 'hadith', text: 'تعاهدوا القرآن؛ فوالذي نفسي بيده لهو أشد تفصيًا من الإبل في عقلها.', narrator: 'أبو موسى الأشعري رضي الله عنه', source: 'صحيح البخاري', reference: '5033', grade: 'صحيح', reviewUrl: 'https://sunnah.com/bukhari:5033', occasion: 'weekly_summary' },
+  { type: 'encouragement', text: 'استمرارك هذا الأسبوع أهم من الرقم وحده.', source: 'رسالة من وِرد', occasion: 'weekly_summary' },
+  { type: 'verse', surah: 20, start: 114, end: 114, occasion: 'surah_completed' },
+  { type: 'hadith', text: 'يقال لصاحب القرآن: اقرأ وارتق ورتل كما كنت ترتل في الدنيا، فإن منزلتك عند آخر آية تقرؤها.', narrator: 'عبد الله بن عمرو رضي الله عنهما', source: 'سنن أبي داود', reference: '1464', grade: 'حسن صحيح', reviewUrl: 'https://sunnah.com/abudawud:1464', occasion: 'surah_completed' },
+  { type: 'encouragement', text: 'ما شاء الله، أتممت سورة جديدة.', source: 'رسالة من وِرد', occasion: 'surah_completed' },
+  { type: 'verse', surah: 2, start: 121, end: 121, occasion: 'quran_completed' },
+  { type: 'hadith', text: 'إن لله أهلين من الناس: أهل القرآن، أهل الله وخاصته.', narrator: 'أنس بن مالك رضي الله عنه', source: 'سنن ابن ماجه', reference: '215', grade: 'صحيح', reviewUrl: 'https://sunnah.com/ibnmajah:215', occasion: 'quran_completed' },
+  { type: 'encouragement', text: 'ما شاء الله، أتممت ختمة كاملة. تقبل الله منك وجعل القرآن نورًا لقلبك.', source: 'رسالة من وِرد', occasion: 'quran_completed' },
+] as const
+
 export class UserDatabase {
   readonly database: DatabaseSync
 
@@ -11,6 +40,7 @@ export class UserDatabase {
     this.database = new DatabaseSync(databasePath)
     this.database.exec(USER_DATABASE_SCHEMA)
     this.migrate()
+    this.seedSpiritualMessages()
   }
 
   private migrate(): void {
@@ -141,6 +171,28 @@ export class UserDatabase {
         'ALTER TABLE settings ADD COLUMN pre_session_widget_enabled INTEGER NOT NULL DEFAULT 1',
       )
     }
+    if (!settingsColumns.has('spiritual_messages_enabled')) {
+      this.database.exec(
+        'ALTER TABLE settings ADD COLUMN spiritual_messages_enabled INTEGER NOT NULL DEFAULT 1',
+      )
+    }
+    if (!settingsColumns.has('spiritual_content_mode')) {
+      this.database.exec(
+        "ALTER TABLE settings ADD COLUMN spiritual_content_mode TEXT NOT NULL DEFAULT 'all'",
+      )
+    }
+    const spiritualStateColumns = new Set(
+      (
+        this.database.prepare('PRAGMA table_info(spiritual_message_state)').all() as Array<{
+          name: string
+        }>
+      ).map((column) => column.name),
+    )
+    if (!spiritualStateColumns.has('last_missed_session_id')) {
+      this.database.exec(
+        'ALTER TABLE spiritual_message_state ADD COLUMN last_missed_session_id INTEGER',
+      )
+    }
 
     this.database.exec(`
       CREATE INDEX IF NOT EXISTS idx_sessions_plan_date
@@ -150,6 +202,41 @@ export class UserDatabase {
       ON reading_sessions(plan_id, scheduled_date, session_order)
       WHERE session_order IS NOT NULL
     `)
+  }
+
+  private seedSpiritualMessages(): void {
+    const count = this.database
+      .prepare('SELECT COUNT(*) AS count FROM spiritual_messages')
+      .get() as { count: number }
+    if (Number(count.count) > 0) return
+    const insert = this.database.prepare(
+      `INSERT INTO spiritual_messages (
+        type, text, source, reference, occasion, enabled,
+        surah_number, ayah_start, ayah_end, narrator, grade, review_url
+      ) VALUES (?, ?, ?, ?, ?, 1, ?, ?, ?, ?, ?, ?)`,
+    )
+    this.database.exec('BEGIN IMMEDIATE')
+    try {
+      for (const message of SPIRITUAL_MESSAGES) {
+        insert.run(
+          message.type,
+          'text' in message ? message.text : null,
+          'source' in message ? message.source : null,
+          'reference' in message ? message.reference : null,
+          message.occasion,
+          'surah' in message ? message.surah : null,
+          'start' in message ? message.start : null,
+          'end' in message ? message.end : null,
+          'narrator' in message ? message.narrator : null,
+          'grade' in message ? message.grade : null,
+          'reviewUrl' in message ? message.reviewUrl : null,
+        )
+      }
+      this.database.exec('COMMIT')
+    } catch (error) {
+      this.database.exec('ROLLBACK')
+      throw error
+    }
   }
 
   close(): void {
