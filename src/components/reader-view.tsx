@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
-import { BookOpenCheck } from 'lucide-react'
+import { BookOpenCheck, CheckCircle2, Clock3, Layers3, Sparkles } from 'lucide-react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { FocusSessionBar } from '@/components/focus-session-bar'
@@ -37,7 +37,7 @@ function sessionDateLabel(dateKey: string): string {
     `${value.getFullYear()}-${String(value.getMonth() + 1).padStart(2, '0')}-${String(value.getDate()).padStart(2, '0')}`
   if (dateKey === localKey(today)) return 'اليوم'
   if (dateKey === localKey(tomorrow)) return 'غدًا'
-  return new Intl.DateTimeFormat('ar', {
+  return new Intl.DateTimeFormat('ar-u-nu-latn', {
     weekday: 'long',
     day: 'numeric',
     month: 'short',
@@ -59,7 +59,7 @@ function effectiveSessionDateKey(session: ReadingSession): string {
 }
 
 function formatSessionClock(session: ReadingSession): string {
-  return new Date(sessionTimestamp(session)).toLocaleTimeString('ar', {
+  return new Date(sessionTimestamp(session)).toLocaleTimeString('ar-u-nu-latn', {
     hour: 'numeric',
     minute: '2-digit',
     hour12: true,
@@ -112,6 +112,7 @@ export function ReaderView({
   const [loading, setLoading] = useState(true)
   const [remaining, setRemaining] = useState(0)
   const [elapsedSeconds, setElapsedSeconds] = useState(0)
+  const [extensionSeconds, setExtensionSeconds] = useState(0)
   const [continueAfterTime, setContinueAfterTime] = useState(false)
   const [expiredAcknowledged, setExpiredAcknowledged] = useState(false)
   const [confirming, setConfirming] = useState(false)
@@ -125,8 +126,20 @@ export function ReaderView({
   const [mushafStageTop, setMushafStageTop] = useState(260)
   const [deviceNow, setDeviceNow] = useState(() => Date.now())
   const [startingSession, setStartingSession] = useState(false)
+  const [ritualCountdown, setRitualCountdown] = useState<number | null>(null)
+  const [toolsVisible, setToolsVisible] = useState(true)
+  const [pageSoundEnabled, setPageSoundEnabled] = useState(
+    () => localStorage.getItem('wird:page-sound') === 'true',
+  )
+  const [completionSummary, setCompletionSummary] = useState<{
+    ayahs: number
+    pages: number
+    minutes: number
+    nextPage: number | null
+  } | null>(null)
   const pendingRestoreRef = useRef<ReaderState | null>(null)
   const mushafStageRef = useRef<HTMLDivElement | null>(null)
+  const toolsTimerRef = useRef<number | null>(null)
 
   const availableSession = useMemo(() => {
     const requested = sessions.find(
@@ -294,17 +307,18 @@ export function ReaderView({
   useEffect(() => {
     if (!activeSession?.startedAt) {
       setRemaining(0)
+      setExtensionSeconds(0)
       return
     }
     const update = () => {
-      const end = new Date(activeSession.startedAt!).getTime() + activeSession.durationMinutes * 60_000
+      const end = new Date(activeSession.startedAt!).getTime() + activeSession.durationMinutes * 60_000 + extensionSeconds * 1000
       setRemaining(Math.max(0, Math.ceil((end - Date.now()) / 1000)))
       setElapsedSeconds(Math.max(0, Math.floor((Date.now() - end) / 1000)))
     }
     update()
     const timer = window.setInterval(update, 1000)
     return () => window.clearInterval(timer)
-  }, [activeSession])
+  }, [activeSession, extensionSeconds])
 
   useEffect(() => {
     if (activeSession) return
@@ -319,10 +333,54 @@ export function ReaderView({
     return window.wird.focus.onLeaveRequested(() => setLeaveDialog(true))
   }, [activeSession])
 
-  const goPrevious = useCallback(() => setPage((current) => Math.max(1, current - step)), [step])
+  useEffect(() => {
+    if (!activeSession) {
+      setToolsVisible(true)
+      return
+    }
+    toolsTimerRef.current = window.setTimeout(() => setToolsVisible(false), 2200)
+    return () => {
+      if (toolsTimerRef.current) window.clearTimeout(toolsTimerRef.current)
+    }
+  }, [activeSession])
+
+  function revealReadingTools(event: React.MouseEvent<HTMLDivElement>) {
+    if (!activeSession || event.clientY > 190) return
+    setToolsVisible(true)
+    if (toolsTimerRef.current) window.clearTimeout(toolsTimerRef.current)
+    toolsTimerRef.current = window.setTimeout(() => setToolsVisible(false), 2200)
+  }
+
+  const playPageSound = useCallback(() => {
+    if (!pageSoundEnabled) return
+    const AudioContextClass = window.AudioContext
+    const context = new AudioContextClass()
+    const duration = .09
+    const buffer = context.createBuffer(1, context.sampleRate * duration, context.sampleRate)
+    const data = buffer.getChannelData(0)
+    for (let index = 0; index < data.length; index += 1) {
+      data[index] = (Math.random() * 2 - 1) * (1 - index / data.length) * .08
+    }
+    const source = context.createBufferSource()
+    const filter = context.createBiquadFilter()
+    filter.type = 'lowpass'
+    filter.frequency.value = 900
+    source.buffer = buffer
+    source.connect(filter).connect(context.destination)
+    source.start()
+    source.addEventListener('ended', () => void context.close())
+  }, [pageSoundEnabled])
+
+  const goPrevious = useCallback(() => {
+    playPageSound()
+    setPage((current) => Math.max(1, current - step))
+  }, [playPageSound, step])
   const goNext = useCallback(
-    () => setPage((current) => Math.min(604, current + step)),
-    [step],
+    () => {
+      playPageSound()
+      setPage((current) => Math.min(604, current + step))
+    },
+    [playPageSound, step],
   )
 
   useEffect(() => {
@@ -351,11 +409,19 @@ export function ReaderView({
     if (!availableSession || startingSession) return
     setStartingSession(true)
     try {
+      if (availableSession.status === 'scheduled') {
+        for (const count of [3, 2, 1]) {
+          setRitualCountdown(count)
+          await new Promise((resolve) => window.setTimeout(resolve, 520))
+        }
+        setRitualCountdown(null)
+      }
       const session = await onStart(availableSession.id)
       if (session?.startPage) setPage(session.startPage)
       setSelectedGlobal(session?.endGlobalAyah ?? session?.startGlobalAyah ?? null)
       setSelectionRequired(false)
     } finally {
+      setRitualCountdown(null)
       setStartingSession(false)
     }
   }
@@ -371,8 +437,29 @@ export function ReaderView({
       toast.warning('اختر آخر آية قرأتها أولًا')
       return
     }
-    const result = (await onComplete(selectedGlobal)) as { reachedEnd?: boolean } | null | undefined
+    const result = (await onComplete(selectedGlobal)) as {
+      reachedEnd?: boolean
+      nextAyah?: { page?: number } | null
+      session?: {
+        startGlobalAyah?: number
+        endGlobalAyah?: number
+        startPage?: number
+        endPage?: number
+        startedAt?: string
+        completedAt?: string
+      }
+    } | null | undefined
     setReachedEnd(Boolean(result?.reachedEnd))
+    if (result?.session) {
+      const startedAt = result.session.startedAt ? new Date(result.session.startedAt).getTime() : Date.now()
+      const completedAt = result.session.completedAt ? new Date(result.session.completedAt).getTime() : Date.now()
+      setCompletionSummary({
+        ayahs: Math.max(1, (result.session.endGlobalAyah ?? selectedGlobal) - (result.session.startGlobalAyah ?? selectedGlobal) + 1),
+        pages: Math.max(1, (result.session.endPage ?? page) - (result.session.startPage ?? page) + 1),
+        minutes: Math.max(1, Math.round((completedAt - startedAt) / 60_000)),
+        nextPage: result.nextAyah?.page ?? null,
+      })
+    }
     setConfirming(false)
   }
 
@@ -398,7 +485,17 @@ export function ReaderView({
   const qcfFontScale = Math.max(.84, Math.min(1.22, 1 + (settings.quranFontSize - 28) * .015))
 
   return (
-    <div className={cn('reader-layout mushaf-shell', activeSession && 'focus-mode')}>
+    <div
+      className={cn('reader-layout mushaf-shell', activeSession && 'focus-mode', toolsVisible && 'tools-visible')}
+      onMouseMove={revealReadingTools}
+    >
+      {ritualCountdown && (
+        <div className="reading-ritual" aria-live="assertive">
+          <img src="./icon.webp" alt="" />
+          <span>استعن بالله وابدأ</span>
+          <strong>{toArabicDigits(ritualCountdown)}</strong>
+        </div>
+      )}
       {activeSession && (
         <FocusSessionBar
           sessionNumber={activeSession.sessionOrder ?? 1}
@@ -407,8 +504,14 @@ export function ReaderView({
           page={page}
           timeLabel={timeExpired ? `+ ${formatTime(elapsedSeconds)}` : formatTime(remaining)}
           overtime={timeExpired}
+          progress={timeExpired ? 1 : Math.max(0, Math.min(1, 1 - remaining / Math.max(1, activeSession.durationMinutes * 60 + extensionSeconds)))}
           onLeave={() => setLeaveDialog(true)}
           onComplete={requestCompletion}
+          onAddTime={() => {
+            setExtensionSeconds((seconds) => seconds + 300)
+            setContinueAfterTime(true)
+            toast.success('تمت إضافة 5 دقائق للجلسة', { id: 'session-time-added' })
+          }}
         />
       )}
 
@@ -458,7 +561,7 @@ export function ReaderView({
       )}
 
       {showPostpone && availableSession && (
-        <div className="mb-5 rounded-2xl border border-gold/30 bg-gold/10 p-5 text-center">
+        <div className="postpone-panel mb-5 rounded-2xl border border-gold/30 bg-gold/10 p-5 text-center">
           <h3 className="mb-3 font-semibold">تأجيل الجلسة</h3>
           <div className="flex flex-wrap justify-center gap-2">
             {[10, 15, 30, 60].map((minutes) => <Button key={minutes} variant="outline" onClick={() => void onPostpone(availableSession.id, new Date(Date.now() + minutes * 60_000).toISOString()).then(() => setShowPostpone(false)).catch(() => undefined)}>{toArabicDigits(minutes)} دقيقة</Button>)}
@@ -471,12 +574,19 @@ export function ReaderView({
         page={page}
         theme={settings.theme}
         showNumbers={settings.showAyahNumbers}
+        soundEnabled={pageSoundEnabled}
         surahName={currentSurah ? `سورة ${currentSurah.name}` : 'المصحف الشريف'}
         surahAyahCount={currentSurah?.ayahCount ?? null}
         juz={currentJuz}
         onFontChange={(change) => void onUpdateSettings({ quranFontSize: Math.max(18, Math.min(64, settings.quranFontSize + change)) })}
         onToggleTheme={() => void onToggleTheme()}
         onToggleNumbers={() => void onUpdateSettings({ showAyahNumbers: !settings.showAyahNumbers })}
+        onToggleSound={() => {
+          setPageSoundEnabled((enabled) => {
+            localStorage.setItem('wird:page-sound', String(!enabled))
+            return !enabled
+          })
+        }}
         onGoToPage={(next) => Number.isInteger(next) && next >= 1 && next <= 604 && setPage(next)}
         onReturnToStart={() => {
           const startPage = activeSession?.startPage ?? plan.progress.currentPage
@@ -484,7 +594,7 @@ export function ReaderView({
           window.setTimeout(() => document.getElementById(`ayah-${startGlobal}`)?.scrollIntoView({ block: 'center' }), 120)
         }}
       />
-      {selectionRequired && <p role="alert" className="mb-3 rounded-lg bg-gold/10 px-4 py-2 text-center text-sm font-medium">حدد الآية التي وصلت إليها أولًا.</p>}
+      {selectionRequired && <p role="alert" className="selection-required mb-3 rounded-lg bg-gold/10 px-4 py-2 text-center text-sm font-medium">حدد الآية التي وصلت إليها أولًا.</p>}
       <div ref={mushafStageRef} className="mushaf-stage">
         <MushafSpread
           currentPage={page}
@@ -517,6 +627,23 @@ export function ReaderView({
         </div></div>
       )}
       {reachedEnd && <p className="mt-5 rounded-2xl bg-gold/10 p-5 text-center font-semibold">تقبّل الله، لقد وصلت إلى نهاية القرآن الكريم.</p>}
+      {completionSummary && (
+        <div className="dialog-backdrop completion-backdrop">
+          <section className="session-dialog completion-dialog" role="dialog" aria-modal="true">
+            <span className="completion-mark"><CheckCircle2 /></span>
+            <span className="completion-eyebrow"><Sparkles /> تقبّل الله طاعتك</span>
+            <h2>أتممت وردك بنجاح</h2>
+            <p>جلسة هادئة أخرى أضفتها إلى رحلتك مع القرآن.</p>
+            <div className="completion-stats">
+              <div><Layers3 /><strong>{toArabicDigits(completionSummary.ayahs)}</strong><small>آيات</small></div>
+              <div><BookOpenCheck /><strong>{toArabicDigits(completionSummary.pages)}</strong><small>صفحات</small></div>
+              <div><Clock3 /><strong>{toArabicDigits(completionSummary.minutes)}</strong><small>دقائق</small></div>
+            </div>
+            {completionSummary.nextPage && <p className="completion-next">موعدك القادم يبدأ من الصفحة {toArabicDigits(completionSummary.nextPage)}</p>}
+            <Button size="lg" onClick={() => setCompletionSummary(null)}>العودة إلى المصحف</Button>
+          </section>
+        </div>
+      )}
       <LeaveSessionDialog open={leaveDialog} onReturn={() => setLeaveDialog(false)} onSaveAndLeave={() => void saveAndLeave()} onComplete={() => { setLeaveDialog(false); requestCompletion() }} />
       <SessionExpiredDialog open={timeExpired && !continueAfterTime && !expiredAcknowledged && !confirming} onContinue={() => { setContinueAfterTime(true); setExpiredAcknowledged(true) }} onComplete={() => { setExpiredAcknowledged(true); requestCompletion() }} />
     </div>

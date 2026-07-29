@@ -1,27 +1,36 @@
 import { useEffect, useState } from 'react'
-import { BarChart3, BookOpen, Moon, Settings2, Sun } from 'lucide-react'
+import { BarChart3, BookOpen, ChevronDown, Home, Moon, Settings2, Sun } from 'lucide-react'
 import { SetupWizard } from '@/components/setup-wizard'
 import { ReaderView } from '@/components/reader-view'
 import { StatsView } from '@/components/stats-view'
 import { SettingsView } from '@/components/settings-view'
+import { HomeView } from '@/components/home-view'
 import { cn } from '@/lib/utils'
 import type { useWird } from '@/hooks/use-wird'
+import { getSurah } from '@/lib/quran-data'
+import { toArabicDigits } from '@/components/ornaments'
 
-type View = 'reader' | 'stats' | 'settings'
+type View = 'home' | 'reader' | 'stats' | 'settings'
 
 const navigation = [
+  { id: 'home' as const, label: 'الرئيسية', icon: Home },
   { id: 'reader' as const, label: 'القراءة', icon: BookOpen },
   { id: 'stats' as const, label: 'الإحصائيات', icon: BarChart3 },
   { id: 'settings' as const, label: 'الإعدادات', icon: Settings2 },
 ]
 
 export function AppShell({ wird }: { wird: ReturnType<typeof useWird> }) {
-  const [view, setView] = useState<View>('reader')
+  const [view, setView] = useState<View>('home')
   const [editing, setEditing] = useState(false)
+  const [moreOpen, setMoreOpen] = useState(false)
 
   useEffect(() => {
     if (wird.requestedSessionId !== null) setView('reader')
   }, [wird.requestedSessionId])
+
+  useEffect(() => {
+    if (wird.activeSession) setView('reader')
+  }, [wird.activeSession])
 
   if (!wird.plan) return null
 
@@ -44,15 +53,15 @@ export function AppShell({ wird }: { wird: ReturnType<typeof useWird> }) {
       wird.activeSession && 'is-focusing',
       !wird.activeSession && wird.requestedSessionId !== null && 'is-pre-session-preview',
     )}>
-      <header className="sticky top-0 z-20 border-b border-border bg-background/85 backdrop-blur-md">
-        <div className="mx-auto flex max-w-5xl items-center justify-between px-4 py-3">
-          <div className="flex items-center gap-2.5">
+      <header className="app-header">
+        <div className="app-header-inner">
+          <button className="app-brand" onClick={() => setView('home')}>
             <img src="./icon.webp" alt="" className="h-10 w-10 rounded-xl object-cover" />
             <img src="./logo.webp" alt="وِرد" className="h-9 w-auto max-w-28 object-contain dark:brightness-125" />
-          </div>
+          </button>
 
           <nav className="hidden items-center gap-1 md:flex">
-            {navigation.map((item) => {
+            {navigation.filter((item) => item.id === 'home' || item.id === 'reader').map((item) => {
               const Icon = item.icon
               return (
                 <button
@@ -60,7 +69,7 @@ export function AppShell({ wird }: { wird: ReturnType<typeof useWird> }) {
                   type="button"
                   onClick={() => setView(item.id)}
                   className={cn(
-                    'flex items-center gap-2 rounded-lg px-4 py-2 text-sm font-medium transition',
+                    'app-nav-item',
                     view === item.id
                       ? 'bg-primary/10 text-primary'
                       : 'text-muted-foreground hover:bg-muted hover:text-foreground',
@@ -73,14 +82,27 @@ export function AppShell({ wird }: { wird: ReturnType<typeof useWird> }) {
             })}
           </nav>
 
-          <button
-            type="button"
-            onClick={() => void wird.toggleTheme()}
-            aria-label="تبديل المظهر"
-            className="flex h-9 w-9 items-center justify-center rounded-lg text-muted-foreground transition hover:bg-muted hover:text-foreground"
-          >
-            {wird.settings.theme === 'dark' ? <Sun className="h-5 w-5" /> : <Moon className="h-5 w-5" />}
-          </button>
+          <div className="app-reader-context">
+            <strong>سورة {getSurah(wird.plan.progress.currentSurah)?.name}</strong>
+            <span>الصفحة {toArabicDigits(wird.plan.progress.currentPage)} · الآية {toArabicDigits(wird.plan.progress.currentAyah)}</span>
+          </div>
+
+          <div className="app-header-controls">
+            <button type="button" onClick={() => void wird.toggleTheme()} aria-label="تبديل المظهر" className="app-header-action">
+              {wird.settings.theme === 'dark' ? <Sun className="h-5 w-5" /> : <Moon className="h-5 w-5" />}
+            </button>
+            <div className="app-more">
+              <button className="app-more-trigger" onClick={() => setMoreOpen((open) => !open)}>
+                المزيد <ChevronDown />
+              </button>
+              {moreOpen && (
+                <div className="app-more-menu">
+                  <button onClick={() => { setView('stats'); setMoreOpen(false) }}><BarChart3 /> الإحصائيات</button>
+                  <button onClick={() => { setView('settings'); setMoreOpen(false) }}><Settings2 /> الإعدادات</button>
+                </div>
+              )}
+            </div>
+          </div>
         </div>
       </header>
 
@@ -91,6 +113,16 @@ export function AppShell({ wird }: { wird: ReturnType<typeof useWird> }) {
       )}
 
       <main>
+        {view === 'home' && (
+          <HomeView
+            plan={wird.plan}
+            sessions={wird.sessions}
+            reminderStatus={wird.reminderStatus}
+            statistics={wird.statistics}
+            onRead={() => setView('reader')}
+            onStart={wird.startSession}
+          />
+        )}
         {view === 'reader' && (
           <ReaderView
             plan={wird.plan}
@@ -137,7 +169,7 @@ export function AppShell({ wird }: { wird: ReturnType<typeof useWird> }) {
                   view === item.id ? 'text-primary' : 'text-muted-foreground',
                 )}
               >
-                <Icon className="h-5 w-5" />
+                <Icon />
                 {item.label}
               </button>
             )

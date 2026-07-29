@@ -81,6 +81,10 @@ export function AyahMarker({ number }: { number: number }) {
 }
 
 export function toArabicDigits(n: number | string): string {
-  const map = ['٠', '١', '٢', '٣', '٤', '٥', '٦', '٧', '٨', '٩']
-  return String(n).replace(/\d/g, (d) => map[Number(d)])
+  const arabicIndic = '٠١٢٣٤٥٦٧٨٩'
+  const easternArabic = '۰۱۲۳۴۵۶۷۸۹'
+
+  return String(n)
+    .replace(/[٠-٩]/g, (digit) => String(arabicIndic.indexOf(digit)))
+    .replace(/[۰-۹]/g, (digit) => String(easternArabic.indexOf(digit)))
 }

@@ -55,7 +55,7 @@ export function PreSessionWidget() {
     setBusy(true)
     try {
       await window.wird?.preSession?.postpone(until)
-      const time = new Intl.DateTimeFormat('ar', {
+      const time = new Intl.DateTimeFormat('ar-u-nu-latn', {
         hour: '2-digit',
         minute: '2-digit',
       }).format(new Date(until))

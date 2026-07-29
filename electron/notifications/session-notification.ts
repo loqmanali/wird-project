@@ -2,7 +2,7 @@ import { Notification } from 'electron'
 
 function formatClock(value: string): string {
   const [hour, minute] = value.split(':').map(Number)
-  return new Intl.DateTimeFormat('ar', {
+  return new Intl.DateTimeFormat('ar-u-nu-latn', {
     hour: 'numeric',
     minute: '2-digit',
     hour12: true,

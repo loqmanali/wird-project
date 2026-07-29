@@ -35,6 +35,7 @@ export function MushafSpread({ currentPage, layouts, loading, selectedVerseKey, 
   )
   return (
     <section
+      key={currentPage}
       className="mushaf-spread qcf-spread"
       dir="rtl"
       aria-label="مصحف المدينة"

@@ -26,7 +26,12 @@ export function MushafPageCanvas({ layout, selectedVerseKey, startVerseKey, star
   }, [layout.pageNumber])
 
   if (fontState === 'loading') {
-    return <div className="mushaf-page-state"><Loader2 className="animate-spin" />جاري تحميل خط الصفحة…</div>
+    return (
+      <div className="mushaf-page-state mushaf-page-skeleton" aria-label="جاري تحميل صفحة المصحف">
+        <Loader2 className="animate-spin" />
+        <div>{Array.from({ length: 15 }, (_, index) => <i key={index} />)}</div>
+      </div>
+    )
   }
   if (fontState === 'error') {
     return <div className="mushaf-page-state is-error"><AlertCircle />تعذر تحميل خط QCF الخاص بهذه الصفحة.</div>

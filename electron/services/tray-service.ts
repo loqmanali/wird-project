@@ -29,7 +29,7 @@ export class TrayService {
       | { id: number; scheduledTime: string; postponedUntil?: string | null }
       | null
     const displayTime = next?.postponedUntil
-      ? new Date(next.postponedUntil).toLocaleTimeString('ar', {
+      ? new Date(next.postponedUntil).toLocaleTimeString('ar-u-nu-latn', {
           hour: '2-digit',
           minute: '2-digit',
         })
