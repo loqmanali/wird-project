@@ -349,12 +349,14 @@ export class WirdService {
                 duration_minutes AS durationMinutes,
                 postponed_until AS postponedUntil,
                 notification_shown_at AS notificationShownAt,
-                started_at AS startedAt, completed_at AS completedAt,
+                started_at AS startedAt, active_started_at AS activeStartedAt,
+                paused_at AS pausedAt, active_seconds AS activeSeconds,
+                completed_at AS completedAt,
                 start_global_ayah AS startGlobalAyah, end_global_ayah AS endGlobalAyah,
                 status, ? AS queriedAt
          FROM reading_sessions
          WHERE plan_id = ? AND scheduled_date = ?
-         ORDER BY CASE status WHEN 'in_progress' THEN 0 ELSE 1 END,
+         ORDER BY CASE status WHEN 'in_progress' THEN 0 WHEN 'paused' THEN 1 ELSE 2 END,
                   COALESCE(postponed_until, scheduled_date || 'T' || scheduled_time || ':00')`,
       )
       .all(now, plan.id, today)
@@ -365,7 +367,7 @@ export class WirdService {
     const session = this.userDb
       .prepare('SELECT * FROM reading_sessions WHERE id = ?')
       .get(sessionId) as Record<string, unknown> | undefined
-    if (!session || !['scheduled', 'in_progress'].includes(String(session.status))) {
+    if (!session || !['scheduled', 'in_progress', 'paused'].includes(String(session.status))) {
       throw new Error('Session cannot be started')
     }
     const otherInProgress = this.userDb
@@ -375,16 +377,17 @@ export class WirdService {
     const progress = this.userDb
       .prepare('SELECT * FROM reading_progress WHERE plan_id = ?')
       .get(Number(session.plan_id)) as Record<string, unknown>
-    const resumed = session.status === 'in_progress'
+    const resumed = session.status === 'in_progress' || session.status === 'paused'
     if (session.status === 'scheduled') {
       this.userDb
         .prepare(
           `UPDATE reading_sessions SET
-            status = 'in_progress', started_at = ?,
+            status = 'in_progress', started_at = ?, active_started_at = ?,
             start_surah = ?, start_ayah = ?, start_page = ?, start_global_ayah = ?
            WHERE id = ?`,
         )
         .run(
+          isoNow(),
           isoNow(),
           Number(progress.current_surah),
           Number(progress.current_ayah),
@@ -392,6 +395,14 @@ export class WirdService {
           Number(progress.current_global_ayah),
           sessionId,
         )
+    } else if (session.status === 'paused') {
+      this.userDb
+        .prepare(
+          `UPDATE reading_sessions
+           SET status = 'in_progress', active_started_at = ?, paused_at = NULL
+           WHERE id = ?`,
+        )
+        .run(isoNow(), sessionId)
     }
     return { ...(this.getSession(sessionId) as Record<string, unknown>), resumed }
   }
@@ -406,7 +417,9 @@ export class WirdService {
                 notification_shown_at AS notificationShownAt,
                 pre_session_widget_shown_at AS preSessionWidgetShownAt,
                 pre_session_widget_dismissed_at AS preSessionWidgetDismissedAt,
-                started_at AS startedAt, completed_at AS completedAt,
+                started_at AS startedAt, active_started_at AS activeStartedAt,
+                paused_at AS pausedAt, active_seconds AS activeSeconds,
+                completed_at AS completedAt,
                 start_surah AS startSurah, start_ayah AS startAyah,
                 start_page AS startPage, start_global_ayah AS startGlobalAyah,
                 end_surah AS endSurah, end_ayah AS endAyah,
@@ -421,7 +434,7 @@ export class WirdService {
   openScheduledSession(sessionIdValue: unknown) {
     const sessionId = assertInteger(sessionIdValue, 1, Number.MAX_SAFE_INTEGER, 'session')
     const session = this.getSession(sessionId) as Record<string, unknown>
-    if (!['scheduled', 'in_progress'].includes(String(session.status))) {
+    if (!['scheduled', 'in_progress', 'paused'].includes(String(session.status))) {
       throw new Error('Session is not available')
     }
     return session
@@ -457,13 +470,13 @@ export class WirdService {
       this.userDb
         .prepare(
           `SELECT id FROM reading_sessions
-           WHERE status IN ('scheduled', 'in_progress')`,
+           WHERE status IN ('scheduled', 'in_progress', 'paused')`,
         )
         .all() as Array<{ id: number }>
     ).map((row) => this.getSession(Number(row.id)) as Record<string, unknown>)
     sessions.sort((first, second) => {
-      if (first.status === 'in_progress' && second.status !== 'in_progress') return -1
-      if (second.status === 'in_progress' && first.status !== 'in_progress') return 1
+      if (['in_progress', 'paused'].includes(String(first.status)) && !['in_progress', 'paused'].includes(String(second.status))) return -1
+      if (['in_progress', 'paused'].includes(String(second.status)) && !['in_progress', 'paused'].includes(String(first.status))) return 1
       return this.sessionEffectiveTime(first) - this.sessionEffectiveTime(second)
     })
     const due = sessions.find(
@@ -474,6 +487,16 @@ export class WirdService {
       dueSession: due ?? null,
       nextSession: sessions[0] ?? null,
     }
+  }
+
+  getNextScheduledSession() {
+    this.ensureUpcomingSessions()
+    const rows = this.userDb
+      .prepare(`SELECT id FROM reading_sessions WHERE status = 'scheduled'`)
+      .all() as Array<{ id: number }>
+    const sessions = rows.map((row) => this.getSession(row.id) as Record<string, unknown>)
+    sessions.sort((first, second) => this.sessionEffectiveTime(first) - this.sessionEffectiveTime(second))
+    return sessions[0] ?? null
   }
 
   private sessionEffectiveTime(session: Record<string, unknown>): number {
@@ -563,6 +586,30 @@ export class WirdService {
     return this.getSession(sessionId)
   }
 
+  private currentActiveSeconds(session: Record<string, unknown>, now = Date.now()): number {
+    const stored = Math.max(0, Number(session.activeSeconds ?? session.active_seconds ?? 0))
+    const activeStartedAt = session.activeStartedAt ?? session.active_started_at
+    if (session.status !== 'in_progress' || !activeStartedAt) return stored
+    const started = new Date(String(activeStartedAt)).getTime()
+    return stored + (Number.isFinite(started) ? Math.max(0, Math.floor((now - started) / 1000)) : 0)
+  }
+
+  pauseSession(sessionIdValue: unknown) {
+    const sessionId = assertInteger(sessionIdValue, 1, Number.MAX_SAFE_INTEGER, 'session')
+    const session = this.getSession(sessionId) as Record<string, unknown>
+    if (session.status !== 'in_progress') throw new Error('Only an active session can be paused')
+    const now = new Date()
+    const activeSeconds = this.currentActiveSeconds(session, now.getTime())
+    this.userDb
+      .prepare(
+        `UPDATE reading_sessions
+         SET status = 'paused', active_seconds = ?, active_started_at = NULL, paused_at = ?
+         WHERE id = ?`,
+      )
+      .run(activeSeconds, now.toISOString(), sessionId)
+    return this.getSession(sessionId)
+  }
+
   saveReaderState(sessionIdValue: unknown, stateValue: unknown) {
     const sessionId = assertInteger(sessionIdValue, 1, Number.MAX_SAFE_INTEGER, 'session')
     const session = this.getSession(sessionId) as Record<string, unknown>
@@ -620,14 +667,19 @@ export class WirdService {
     const nextAyah = this.quran.getNextAyah(endGlobal)
     const progressAyah = nextAyah ?? endAyah
     const now = isoNow()
+    const activeSeconds = this.currentActiveSeconds(session)
+    const plannedSeconds = Number(session.durationMinutes) * 60
+    const finalStatus = activeSeconds >= plannedSeconds ? 'completed' : 'ended_early'
 
     this.userDb.exec('BEGIN IMMEDIATE')
     try {
       this.userDb
         .prepare(
-          `UPDATE reading_sessions SET status = 'completed', completed_at = ? WHERE id = ?`,
+          `UPDATE reading_sessions SET
+            status = ?, active_seconds = ?, active_started_at = NULL, completed_at = ?
+           WHERE id = ?`,
         )
-        .run(now, sessionId)
+        .run(finalStatus, activeSeconds, now, sessionId)
       this.userDb
         .prepare(
           `UPDATE reading_progress SET
@@ -647,7 +699,12 @@ export class WirdService {
       this.userDb.exec('ROLLBACK')
       throw error
     }
-    return { session: this.getSession(sessionId), nextAyah, reachedEnd: nextAyah === null }
+    return {
+      session: this.getSession(sessionId),
+      nextAyah,
+      reachedEnd: nextAyah === null,
+      completed: finalStatus === 'completed',
+    }
   }
 
   getStatistics() {
@@ -657,12 +714,13 @@ export class WirdService {
       .prepare(
         `SELECT
           SUM(CASE WHEN status = 'completed' THEN 1 ELSE 0 END) AS completedSessions,
-          SUM(CASE WHEN status != 'completed' THEN 1 ELSE 0 END) AS incompleteSessions,
-          COALESCE(SUM(CASE WHEN status = 'completed' THEN duration_minutes ELSE 0 END), 0) AS totalMinutes,
-          COUNT(DISTINCT CASE WHEN status = 'completed' THEN scheduled_date END) AS readingDays,
-          COALESCE(SUM(CASE WHEN status = 'completed'
+          SUM(CASE WHEN status IN ('ended_early', 'skipped') THEN 1 ELSE 0 END) AS incompleteSessions,
+          COALESCE(CAST(SUM(CASE WHEN status IN ('completed', 'ended_early')
+            THEN active_seconds ELSE 0 END) / 60 AS INTEGER), 0) AS totalMinutes,
+          COUNT(DISTINCT CASE WHEN status IN ('completed', 'ended_early') THEN scheduled_date END) AS readingDays,
+          COALESCE(SUM(CASE WHEN status IN ('completed', 'ended_early')
             THEN end_global_ayah - start_global_ayah + 1 ELSE 0 END), 0) AS ayahsRead,
-          COALESCE(SUM(CASE WHEN status = 'completed'
+          COALESCE(SUM(CASE WHEN status IN ('completed', 'ended_early')
             THEN end_page - start_page + 1 ELSE 0 END), 0) AS approximatePages
          FROM reading_sessions WHERE plan_id = ?`,
       )
@@ -672,12 +730,12 @@ export class WirdService {
     const trendRows = this.userDb
       .prepare(
         `SELECT scheduled_date AS date,
-          COALESCE(SUM(duration_minutes), 0) AS minutes,
+          COALESCE(CAST(SUM(active_seconds) / 60 AS INTEGER), 0) AS minutes,
           COALESCE(SUM(CASE WHEN end_page IS NOT NULL AND start_page IS NOT NULL
             THEN end_page - start_page + 1 ELSE 0 END), 0) AS pages,
           COUNT(*) AS sessions
          FROM reading_sessions
-         WHERE plan_id = ? AND status = 'completed'
+         WHERE plan_id = ? AND status IN ('completed', 'ended_early')
            AND scheduled_date >= date('now', 'localtime', '-6 days')
          GROUP BY scheduled_date`,
       )

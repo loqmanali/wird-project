@@ -13,6 +13,16 @@ function assert(condition, message) {
   if (!condition) throw new Error(message)
 }
 
+function setActiveSeconds(user, sessionId, seconds) {
+  user.database
+    .prepare(
+      `UPDATE reading_sessions
+       SET active_seconds = ?, active_started_at = NULL
+       WHERE id = ?`,
+    )
+    .run(seconds, sessionId)
+}
+
 const projectRoot = path.dirname(path.dirname(fileURLToPath(import.meta.url)))
 const temporaryDirectory = fs.mkdtempSync(path.join(os.tmpdir(), 'wird-phase2-'))
 const quranPath = path.join(projectRoot, 'resources', 'quran.db')
@@ -39,6 +49,7 @@ try {
   let sessions = service.getTodaySessions()
   assert(sessions.length === 1, 'One-session plan failed')
   const firstSession = service.startSession(Number(sessions[0].id))
+  setActiveSeconds(user, Number(firstSession.id), 15 * 60)
   service.completeSession(Number(firstSession.id), 3)
   assert(service.getPlan().progress.currentGlobalAyah === 4, 'Next-ayah progress failed')
 
@@ -76,6 +87,7 @@ try {
   sessions = service.getTodaySessions()
   const inProgress = sessions.find((session) => session.status === 'in_progress')
   assert(inProgress, 'In-progress session did not survive restart')
+  setActiveSeconds(user, Number(inProgress.id), 10 * 60)
   service.completeSession(Number(inProgress.id), pageTwoStart.globalNumber + 2)
   assert(
     service.getPlan().progress.currentGlobalAyah === pageTwoStart.globalNumber + 3,
@@ -86,6 +98,28 @@ try {
   assert(service.getSettings().quranFontSize === 34, 'Settings update failed')
   const statistics = service.getStatistics()
   assert(Number(statistics.completedSessions) >= 1, 'Statistics query failed')
+
+  sessions = service.getTodaySessions()
+  const earlyCandidate = sessions.find((session) => session.status === 'scheduled')
+  assert(earlyCandidate, 'Early-finish candidate was not found')
+  const earlySession = service.startSession(Number(earlyCandidate.id))
+  setActiveSeconds(user, Number(earlySession.id), 60)
+  const paused = service.pauseSession(Number(earlySession.id))
+  assert(paused.status === 'paused', 'Pause did not persist the paused state')
+  const resumedEarly = service.startSession(Number(earlySession.id))
+  assert(resumedEarly.resumed === true, 'Paused session did not resume')
+  setActiveSeconds(user, Number(earlySession.id), 120)
+  const earlyResult = service.completeSession(
+    Number(earlySession.id),
+    pageTwoStart.globalNumber + 3,
+  )
+  assert(earlyResult.session.status === 'ended_early', 'Early session was marked completed')
+  assert(Number(earlyResult.session.activeSeconds) === 120, 'Actual reading seconds were not kept')
+  const statisticsAfterEarly = service.getStatistics()
+  assert(
+    Number(statisticsAfterEarly.totalMinutes) >= Number(statistics.totalMinutes) + 2,
+    'Early session actual minutes were not included in statistics',
+  )
 
   const ayahStart = quran.getAyah(2, 25)
   service.savePlan({
@@ -113,6 +147,7 @@ try {
   })
   sessions = service.getTodaySessions()
   const finalSession = service.startSession(Number(sessions[0].id))
+  setActiveSeconds(user, Number(finalSession.id), 20 * 60)
   const finalResult = service.completeSession(Number(finalSession.id), 6236)
   assert(finalResult.reachedEnd === true, 'End-of-Quran handling failed')
   assert(service.getPlan().progress.currentGlobalAyah === 6236, 'End progress moved past Quran')
@@ -128,6 +163,7 @@ try {
   console.log('Three-session plan with different durations: passed')
   console.log('Page and ayah start mapping: passed')
   console.log('Session resume and completion: passed')
+  console.log('Pause, resume, and ended-early accounting: passed')
   console.log('Next-ayah progress: passed')
   console.log('Settings, statistics, and reset: passed')
   console.log('Persistence after database reopen: passed')

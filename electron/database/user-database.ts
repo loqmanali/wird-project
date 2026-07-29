@@ -14,6 +14,74 @@ export class UserDatabase {
   }
 
   private migrate(): void {
+    const sessionTable = this.database
+      .prepare("SELECT sql FROM sqlite_master WHERE type = 'table' AND name = 'reading_sessions'")
+      .get() as { sql?: string } | undefined
+    if (sessionTable?.sql && !sessionTable.sql.includes("'ended_early'")) {
+      this.database.exec('PRAGMA foreign_keys = OFF')
+      this.database.exec('BEGIN IMMEDIATE')
+      try {
+        this.database.exec(`
+          CREATE TABLE reading_sessions_next (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            plan_id INTEGER NOT NULL,
+            scheduled_date TEXT NOT NULL,
+            scheduled_time TEXT NOT NULL,
+            session_order INTEGER,
+            duration_minutes INTEGER NOT NULL,
+            postponed_until TEXT,
+            notification_shown_at TEXT,
+            pre_session_widget_shown_at TEXT,
+            pre_session_widget_dismissed_at TEXT,
+            started_at TEXT,
+            active_started_at TEXT,
+            paused_at TEXT,
+            active_seconds INTEGER NOT NULL DEFAULT 0 CHECK (active_seconds >= 0),
+            completed_at TEXT,
+            start_surah INTEGER,
+            start_ayah INTEGER,
+            start_page INTEGER,
+            start_global_ayah INTEGER,
+            end_surah INTEGER,
+            end_ayah INTEGER,
+            end_page INTEGER,
+            end_global_ayah INTEGER,
+            status TEXT NOT NULL CHECK (status IN ('scheduled', 'in_progress', 'paused', 'completed', 'ended_early', 'skipped')),
+            FOREIGN KEY (plan_id) REFERENCES reading_plan(id) ON DELETE CASCADE,
+            UNIQUE (plan_id, scheduled_date, scheduled_time)
+          );
+          INSERT INTO reading_sessions_next (
+            id, plan_id, scheduled_date, scheduled_time, session_order, duration_minutes,
+            postponed_until, notification_shown_at, pre_session_widget_shown_at,
+            pre_session_widget_dismissed_at, started_at, active_started_at, paused_at,
+            active_seconds, completed_at, start_surah, start_ayah, start_page,
+            start_global_ayah, end_surah, end_ayah, end_page, end_global_ayah, status
+          )
+          SELECT
+            id, plan_id, scheduled_date, scheduled_time, session_order, duration_minutes,
+            postponed_until, notification_shown_at, pre_session_widget_shown_at,
+            pre_session_widget_dismissed_at, started_at,
+            NULL,
+            CASE WHEN status = 'in_progress' THEN datetime('now') ELSE NULL END,
+            CASE WHEN status = 'completed' AND started_at IS NOT NULL AND completed_at IS NOT NULL
+              THEN MAX(0, CAST((julianday(completed_at) - julianday(started_at)) * 86400 AS INTEGER))
+              ELSE 0 END,
+            completed_at, start_surah, start_ayah, start_page, start_global_ayah,
+            end_surah, end_ayah, end_page, end_global_ayah,
+            CASE WHEN status = 'in_progress' THEN 'paused' ELSE status END
+          FROM reading_sessions;
+          DROP TABLE reading_sessions;
+          ALTER TABLE reading_sessions_next RENAME TO reading_sessions;
+        `)
+        this.database.exec('COMMIT')
+      } catch (error) {
+        this.database.exec('ROLLBACK')
+        throw error
+      } finally {
+        this.database.exec('PRAGMA foreign_keys = ON')
+      }
+    }
+
     const sessionColumns = new Set(
       (
         this.database.prepare('PRAGMA table_info(reading_sessions)').all() as Array<{
@@ -35,6 +103,17 @@ export class UserDatabase {
     }
     if (!sessionColumns.has('pre_session_widget_dismissed_at')) {
       this.database.exec('ALTER TABLE reading_sessions ADD COLUMN pre_session_widget_dismissed_at TEXT')
+    }
+    if (!sessionColumns.has('active_started_at')) {
+      this.database.exec('ALTER TABLE reading_sessions ADD COLUMN active_started_at TEXT')
+    }
+    if (!sessionColumns.has('paused_at')) {
+      this.database.exec('ALTER TABLE reading_sessions ADD COLUMN paused_at TEXT')
+    }
+    if (!sessionColumns.has('active_seconds')) {
+      this.database.exec(
+        'ALTER TABLE reading_sessions ADD COLUMN active_seconds INTEGER NOT NULL DEFAULT 0',
+      )
     }
 
     const settingsColumns = new Set(
@@ -64,6 +143,9 @@ export class UserDatabase {
     }
 
     this.database.exec(`
+      CREATE INDEX IF NOT EXISTS idx_sessions_plan_date
+      ON reading_sessions(plan_id, scheduled_date, scheduled_time);
+
       CREATE UNIQUE INDEX IF NOT EXISTS idx_sessions_logical
       ON reading_sessions(plan_id, scheduled_date, session_order)
       WHERE session_order IS NOT NULL

@@ -94,9 +94,23 @@ try {
     .prepare('PRAGMA table_info(reading_sessions)')
     .all()
     .map((column) => column.name)
-  for (const name of ['session_order', 'postponed_until', 'notification_shown_at']) {
+  for (const name of [
+    'session_order',
+    'postponed_until',
+    'notification_shown_at',
+    'active_started_at',
+    'paused_at',
+    'active_seconds',
+  ]) {
     assert(columns.includes(name), `Missing reading_sessions column: ${name}`)
   }
+  const sessionsSql = user.database
+    .prepare("SELECT sql FROM sqlite_master WHERE type = 'table' AND name = 'reading_sessions'")
+    .get().sql
+  assert(
+    sessionsSql.includes("'paused'") && sessionsSql.includes("'ended_early'"),
+    'Session status migration is missing paused or ended_early',
+  )
 
   service.updateSettings({
     startupEnabled: true,

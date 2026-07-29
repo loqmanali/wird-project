@@ -1,6 +1,12 @@
 export type StartType = 'quran' | 'page' | 'ayah'
 export type RepeatMode = 'daily' | 'custom'
-export type SessionStatus = 'scheduled' | 'in_progress' | 'completed' | 'skipped'
+export type SessionStatus =
+  | 'scheduled'
+  | 'in_progress'
+  | 'paused'
+  | 'completed'
+  | 'ended_early'
+  | 'skipped'
 
 export type ReadingTime = {
   sessionOrder: number
@@ -100,6 +106,9 @@ export type ReadingSession = {
   postponedUntil?: string | null
   notificationShownAt?: string | null
   startedAt: string | null
+  activeStartedAt: string | null
+  pausedAt: string | null
+  activeSeconds: number
   completedAt: string | null
   startSurah?: number
   startAyah?: number
@@ -166,6 +175,7 @@ export type WirdApi = {
   session: {
     getToday: () => Promise<ReadingSession[]>
     start: (sessionId: number) => Promise<ReadingSession>
+    pause: (sessionId: number) => Promise<ReadingSession>
     complete: (
       sessionId: number,
       globalNumber: number,

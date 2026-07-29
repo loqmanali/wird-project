@@ -60,6 +60,7 @@ export function HomeView({
   const session = useMemo(
     () =>
       sessions.find((item) => item.status === 'in_progress') ??
+      sessions.find((item) => item.status === 'paused') ??
       reminderStatus.dueSession ??
       reminderStatus.nextSession ??
       sessions.find((item) => item.status === 'scheduled') ??
@@ -112,7 +113,7 @@ export function HomeView({
           <div className="home-hero-actions">
             {session && (
               <Button size="lg" disabled={starting} onClick={() => void start()}>
-                <Play /> {starting ? 'جارٍ تجهيز الجلسة…' : session.status === 'in_progress' ? 'استكمال الجلسة' : due ? 'ابدأ وردك الآن' : 'ابدأ مبكرًا'}
+                <Play /> {starting ? 'جارٍ تجهيز الجلسة…' : ['in_progress', 'paused'].includes(session.status) ? 'استكمال الجلسة' : due ? 'ابدأ وردك الآن' : 'ابدأ مبكرًا'}
               </Button>
             )}
             <Button size="lg" variant="ghost" onClick={onRead}>
@@ -125,10 +126,10 @@ export function HomeView({
           <div className="home-orbit-ring" aria-hidden="true" />
           <div className="home-session-card">
             <span className="home-session-icon"><CalendarClock /></span>
-            <small>{session?.status === 'in_progress' ? 'جلسة محفوظة' : due ? 'حان وقت وردك' : 'الجلسة القادمة'}</small>
+            <small>{session?.status === 'paused' ? 'جلسة متوقفة مؤقتًا' : session?.status === 'in_progress' ? 'جلسة محفوظة' : due ? 'حان وقت وردك' : 'الجلسة القادمة'}</small>
             <strong dir="ltr">
               {session
-                ? session.status === 'in_progress'
+                ? ['in_progress', 'paused'].includes(session.status)
                   ? 'جاهزة للاستكمال'
                   : due
                     ? `+ ${countdown(now - sessionTime(session))}`

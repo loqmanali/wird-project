@@ -208,6 +208,7 @@ export function useWird() {
         if (globalNumber !== null) {
           await window.wird.session.saveProgress(activeSession.id, globalNumber)
         }
+        await window.wird.session.pause(activeSession.id)
         try {
           await window.wird.focus.exit()
         } catch {
@@ -216,7 +217,7 @@ export function useWird() {
         activeSessionRef.current = null
         setActiveSession(null)
         await refresh(false)
-        toast.success('تم حفظ موضع القراءة')
+        toast.success('تم إيقاف الجلسة مؤقتًا وحفظ موضع القراءة')
       } catch (caught) {
         const message = actionError(caught, 'تعذر حفظ موضع القراءة')
         setError(message)
@@ -235,7 +236,11 @@ export function useWird() {
         setActiveSession(null)
         setRequestedSessionId(null)
         await refresh(false)
-        toast.success('تم إنهاء الجلسة وحفظ تقدمك')
+        toast.success(
+          result.session.status === 'completed'
+            ? 'تم إنهاء الجلسة مكتملة وحفظ تقدمك'
+            : 'تم إنهاء الجلسة مبكرًا وتسجيل وقت القراءة الفعلي',
+        )
         return result
       } catch (caught) {
         const message = actionError(caught, 'تعذر إنهاء الجلسة')

@@ -28,6 +28,7 @@ contextBridge.exposeInMainWorld('wird', {
   session: {
     getToday: () => ipcRenderer.invoke('wird:session:get-today'),
     start: (sessionId: number) => ipcRenderer.invoke('wird:session:start', sessionId),
+    pause: (sessionId: number) => ipcRenderer.invoke('wird:session:pause', sessionId),
     complete: (sessionId: number, globalNumber: number) =>
       ipcRenderer.invoke('wird:session:complete', sessionId, globalNumber),
     saveProgress: (sessionId: number, globalNumber: number) =>

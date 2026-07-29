@@ -1,9 +1,9 @@
 import { useState } from 'react'
-import { CheckCircle2, Clock3, LogOut, MoreVertical, Plus } from 'lucide-react'
+import { CheckCircle2, Clock3, LogOut, MoreVertical, Pause } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { toArabicDigits } from '@/components/ornaments'
 
-export function FocusSessionBar({ sessionNumber, startTime, duration, page, timeLabel, overtime, progress, onLeave, onComplete, onAddTime }: {
+export function FocusSessionBar({ sessionNumber, startTime, duration, page, timeLabel, overtime, progress, onLeave, onPause, onComplete, early }: {
   sessionNumber: number
   startTime: string
   duration: number
@@ -12,8 +12,9 @@ export function FocusSessionBar({ sessionNumber, startTime, duration, page, time
   overtime: boolean
   progress: number
   onLeave: () => void
+  onPause: () => void
   onComplete: () => void
-  onAddTime: () => void
+  early: boolean
 }) {
   const [menuOpen, setMenuOpen] = useState(false)
   return (
@@ -30,12 +31,12 @@ export function FocusSessionBar({ sessionNumber, startTime, duration, page, time
         <b dir="ltr">{timeLabel}</b>
       </div>
       <div className="focus-session-actions">
-        <Button size="sm" onClick={onComplete}><CheckCircle2 />إنهاء الجلسة</Button>
+        <Button variant="secondary" size="sm" onClick={onPause}><Pause />إيقاف مؤقت</Button>
+        <Button size="sm" onClick={onComplete}><CheckCircle2 />{early ? 'إنهاء مبكرًا' : 'إنهاء الجلسة'}</Button>
         <div className="focus-options">
           <Button title="خيارات الجلسة" variant="ghost" size="icon-sm" onClick={() => setMenuOpen((open) => !open)}><MoreVertical /></Button>
           {menuOpen && (
             <div className="focus-options-menu">
-              <button onClick={() => { onAddTime(); setMenuOpen(false) }}><Plus />إضافة 5 دقائق</button>
               <button onClick={() => { onLeave(); setMenuOpen(false) }}><LogOut />حفظ والخروج</button>
             </div>
           )}

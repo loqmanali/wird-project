@@ -48,6 +48,9 @@ export const USER_DATABASE_SCHEMA = `
     pre_session_widget_shown_at TEXT,
     pre_session_widget_dismissed_at TEXT,
     started_at TEXT,
+    active_started_at TEXT,
+    paused_at TEXT,
+    active_seconds INTEGER NOT NULL DEFAULT 0 CHECK (active_seconds >= 0),
     completed_at TEXT,
     start_surah INTEGER,
     start_ayah INTEGER,
@@ -57,7 +60,7 @@ export const USER_DATABASE_SCHEMA = `
     end_ayah INTEGER,
     end_page INTEGER,
     end_global_ayah INTEGER,
-    status TEXT NOT NULL CHECK (status IN ('scheduled', 'in_progress', 'completed', 'skipped')),
+    status TEXT NOT NULL CHECK (status IN ('scheduled', 'in_progress', 'paused', 'completed', 'ended_early', 'skipped')),
     FOREIGN KEY (plan_id) REFERENCES reading_plan(id) ON DELETE CASCADE,
     UNIQUE (plan_id, scheduled_date, scheduled_time)
   );

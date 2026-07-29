@@ -34,6 +34,11 @@ export function registerWirdIpc(
     onSessionStarted?.(Number(session.id))
     return session
   })
+  ipcMain.handle('wird:session:pause', (_event, sessionId: unknown) => {
+    const session = service.pauseSession(sessionId)
+    onScheduleChanged?.()
+    return session
+  })
   ipcMain.handle(
     'wird:session:complete',
     (_event, sessionId: unknown, globalNumber: unknown) =>

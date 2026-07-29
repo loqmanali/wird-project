@@ -1,10 +1,11 @@
 import { Button } from '@/components/ui/button'
 
-export function LeaveSessionDialog({ open, onReturn, onSaveAndLeave, onComplete }: {
+export function LeaveSessionDialog({ open, onReturn, onSaveAndLeave, onComplete, early }: {
   open: boolean
   onReturn: () => void
   onSaveAndLeave: () => void
   onComplete: () => void
+  early: boolean
 }) {
   if (!open) return null
   return (
@@ -15,7 +16,7 @@ export function LeaveSessionDialog({ open, onReturn, onSaveAndLeave, onComplete 
         <div className="session-dialog-actions">
           <Button variant="outline" onClick={onReturn}>العودة للجلسة</Button>
           <Button variant="secondary" onClick={onSaveAndLeave}>حفظ والخروج</Button>
-          <Button onClick={onComplete}>إنهاء الجلسة</Button>
+          <Button onClick={onComplete}>{early ? 'إنهاء مبكرًا' : 'إنهاء الجلسة'}</Button>
         </div>
       </section>
     </div>

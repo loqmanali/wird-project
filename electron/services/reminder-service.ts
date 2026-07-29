@@ -53,8 +53,7 @@ export class ReminderService {
   }
 
   async rescheduleTask(): Promise<void> {
-    const status = this.wird.getReminderStatus()
-    const session = status.nextSession as SessionRecord | null
+    const session = this.wird.getNextScheduledSession() as SessionRecord | null
     if (!session || session.status !== 'scheduled') {
       if (!this.taskStateInitialized || this.scheduledTaskKey !== null) {
         await this.taskScheduler.remove()

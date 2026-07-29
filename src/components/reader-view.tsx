@@ -112,7 +112,7 @@ export function ReaderView({
   const [loading, setLoading] = useState(true)
   const [remaining, setRemaining] = useState(0)
   const [elapsedSeconds, setElapsedSeconds] = useState(0)
-  const [extensionSeconds, setExtensionSeconds] = useState(0)
+  const [activeElapsedSeconds, setActiveElapsedSeconds] = useState(0)
   const [continueAfterTime, setContinueAfterTime] = useState(false)
   const [expiredAcknowledged, setExpiredAcknowledged] = useState(false)
   const [confirming, setConfirming] = useState(false)
@@ -136,6 +136,7 @@ export function ReaderView({
     pages: number
     minutes: number
     nextPage: number | null
+    completed: boolean
   } | null>(null)
   const pendingRestoreRef = useRef<ReaderState | null>(null)
   const mushafStageRef = useRef<HTMLDivElement | null>(null)
@@ -145,11 +146,13 @@ export function ReaderView({
     const requested = sessions.find(
       (session) =>
         session.id === requestedSessionId &&
-        (session.status === 'scheduled' || session.status === 'in_progress'),
+        (session.status === 'scheduled' || session.status === 'in_progress' || session.status === 'paused'),
     )
     if (requested) return requested
     const inProgress = sessions.find((session) => session.status === 'in_progress')
     if (inProgress) return inProgress
+    const paused = sessions.find((session) => session.status === 'paused')
+    if (paused) return paused
     if (reminderStatus.dueSession) return reminderStatus.dueSession
     if (reminderStatus.nextSession) return reminderStatus.nextSession
     const scheduled = sessions.filter((session) => session.status === 'scheduled')
@@ -174,14 +177,14 @@ export function ReaderView({
   const reachedSurah =
     activeSession?.endSurah ??
     activeSession?.startSurah ??
-    (availableSession?.status === 'in_progress'
+    (availableSession?.status === 'in_progress' || availableSession?.status === 'paused'
       ? availableSession.endSurah ?? availableSession.startSurah
       : undefined) ??
     plan.progress.currentSurah
   const reachedAyah =
     activeSession?.endAyah ??
     activeSession?.startAyah ??
-    (availableSession?.status === 'in_progress'
+    (availableSession?.status === 'in_progress' || availableSession?.status === 'paused'
       ? availableSession.endAyah ?? availableSession.startAyah
       : undefined) ??
     plan.progress.currentAyah
@@ -307,18 +310,24 @@ export function ReaderView({
   useEffect(() => {
     if (!activeSession?.startedAt) {
       setRemaining(0)
-      setExtensionSeconds(0)
+      setActiveElapsedSeconds(0)
       return
     }
     const update = () => {
-      const end = new Date(activeSession.startedAt!).getTime() + activeSession.durationMinutes * 60_000 + extensionSeconds * 1000
-      setRemaining(Math.max(0, Math.ceil((end - Date.now()) / 1000)))
-      setElapsedSeconds(Math.max(0, Math.floor((Date.now() - end) / 1000)))
+      const currentStart = activeSession.activeStartedAt
+        ? new Date(activeSession.activeStartedAt).getTime()
+        : Date.now()
+      const currentSegment = Math.max(0, Math.floor((Date.now() - currentStart) / 1000))
+      const activeTotal = Math.max(0, activeSession.activeSeconds + currentSegment)
+      const plannedSeconds = activeSession.durationMinutes * 60
+      setActiveElapsedSeconds(activeTotal)
+      setRemaining(Math.max(0, plannedSeconds - activeTotal))
+      setElapsedSeconds(Math.max(0, activeTotal - plannedSeconds))
     }
     update()
     const timer = window.setInterval(update, 1000)
     return () => window.clearInterval(timer)
-  }, [activeSession, extensionSeconds])
+  }, [activeSession])
 
   useEffect(() => {
     if (activeSession) return
@@ -447,17 +456,18 @@ export function ReaderView({
         endPage?: number
         startedAt?: string
         completedAt?: string
+        activeSeconds?: number
+        status?: string
       }
     } | null | undefined
     setReachedEnd(Boolean(result?.reachedEnd))
     if (result?.session) {
-      const startedAt = result.session.startedAt ? new Date(result.session.startedAt).getTime() : Date.now()
-      const completedAt = result.session.completedAt ? new Date(result.session.completedAt).getTime() : Date.now()
       setCompletionSummary({
         ayahs: Math.max(1, (result.session.endGlobalAyah ?? selectedGlobal) - (result.session.startGlobalAyah ?? selectedGlobal) + 1),
         pages: Math.max(1, (result.session.endPage ?? page) - (result.session.startPage ?? page) + 1),
-        minutes: Math.max(1, Math.round((completedAt - startedAt) / 60_000)),
+        minutes: Math.max(0, Math.floor((result.session.activeSeconds ?? 0) / 60)),
         nextPage: result.nextAyah?.page ?? null,
+        completed: result.session.status === 'completed',
       })
     }
     setConfirming(false)
@@ -479,7 +489,11 @@ export function ReaderView({
     setConfirming(true)
   }
 
-  const timeExpired = Boolean(activeSession?.startedAt && remaining === 0)
+  const plannedSeconds = (activeSession?.durationMinutes ?? 0) * 60
+  const timeExpired = Boolean(activeSession && activeElapsedSeconds >= plannedSeconds)
+  const completionPercent = plannedSeconds
+    ? Math.min(100, Math.round((activeElapsedSeconds / plannedSeconds) * 100))
+    : 0
   const availablePageHeight = Math.max(340, viewportHeight - mushafStageTop - 52)
   const spreadMaxWidth = availablePageHeight * (isWide ? 4 / 3 : 2 / 3) + (isWide ? 20 : 0)
   const qcfFontScale = Math.max(.84, Math.min(1.22, 1 + (settings.quranFontSize - 28) * .015))
@@ -504,14 +518,11 @@ export function ReaderView({
           page={page}
           timeLabel={timeExpired ? `+ ${formatTime(elapsedSeconds)}` : formatTime(remaining)}
           overtime={timeExpired}
-          progress={timeExpired ? 1 : Math.max(0, Math.min(1, 1 - remaining / Math.max(1, activeSession.durationMinutes * 60 + extensionSeconds)))}
+          progress={timeExpired ? 1 : Math.max(0, Math.min(1, 1 - remaining / Math.max(1, activeSession.durationMinutes * 60)))}
+          early={!timeExpired}
           onLeave={() => setLeaveDialog(true)}
+          onPause={() => void saveAndLeave()}
           onComplete={requestCompletion}
-          onAddTime={() => {
-            setExtensionSeconds((seconds) => seconds + 300)
-            setContinueAfterTime(true)
-            toast.success('تمت إضافة 5 دقائق للجلسة', { id: 'session-time-added' })
-          }}
         />
       )}
 
@@ -519,8 +530,8 @@ export function ReaderView({
         <section className="session-status-strip" aria-live="polite">
           <div className="session-status-icon"><BookOpenCheck aria-hidden="true" /></div>
           <div className="session-status-copy">
-            {availableSession?.status === 'in_progress' ? (
-              <><h2>جلسة غير مكتملة</h2><p>قراءتك محفوظة عند الصفحة {toArabicDigits(availableSession.endPage ?? availableSession.startPage ?? page)}</p></>
+            {availableSession?.status === 'in_progress' || availableSession?.status === 'paused' ? (
+              <><h2>{availableSession.status === 'paused' ? 'جلسة متوقفة مؤقتًا' : 'جلسة غير مكتملة'}</h2><p>قراءتك محفوظة عند الصفحة {toArabicDigits(availableSession.endPage ?? availableSession.startPage ?? page)}</p></>
             ) : availableSession && reminderStatus.dueSession?.id === availableSession.id ? (
               <>
                 <h2>حان وقت وردك</h2>
@@ -546,7 +557,7 @@ export function ReaderView({
               <Button disabled={startingSession} onClick={() => void start()}>
                 {startingSession
                   ? 'جارٍ فتح الجلسة…'
-                  : availableSession.status === 'in_progress'
+                  : availableSession.status === 'in_progress' || availableSession.status === 'paused'
                   ? 'استكمال'
                   : reminderStatus.dueSession?.id === availableSession.id
                     ? 'ابدأ الآن'
@@ -623,7 +634,13 @@ export function ReaderView({
       {confirming && selectedAyah && (
         <div className="dialog-backdrop"><div className="session-dialog text-center" role="dialog" aria-modal="true">
           <p>وصلت إلى:</p><p className="mt-1 font-semibold">سورة {selectedAyah.surahName} — الآية {toArabicDigits(selectedAyah.ayahNumber)}</p><p className="text-sm text-muted-foreground">الصفحة {toArabicDigits(selectedAyah.page)}</p>
-          <div className="mt-4 flex justify-center gap-2"><Button variant="outline" onClick={() => setConfirming(false)}>العودة للقراءة</Button><Button onClick={() => void complete()}>حفظ وإنهاء</Button></div>
+          <div className="early-completion-details">
+            <p><span>الوقت الفعلي</span><strong dir="ltr">{formatTime(activeElapsedSeconds)}</strong></p>
+            <p><span>الوقت المخطط</span><strong>{toArabicDigits(activeSession?.durationMinutes ?? 0)} دقيقة</strong></p>
+            <p><span>نسبة الإنجاز</span><strong>{toArabicDigits(completionPercent)}%</strong></p>
+          </div>
+          {!timeExpired && <p className="early-completion-warning">سيتم تسجيل الوقت الفعلي، ولن تُحسب الجلسة مكتملة.</p>}
+          <div className="mt-4 flex justify-center gap-2"><Button variant="outline" onClick={() => setConfirming(false)}>العودة للقراءة</Button><Button onClick={() => void complete()}>{timeExpired ? 'حفظ وإنهاء' : 'تأكيد الإنهاء المبكر'}</Button></div>
         </div></div>
       )}
       {reachedEnd && <p className="mt-5 rounded-2xl bg-gold/10 p-5 text-center font-semibold">تقبّل الله، لقد وصلت إلى نهاية القرآن الكريم.</p>}
@@ -632,8 +649,8 @@ export function ReaderView({
           <section className="session-dialog completion-dialog" role="dialog" aria-modal="true">
             <span className="completion-mark"><CheckCircle2 /></span>
             <span className="completion-eyebrow"><Sparkles /> تقبّل الله طاعتك</span>
-            <h2>أتممت وردك بنجاح</h2>
-            <p>جلسة هادئة أخرى أضفتها إلى رحلتك مع القرآن.</p>
+            <h2>{completionSummary.completed ? 'أتممت وردك بنجاح' : 'تم حفظ قراءتك الفعلية'}</h2>
+            <p>{completionSummary.completed ? 'جلسة هادئة أخرى أضفتها إلى رحلتك مع القرآن.' : 'انتهت الجلسة مبكرًا، لذلك لم تُحسب ضمن الجلسات المكتملة.'}</p>
             <div className="completion-stats">
               <div><Layers3 /><strong>{toArabicDigits(completionSummary.ayahs)}</strong><small>آيات</small></div>
               <div><BookOpenCheck /><strong>{toArabicDigits(completionSummary.pages)}</strong><small>صفحات</small></div>
@@ -644,7 +661,7 @@ export function ReaderView({
           </section>
         </div>
       )}
-      <LeaveSessionDialog open={leaveDialog} onReturn={() => setLeaveDialog(false)} onSaveAndLeave={() => void saveAndLeave()} onComplete={() => { setLeaveDialog(false); requestCompletion() }} />
+      <LeaveSessionDialog early={!timeExpired} open={leaveDialog} onReturn={() => setLeaveDialog(false)} onSaveAndLeave={() => void saveAndLeave()} onComplete={() => { setLeaveDialog(false); requestCompletion() }} />
       <SessionExpiredDialog open={timeExpired && !continueAfterTime && !expiredAcknowledged && !confirming} onContinue={() => { setContinueAfterTime(true); setExpiredAcknowledged(true) }} onComplete={() => { setExpiredAcknowledged(true); requestCompletion() }} />
     </div>
   )
