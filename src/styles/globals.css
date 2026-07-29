@@ -161,8 +161,8 @@
   --chart-3: #c5a061;
   --chart-4: #879dac;
   --chart-5: #b6c1c6;
-  --surface-shadow: 0 1px 1px rgb(0 0 0 / .3), 0 12px 32px rgb(0 0 0 / .24), 0 30px 75px rgb(0 0 0 / .14);
-  --surface-shadow-hover: 0 2px 4px rgb(0 0 0 / .34), 0 18px 44px rgb(0 0 0 / .3), 0 38px 90px rgb(0 0 0 / .17);
+  --surface-shadow: 0 1px 1px rgb(0 0 0 / .14), 0 10px 28px rgb(0 0 0 / .12), 0 24px 60px rgb(0 0 0 / .07);
+  --surface-shadow-hover: 0 2px 4px rgb(0 0 0 / .18), 0 15px 38px rgb(0 0 0 / .16), 0 30px 72px rgb(0 0 0 / .09);
   --surface-inset: inset 0 1px rgb(255 255 255 / .035);
   --sidebar: #202427;
   --sidebar-foreground: #f2f1ed;
