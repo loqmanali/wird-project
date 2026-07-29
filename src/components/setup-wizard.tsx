@@ -181,7 +181,7 @@ export function SetupWizard({
             </div>
           ))}
         </div>
-        <div className="space-y-7 rounded-3xl border border-border bg-card p-5 shadow-lg sm:p-7">
+        <div className="elevated-panel space-y-7 rounded-3xl border border-border bg-card p-5 sm:p-7">
           <section>
             <h2 className="mb-3 flex items-center gap-2 font-semibold text-foreground">
               <ListOrdered className="h-5 w-5 text-primary" />

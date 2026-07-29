@@ -77,7 +77,7 @@ export function SettingsView({
         </div>
       </div>
 
-      <div className="rounded-2xl border border-gold/30 bg-gold/5 p-6">
+      <div className="elevated-panel rounded-2xl border border-gold/30 bg-gold/5 p-6">
         <div className="mb-3 flex items-center gap-2 font-semibold text-foreground">
           <Info className="h-4 w-4 text-gold" />
           خطة الورد الحالية
@@ -95,7 +95,7 @@ export function SettingsView({
       <OrnamentDivider className="my-6" />
 
       <h3 className="mb-3 font-semibold text-foreground">المظهر والقراءة</h3>
-      <div className="divide-y divide-border rounded-2xl border border-border bg-card px-4 sm:px-6">
+      <div className="elevated-panel divide-y divide-border rounded-2xl border border-border bg-card px-4 sm:px-6">
         <Row
           title="المظهر"
           description={settings.theme === 'dark' ? 'الوضع الليلي مفعّل' : 'الوضع الفاتح مفعّل'}
@@ -161,7 +161,7 @@ export function SettingsView({
           )}
         </div>
       </div>
-      <div className="divide-y divide-border rounded-2xl border border-border bg-card px-6">
+      <div className="elevated-panel divide-y divide-border rounded-2xl border border-border bg-card px-6">
         <Row
           title="تشغيل وِرد مع Windows"
           description="تشغيل التطبيق عند تسجيل الدخول"

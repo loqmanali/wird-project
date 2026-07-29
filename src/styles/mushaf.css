@@ -127,7 +127,7 @@
 }
 
 .dark .mushaf-spread {
-  background: #292c30;
+  background: #272b2f;
   box-shadow: 0 18px 55px rgb(0 0 0 / .3);
 }
 
@@ -144,10 +144,10 @@
 }
 
 .dark .mushaf-page {
-  color: #f5f1e7;
+  color: #f2eee3;
   background:
     radial-gradient(circle at 20% 10%, rgb(255 255 255 / .035), transparent 38%),
-    linear-gradient(100deg, #30343a, #292d32);
+    linear-gradient(100deg, #30353a, #292d32);
 }
 
 .mushaf-left-page .mushaf-page {
@@ -159,7 +159,7 @@
 .dark .mushaf-left-page .mushaf-page {
   background:
     radial-gradient(circle at 80% 10%, rgb(255 255 255 / .035), transparent 38%),
-    linear-gradient(80deg, #292d32, #30343a);
+    linear-gradient(80deg, #292d32, #30353a);
 }
 
 .mushaf-center-binding {
@@ -471,10 +471,10 @@
 }
 
 .dark .mushaf-page-canvas {
-  color: #f5f1e7;
+  color: #f2eee3;
   background:
     radial-gradient(circle at 20% 10%, rgb(255 255 255 / .035), transparent 38%),
-    linear-gradient(100deg, #30343a, #292d32);
+    linear-gradient(100deg, #30353a, #292d32);
 }
 
 .mushaf-left-page .mushaf-page-canvas {
@@ -486,7 +486,7 @@
 .dark .mushaf-left-page .mushaf-page-canvas {
   background:
     radial-gradient(circle at 80% 10%, rgb(255 255 255 / .035), transparent 38%),
-    linear-gradient(80deg, #292d32, #30343a);
+    linear-gradient(80deg, #292d32, #30353a);
 }
 
 .mushaf-lines {
@@ -565,7 +565,7 @@
 }
 
 .dark .qcf-word.is-selected {
-  color: #6fd1d8;
+  color: var(--primary);
 }
 
 .qcf-word.is-session-start {
@@ -575,8 +575,8 @@
 }
 
 .dark .qcf-word.is-session-start {
-  color: #78d6dc;
-  background: rgb(44 181 193 / .13);
+  color: var(--primary);
+  background: color-mix(in srgb, var(--primary) 13%, transparent);
 }
 
 .qcf-page-number {
