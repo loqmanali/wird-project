@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { BookOpenCheck } from 'lucide-react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
@@ -121,9 +121,12 @@ export function ReaderView({
   const [customPostpone, setCustomPostpone] = useState('')
   const [leaveDialog, setLeaveDialog] = useState(false)
   const [isWide, setIsWide] = useState(() => window.matchMedia('(min-width: 1200px)').matches)
+  const [viewportHeight, setViewportHeight] = useState(() => window.innerHeight)
+  const [mushafStageTop, setMushafStageTop] = useState(260)
   const [deviceNow, setDeviceNow] = useState(() => Date.now())
   const [startingSession, setStartingSession] = useState(false)
   const pendingRestoreRef = useRef<ReaderState | null>(null)
+  const mushafStageRef = useRef<HTMLDivElement | null>(null)
 
   const availableSession = useMemo(() => {
     const requested = sessions.find(
@@ -155,10 +158,22 @@ export function ReaderView({
     [allLoadedAyahs],
   )
   const selectedVerseKey = selectedAyah ? `${selectedAyah.surahNumber}:${selectedAyah.ayahNumber}` : null
+  const reachedSurah =
+    activeSession?.endSurah ??
+    activeSession?.startSurah ??
+    (availableSession?.status === 'in_progress'
+      ? availableSession.endSurah ?? availableSession.startSurah
+      : undefined) ??
+    plan.progress.currentSurah
+  const reachedAyah =
+    activeSession?.endAyah ??
+    activeSession?.startAyah ??
+    (availableSession?.status === 'in_progress'
+      ? availableSession.endAyah ?? availableSession.startAyah
+      : undefined) ??
+    plan.progress.currentAyah
   const startVerseKey =
-    activeSession?.startSurah && activeSession?.startAyah
-      ? `${activeSession.startSurah}:${activeSession.startAyah}`
-      : null
+    reachedSurah && reachedAyah ? `${reachedSurah}:${reachedAyah}` : null
 
   const loadSpread = useCallback(async (currentPage: number) => {
     if (!window.wird) {
@@ -204,10 +219,36 @@ export function ReaderView({
 
   useEffect(() => {
     const media = window.matchMedia('(min-width: 1200px)')
-    const update = () => setIsWide(media.matches)
+    const update = () => {
+      setIsWide(media.matches)
+      setViewportHeight(window.innerHeight)
+    }
     media.addEventListener('change', update)
-    return () => media.removeEventListener('change', update)
+    window.addEventListener('resize', update)
+    return () => {
+      media.removeEventListener('change', update)
+      window.removeEventListener('resize', update)
+    }
   }, [])
+
+  useLayoutEffect(() => {
+    const measure = () => {
+      setViewportHeight(window.innerHeight)
+      if (mushafStageRef.current) {
+        setMushafStageTop(mushafStageRef.current.getBoundingClientRect().top)
+      }
+    }
+    measure()
+    const observer = new ResizeObserver(measure)
+    if (mushafStageRef.current?.parentElement) {
+      observer.observe(mushafStageRef.current.parentElement)
+    }
+    window.addEventListener('resize', measure)
+    return () => {
+      observer.disconnect()
+      window.removeEventListener('resize', measure)
+    }
+  }, [activeSession, showPostpone, selectionRequired])
 
   useEffect(() => {
     if (!activeSession || !window.wird) {
@@ -352,9 +393,12 @@ export function ReaderView({
   }
 
   const timeExpired = Boolean(activeSession?.startedAt && remaining === 0)
+  const availablePageHeight = Math.max(340, viewportHeight - mushafStageTop - 52)
+  const spreadMaxWidth = availablePageHeight * (isWide ? 4 / 3 : 2 / 3) + (isWide ? 20 : 0)
+  const qcfFontScale = Math.max(.84, Math.min(1.22, 1 + (settings.quranFontSize - 28) * .015))
 
   return (
-    <div className={cn('reader-layout mushaf-shell px-3 py-5', activeSession && 'focus-mode')}>
+    <div className={cn('reader-layout mushaf-shell', activeSession && 'focus-mode')}>
       {activeSession && (
         <FocusSessionBar
           sessionNumber={activeSession.sessionOrder ?? 1}
@@ -441,25 +485,29 @@ export function ReaderView({
         }}
       />
       {selectionRequired && <p role="alert" className="mb-3 rounded-lg bg-gold/10 px-4 py-2 text-center text-sm font-medium">حدد الآية التي وصلت إليها أولًا.</p>}
-      <MushafSpread
-        currentPage={page}
-        layouts={layouts}
-        loading={loading}
-        selectedVerseKey={selectedVerseKey}
-        startVerseKey={startVerseKey}
-        startGlobal={startGlobal}
-        verseGlobals={verseGlobals}
-        onSelect={(verseKey) => {
-          const [surahNumber, ayahNumber] = verseKey.split(':').map(Number)
-          const ayah = allLoadedAyahs.find(
-            (candidate) =>
-              candidate.surahNumber === surahNumber && candidate.ayahNumber === ayahNumber,
-          )
-          if (!activeSession || !ayah || (startGlobal !== null && ayah.globalNumber < startGlobal)) return
-          setSelectedGlobal(ayah.globalNumber)
-          setSelectionRequired(false)
-        }}
-      />
+      <div ref={mushafStageRef} className="mushaf-stage">
+        <MushafSpread
+          currentPage={page}
+          layouts={layouts}
+          loading={loading}
+          selectedVerseKey={selectedVerseKey}
+          startVerseKey={startVerseKey}
+          startGlobal={startGlobal}
+          verseGlobals={verseGlobals}
+          onSelect={(verseKey) => {
+            const [surahNumber, ayahNumber] = verseKey.split(':').map(Number)
+            const ayah = allLoadedAyahs.find(
+              (candidate) =>
+                candidate.surahNumber === surahNumber && candidate.ayahNumber === ayahNumber,
+            )
+            if (!activeSession || !ayah || (startGlobal !== null && ayah.globalNumber < startGlobal)) return
+            setSelectedGlobal(ayah.globalNumber)
+            setSelectionRequired(false)
+          }}
+          maxWidth={spreadMaxWidth}
+          fontScale={qcfFontScale}
+        />
+      </div>
       <ReadingNavigation page={page} canGoNext={isWide ? page < 603 : page < 604} onPrevious={goPrevious} onNext={goNext} />
 
       {confirming && selectedAyah && (

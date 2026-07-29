@@ -10,10 +10,10 @@
 }
 
 .reader-layout.focus-mode {
-  max-width: 76rem;
+  max-width: none;
   min-height: 100vh;
-  padding-top: 5.75rem;
-  padding-bottom: 3rem;
+  padding-top: 5.1rem;
+  padding-bottom: .75rem;
 }
 
 .focus-session-bar {

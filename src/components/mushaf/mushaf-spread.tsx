@@ -1,9 +1,10 @@
+import type { CSSProperties } from 'react'
 import { Loader2 } from 'lucide-react'
 import { MushafCenterBinding } from './mushaf-center-binding'
 import { MushafPageCanvas } from './mushaf-page-canvas'
 import type { MushafPageLayout } from '@/lib/wird-types'
 
-export function MushafSpread({ currentPage, layouts, loading, selectedVerseKey, startVerseKey, startGlobal, verseGlobals, onSelect }: {
+export function MushafSpread({ currentPage, layouts, loading, selectedVerseKey, startVerseKey, startGlobal, verseGlobals, onSelect, maxWidth, fontScale = 1 }: {
   currentPage: number
   layouts: Map<number, MushafPageLayout>
   loading: boolean
@@ -12,6 +13,8 @@ export function MushafSpread({ currentPage, layouts, loading, selectedVerseKey, 
   startGlobal: number | null
   verseGlobals: Map<string, number>
   onSelect: (verseKey: string) => void
+  maxWidth?: number
+  fontScale?: number
 }) {
   const right = layouts.get(currentPage)
   const left = currentPage < 604 ? layouts.get(currentPage + 1) : null
@@ -31,7 +34,15 @@ export function MushafSpread({ currentPage, layouts, loading, selectedVerseKey, 
     />
   )
   return (
-    <section className="mushaf-spread qcf-spread" dir="rtl" aria-label="مصحف المدينة">
+    <section
+      className="mushaf-spread qcf-spread"
+      dir="rtl"
+      aria-label="مصحف المدينة"
+      style={{
+        '--mushaf-spread-max-width': maxWidth ? `${maxWidth}px` : undefined,
+        '--qcf-font-scale': fontScale,
+      } as CSSProperties}
+    >
       {page(right)}
       {left && <><MushafCenterBinding /><div className="mushaf-left-page">{page(left)}</div></>}
     </section>

@@ -20,8 +20,12 @@
 }
 
 .mushaf-shell {
-  width: min(100%, 96rem);
+  width: calc(100% - .5rem);
   margin-inline: auto;
+}
+
+.reader-layout {
+  padding: .65rem .25rem .85rem;
 }
 
 .session-status-strip {
@@ -107,6 +111,8 @@
 .mushaf-spread {
   position: relative;
   display: grid;
+  width: min(100%, var(--mushaf-spread-max-width, 96rem));
+  margin-inline: auto;
   grid-template-columns: minmax(0, 1fr) 1.25rem minmax(0, 1fr);
   min-height: min(72vh, 52rem);
   border: 1px solid color-mix(in srgb, var(--gold) 42%, var(--border));
@@ -114,6 +120,10 @@
   overflow: hidden;
   background: #f8efdE;
   box-shadow: 0 20px 60px rgb(55 37 15 / .16), inset 0 0 0 5px rgb(255 255 255 / .3);
+}
+
+.mushaf-stage {
+  width: 100%;
 }
 
 .dark .mushaf-spread {
@@ -414,7 +424,7 @@
   display: flex;
   justify-content: center;
   gap: .75rem;
-  margin-top: 1rem;
+  margin-top: .55rem;
 }
 
 .single-label {
@@ -433,7 +443,7 @@
   aspect-ratio: 2 / 3;
   container-type: inline-size;
   overflow: hidden;
-  padding: 2.5cqw 4.8cqw 2.5cqw;
+  padding: 2.25cqw 1.75cqw 2.25cqw;
   color: #17130e;
   background:
     radial-gradient(circle at 20% 10%, rgb(255 255 255 / .45), transparent 35%),
@@ -489,7 +499,7 @@
   width: 100%;
   height: 100%;
   direction: rtl;
-  font-size: 5.3cqw;
+  font-size: calc(4.95cqw * var(--qcf-font-scale, 1));
   line-height: 1;
 }
 
@@ -562,7 +572,14 @@
 }
 
 .qcf-word.is-session-start {
-  box-shadow: inset 0 -.09em color-mix(in srgb, var(--gold) 65%, transparent);
+  color: color-mix(in srgb, var(--primary) 88%, currentColor);
+  background: color-mix(in srgb, var(--primary) 14%, transparent);
+  box-shadow: inset 0 -.1em color-mix(in srgb, var(--primary) 72%, transparent);
+}
+
+.dark .qcf-word.is-session-start {
+  color: #78d6dc;
+  background: rgb(44 181 193 / .13);
 }
 
 .qcf-page-number {

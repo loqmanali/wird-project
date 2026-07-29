@@ -85,7 +85,10 @@ try {
   assert.doesNotMatch(toolbar, /type="number"/)
   assert.match(toolbar, /ChevronLeft/)
   assert.match(exactCss, /\.mushaf-page-canvas::before/)
-  assert.match(exactCss, /padding:\s*2\.5cqw 4\.8cqw 2\.5cqw/)
+  assert.match(exactCss, /padding:\s*2\.25cqw 1\.75cqw 2\.25cqw/)
+  assert.match(readerView, /viewportHeight/)
+  assert.match(readerView, /mushafStageRef/)
+  assert.match(readerView, /settings\.quranFontSize\s*-\s*28/)
   assert.match(exactCss, /\.reading-toolbar\s*\{[^}]*z-index:\s*60/s)
   assert.match(readerView, /بدأ الموعد منذ/)
 
