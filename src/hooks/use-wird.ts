@@ -37,7 +37,7 @@ export function useWird() {
     document.documentElement.classList.toggle('dark', theme === 'dark')
   }, [])
 
-  const refresh = useCallback(async (_resumeInProgress = false) => {
+  const refresh = useCallback(async (preserveActiveSession = false) => {
     if (!window.wird) {
       const theme = localStorage.getItem('wird:theme') === 'dark' ? 'dark' : 'light'
       const nextSettings = { ...defaultSettings, theme } as WirdSettings
@@ -63,7 +63,7 @@ export function useWird() {
         ])
         setSessions(nextSessions)
         setStatistics(nextStatistics)
-        setActiveSession(null)
+        if (!preserveActiveSession) setActiveSession(null)
       } else {
         setSessions([])
         setStatistics(null)
@@ -90,6 +90,22 @@ export function useWird() {
       })
     })
   }, [refresh])
+
+  useEffect(() => {
+    if (!window.wird) return
+    const updateStatus = () => void refresh(Boolean(activeSession))
+    const removeStatusListener = window.wird.desktop.onStatusChanged(updateStatus)
+    const interval = window.setInterval(updateStatus, 30_000)
+    const onVisibilityChange = () => {
+      if (document.visibilityState === 'visible') updateStatus()
+    }
+    document.addEventListener('visibilitychange', onVisibilityChange)
+    return () => {
+      removeStatusListener()
+      window.clearInterval(interval)
+      document.removeEventListener('visibilitychange', onVisibilityChange)
+    }
+  }, [activeSession, refresh])
 
   const createPlan = useCallback(
     async (input: PlanInput) => {
@@ -136,11 +152,23 @@ export function useWird() {
 
   const startSession = useCallback(async (sessionId: number) => {
     if (!window.wird) return null
-    const session = await window.wird.session.start(sessionId)
-    await window.wird.focus.enter()
-    setActiveSession(session)
-    return session
-  }, [])
+    try {
+      const session = await window.wird.session.start(sessionId)
+      setActiveSession(session)
+      setRequestedSessionId(null)
+      setError(null)
+      try {
+        await window.wird.focus.enter()
+      } catch {
+        // Fullscreen is optional; the active session must remain usable.
+      }
+      return session
+    } catch (caught) {
+      setError(caught instanceof Error ? caught.message : 'تعذر بدء الجلسة')
+      await refresh(false)
+      return null
+    }
+  }, [refresh])
 
   const saveSessionProgress = useCallback(
     async (globalNumber: number | null, readerState: ReaderState) => {
@@ -149,9 +177,12 @@ export function useWird() {
       if (globalNumber !== null) {
         await window.wird.session.saveProgress(activeSession.id, globalNumber)
       }
-      await window.wird.focus.exit()
-      setActiveSession(null)
-      await refresh(false)
+      try {
+        await window.wird.focus.exit()
+      } finally {
+        setActiveSession(null)
+        await refresh(false)
+      }
     },
     [activeSession, refresh],
   )
@@ -159,11 +190,22 @@ export function useWird() {
   const completeSession = useCallback(
     async (globalNumber: number) => {
       if (!window.wird || !activeSession) return null
-      const result = await window.wird.session.complete(activeSession.id, globalNumber)
-      await window.wird.focus.exit()
-      setActiveSession(null)
-      await refresh()
-      return result
+      try {
+        const result = await window.wird.session.complete(activeSession.id, globalNumber)
+        setActiveSession(null)
+        setRequestedSessionId(null)
+        await refresh(false)
+        return result
+      } catch (caught) {
+        setError(caught instanceof Error ? caught.message : 'تعذر إنهاء الجلسة')
+        return null
+      } finally {
+        try {
+          await window.wird.focus.exit()
+        } catch {
+          // Completion in storage must not depend on the window state.
+        }
+      }
     },
     [activeSession, refresh],
   )

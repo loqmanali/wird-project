@@ -185,6 +185,7 @@ export type WirdApi = {
     getCloseBehavior: () => Promise<'tray' | 'quit'>
     setCloseBehavior: (behavior: 'tray' | 'quit') => Promise<'tray' | 'quit'>
     onOpenSession: (callback: (sessionId: number) => void) => () => void
+    onStatusChanged: (callback: () => void) => () => void
   }
 }
 

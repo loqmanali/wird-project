@@ -279,24 +279,35 @@ export function ReaderView({
         />
       )}
 
-      <div className={cn('mb-5 flex items-center gap-3 rounded-2xl border border-border bg-card p-5', activeSession && 'hidden')}>
-        <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-primary/10 text-primary"><BookOpenCheck /></div>
-        <div>
-          <h2 className="font-semibold">جلسة الورد الحالية</h2>
-          <p className="text-sm text-muted-foreground">الصفحة {toArabicDigits(page)}{availableSession && ` — ${toArabicDigits(availableSession.durationMinutes)} دقيقة`}</p>
-        </div>
-      </div>
-
       {!activeSession && (
-        <div className="mb-5 rounded-2xl border border-primary/25 bg-card p-5 text-center">
-          {availableSession?.status === 'in_progress' ? (
-            <><h3 className="font-semibold">لديك جلسة غير مكتملة</h3><Button className="mt-3" onClick={() => void start()}>استكمال الجلسة</Button></>
-          ) : reminderStatus.dueSession?.id === availableSession?.id ? (
-            <><h3 className="font-semibold">حان وقت وردك</h3><p className="mt-1 text-sm text-muted-foreground">الساعة {availableSession?.scheduledTime} — {toArabicDigits(availableSession?.durationMinutes ?? 0)} دقيقة</p><div className="mt-3 flex justify-center gap-2"><Button onClick={() => void start()}>ابدأ الآن</Button><Button variant="outline" onClick={() => setShowPostpone(true)}>تأجيل</Button></div></>
-          ) : availableSession ? (
-            <><h3 className="font-semibold">جلستك القادمة</h3><p className="mt-1 text-sm text-muted-foreground">الساعة {availableSession.scheduledTime} — {toArabicDigits(availableSession.durationMinutes)} دقيقة</p><div className="mt-3 flex justify-center gap-2"><Button onClick={() => void start()}>ابدأ مبكرًا</Button><Button variant="outline" onClick={() => setShowPostpone(true)}>تأجيل</Button></div></>
-          ) : <p className="font-medium text-muted-foreground">لا توجد جلسات مقررة اليوم</p>}
-        </div>
+        <section className="session-status-strip" aria-live="polite">
+          <div className="session-status-icon"><BookOpenCheck aria-hidden="true" /></div>
+          <div className="session-status-copy">
+            {availableSession?.status === 'in_progress' ? (
+              <><h2>جلسة غير مكتملة</h2><p>قراءتك محفوظة عند الصفحة {toArabicDigits(availableSession.endPage ?? availableSession.startPage ?? page)}</p></>
+            ) : reminderStatus.dueSession?.id === availableSession?.id ? (
+              <><h2>حان وقت وردك</h2><p>الساعة {availableSession?.scheduledTime} · {toArabicDigits(availableSession?.durationMinutes ?? 0)} دقيقة</p></>
+            ) : availableSession ? (
+              <><h2>الجلسة القادمة</h2><p>الساعة {availableSession.scheduledTime} · {toArabicDigits(availableSession.durationMinutes)} دقيقة</p></>
+            ) : (
+              <><h2>ورد اليوم</h2><p>لا توجد جلسات أخرى مقررة اليوم</p></>
+            )}
+          </div>
+          {availableSession && (
+            <div className="session-status-actions">
+              <Button onClick={() => void start()}>
+                {availableSession.status === 'in_progress'
+                  ? 'استكمال'
+                  : reminderStatus.dueSession?.id === availableSession.id
+                    ? 'ابدأ الآن'
+                    : 'ابدأ مبكرًا'}
+              </Button>
+              {availableSession.status === 'scheduled' && (
+                <Button variant="outline" onClick={() => setShowPostpone(true)}>تأجيل</Button>
+              )}
+            </div>
+          )}
+        </section>
       )}
 
       {showPostpone && availableSession && (

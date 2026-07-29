@@ -75,5 +75,10 @@ contextBridge.exposeInMainWorld('wird', {
       ipcRenderer.on('wird:open-session', listener)
       return () => ipcRenderer.removeListener('wird:open-session', listener)
     },
+    onStatusChanged: (callback: () => void) => {
+      const listener = () => callback()
+      ipcRenderer.on('wird:status-changed', listener)
+      return () => ipcRenderer.removeListener('wird:status-changed', listener)
+    },
   },
 })

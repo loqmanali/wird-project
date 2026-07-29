@@ -26,6 +26,13 @@ let isQuitting = false
 let pendingSessionId: number | null = null
 let focusModeService: FocusModeService | null = null
 
+function broadcastStatusChanged(): void {
+  trayService?.refresh()
+  if (mainWindow && !mainWindow.isDestroyed()) {
+    mainWindow.webContents.send('wird:status-changed')
+  }
+}
+
 app.setName('Wird')
 const hasSingleInstanceLock = app.requestSingleInstanceLock()
 
@@ -193,12 +200,12 @@ if (!hasSingleInstanceLock) {
       wirdService,
       taskScheduler,
       openScheduledSession,
-      () => trayService?.refresh(),
+      broadcastStatusChanged,
     )
 
     registerWirdIpc(wirdService, () => {
       void reminderService?.rescheduleTask()
-      trayService?.refresh()
+      broadcastStatusChanged()
     })
     registerMushafLayoutIpc(mushafLayoutDatabase)
     registerReminderIpc(wirdService, reminderService, openScheduledSession)

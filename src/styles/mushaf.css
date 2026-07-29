@@ -24,6 +24,67 @@
   margin-inline: auto;
 }
 
+.session-status-strip {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: .8rem;
+  margin-bottom: .8rem;
+  padding: .65rem .8rem;
+  border: 1px solid color-mix(in srgb, var(--primary) 24%, var(--border));
+  border-radius: .9rem;
+  background: color-mix(in srgb, var(--card) 92%, transparent);
+}
+
+.session-status-icon {
+  display: grid;
+  width: 2.25rem;
+  height: 2.25rem;
+  place-items: center;
+  border-radius: .7rem;
+  background: color-mix(in srgb, var(--primary) 11%, transparent);
+  color: var(--primary);
+}
+
+.session-status-icon svg {
+  width: 1.2rem;
+}
+
+.session-status-copy h2 {
+  font-size: .92rem;
+  font-weight: 700;
+}
+
+.session-status-copy p {
+  margin-top: .08rem;
+  color: var(--muted-foreground);
+  font-size: .76rem;
+}
+
+.session-status-actions {
+  display: flex;
+  gap: .4rem;
+}
+
+.session-status-actions button {
+  height: 2.15rem;
+  padding-inline: .85rem;
+}
+
+@media (max-width: 640px) {
+  .session-status-strip {
+    grid-template-columns: auto 1fr;
+  }
+
+  .session-status-actions {
+    grid-column: 1 / -1;
+  }
+
+  .session-status-actions button {
+    flex: 1;
+  }
+}
+
 .mushaf-spread {
   position: relative;
   display: grid;
