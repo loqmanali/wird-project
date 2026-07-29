@@ -30,6 +30,12 @@ export class UserDatabase {
     if (!sessionColumns.has('notification_shown_at')) {
       this.database.exec('ALTER TABLE reading_sessions ADD COLUMN notification_shown_at TEXT')
     }
+    if (!sessionColumns.has('pre_session_widget_shown_at')) {
+      this.database.exec('ALTER TABLE reading_sessions ADD COLUMN pre_session_widget_shown_at TEXT')
+    }
+    if (!sessionColumns.has('pre_session_widget_dismissed_at')) {
+      this.database.exec('ALTER TABLE reading_sessions ADD COLUMN pre_session_widget_dismissed_at TEXT')
+    }
 
     const settingsColumns = new Set(
       (
@@ -49,6 +55,11 @@ export class UserDatabase {
     if (!settingsColumns.has('close_behavior')) {
       this.database.exec(
         "ALTER TABLE settings ADD COLUMN close_behavior TEXT NOT NULL DEFAULT 'tray'",
+      )
+    }
+    if (!settingsColumns.has('pre_session_widget_enabled')) {
+      this.database.exec(
+        'ALTER TABLE settings ADD COLUMN pre_session_widget_enabled INTEGER NOT NULL DEFAULT 1',
       )
     }
 

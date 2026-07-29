@@ -45,6 +45,8 @@ export const USER_DATABASE_SCHEMA = `
     duration_minutes INTEGER NOT NULL,
     postponed_until TEXT,
     notification_shown_at TEXT,
+    pre_session_widget_shown_at TEXT,
+    pre_session_widget_dismissed_at TEXT,
     started_at TEXT,
     completed_at TEXT,
     start_surah INTEGER,
@@ -68,6 +70,7 @@ export const USER_DATABASE_SCHEMA = `
     last_opened_page INTEGER NOT NULL DEFAULT 1 CHECK (last_opened_page BETWEEN 1 AND 604),
     startup_enabled INTEGER NOT NULL DEFAULT 0 CHECK (startup_enabled IN (0, 1)),
     notifications_enabled INTEGER NOT NULL DEFAULT 1 CHECK (notifications_enabled IN (0, 1)),
+    pre_session_widget_enabled INTEGER NOT NULL DEFAULT 1 CHECK (pre_session_widget_enabled IN (0, 1)),
     close_behavior TEXT NOT NULL DEFAULT 'tray' CHECK (close_behavior IN ('tray', 'quit'))
   );
 

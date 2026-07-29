@@ -17,7 +17,21 @@ const defaultSettings: WirdSettings = {
   lastOpenedPage: 1,
   startupEnabled: false,
   notificationsEnabled: true,
+  preSessionWidgetEnabled: true,
   closeBehavior: 'tray',
+}
+
+function actionError(caught: unknown, fallback: string): string {
+  const message = caught instanceof Error ? caught.message : fallback
+  const translations: Record<string, string> = {
+    'Another session is already in progress': 'توجد جلسة أخرى قيد القراءة. أكملها أو احفظ واخرج منها أولًا.',
+    'Session cannot be started': 'هذه الجلسة لم تعد متاحة للبدء.',
+    'Invalid session progress': 'تعذر حفظ موضع القراءة لهذه الجلسة.',
+    'End position cannot precede the session start': 'آخر آية يجب ألا تسبق آية بداية الجلسة.',
+    'Only scheduled sessions can be postponed': 'يمكن تأجيل الجلسات التي لم تبدأ فقط.',
+    'Postponement time must be in the future': 'اختر وقت تأجيل في المستقبل.',
+  }
+  return translations[message] ?? message
 }
 
 export function useWird() {
@@ -72,7 +86,7 @@ export function useWird() {
       }
       setError(null)
     } catch (caught) {
-      const message = caught instanceof Error ? caught.message : 'تعذّر تحميل بيانات التطبيق'
+      const message = actionError(caught, 'تعذّر تحميل بيانات التطبيق')
       setError(message)
       toast.error('تعذّر تحديث بيانات التطبيق', { description: message })
     } finally {
@@ -86,12 +100,17 @@ export function useWird() {
 
   useEffect(() => {
     if (!window.wird) return
-    return window.wird.desktop.onOpenSession((sessionId) => {
+    const openRequested = (sessionId: number) => {
       void window.wird?.session.openScheduled(sessionId).then(async () => {
         setRequestedSessionId(sessionId)
         await refresh(false)
       })
+    }
+    const removeListener = window.wird.desktop.onOpenSession(openRequested)
+    void window.wird.desktop.consumePendingSession().then((sessionId) => {
+      if (sessionId) openRequested(sessionId)
     })
+    return removeListener
   }, [refresh])
 
   useEffect(() => {
@@ -168,7 +187,7 @@ export function useWird() {
       toast.success(session.status === 'in_progress' ? 'تم استكمال الجلسة' : 'بدأت جلسة الورد')
       return session
     } catch (caught) {
-      const message = caught instanceof Error ? caught.message : 'تعذر بدء الجلسة'
+      const message = actionError(caught, 'تعذر بدء الجلسة')
       setError(message)
       toast.error('لم تبدأ الجلسة', { description: message })
       await refresh(false)
@@ -179,16 +198,23 @@ export function useWird() {
   const saveSessionProgress = useCallback(
     async (globalNumber: number | null, readerState: ReaderState) => {
       if (!window.wird || !activeSession) return
-      await window.wird.session.saveReaderState(activeSession.id, readerState)
-      if (globalNumber !== null) {
-        await window.wird.session.saveProgress(activeSession.id, globalNumber)
-      }
       try {
-        await window.wird.focus.exit()
-      } finally {
+        await window.wird.session.saveReaderState(activeSession.id, readerState)
+        if (globalNumber !== null) {
+          await window.wird.session.saveProgress(activeSession.id, globalNumber)
+        }
+        try {
+          await window.wird.focus.exit()
+        } catch {
+          // Saving does not depend on fullscreen state.
+        }
         setActiveSession(null)
         await refresh(false)
         toast.success('تم حفظ موضع القراءة')
+      } catch (caught) {
+        const message = actionError(caught, 'تعذر حفظ موضع القراءة')
+        setError(message)
+        toast.error('لم يتم حفظ الجلسة', { description: message })
       }
     },
     [activeSession, refresh],
@@ -205,7 +231,7 @@ export function useWird() {
         toast.success('تم إنهاء الجلسة وحفظ تقدمك')
         return result
       } catch (caught) {
-        const message = caught instanceof Error ? caught.message : 'تعذر إنهاء الجلسة'
+        const message = actionError(caught, 'تعذر إنهاء الجلسة')
         setError(message)
         toast.error('لم يتم إنهاء الجلسة', { description: message })
         return null
@@ -223,9 +249,16 @@ export function useWird() {
   const postponeSession = useCallback(
     async (sessionId: number, until: string) => {
       if (!window.wird) return
-      await window.wird.reminders.postpone(sessionId, until)
-      await refresh(false)
-      toast.success('تم تأجيل الجلسة')
+      try {
+        await window.wird.reminders.postpone(sessionId, until)
+        await refresh(false)
+        toast.success('تم تأجيل الجلسة')
+      } catch (caught) {
+        const message = actionError(caught, 'تعذر تأجيل الجلسة')
+        setError(message)
+        toast.error('لم يتم تأجيل الجلسة', { description: message })
+        throw caught
+      }
     },
     [refresh],
   )

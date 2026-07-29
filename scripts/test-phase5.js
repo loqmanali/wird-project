@@ -61,6 +61,7 @@ try {
   const mushafCss = fs.readFileSync('src/styles/mushaf-responsive.css', 'utf8')
   const exactCss = fs.readFileSync('src/styles/mushaf.css', 'utf8')
   const mushafLine = fs.readFileSync('src/components/mushaf/mushaf-line.tsx', 'utf8')
+  const readerView = fs.readFileSync('src/components/reader-view.tsx', 'utf8')
   const pageFive = mushaf.getPageLayout(5)
   assert.equal(pageFive.lines.length, 15)
   assert.ok(pageFive.lines.some((line) => line.words.length > 0))
@@ -75,6 +76,11 @@ try {
   assert.match(exactCss, /white-space:\s*nowrap/)
   assert.doesNotMatch(exactCss, /\.mushaf-line[\s\S]{0,200}flex-wrap:\s*wrap/)
   assert.match(mushafLine, /globalNumber < startGlobal/)
+  assert.match(
+    readerView,
+    /activeSession\.endGlobalAyah\s*\?\?\s*activeSession\.startGlobalAyah/,
+  )
+  assert.match(readerView, /sessionDateLabel\(availableSession\.scheduledDate\)/)
 
   console.log('Phase 5 integration tests passed')
   console.log('')
@@ -85,6 +91,8 @@ try {
   console.log('At-Tawbah basmala exclusion: passed')
   console.log('1200px responsive breakpoint: passed')
   console.log('QCF fixed-line rendering contract: passed')
+  console.log('Immediate fresh-session completion selection: passed')
+  console.log('Next-session date details: passed')
 } finally {
   user?.close()
   quran?.close()

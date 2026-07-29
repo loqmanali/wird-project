@@ -26,6 +26,7 @@ export type SettingsInput = Partial<{
   lastOpenedPage: number
   startupEnabled: boolean
   notificationsEnabled: boolean
+  preSessionWidgetEnabled: boolean
   closeBehavior: 'tray' | 'quit'
 }>
 
@@ -402,6 +403,8 @@ export class WirdService {
                 duration_minutes AS durationMinutes,
                 postponed_until AS postponedUntil,
                 notification_shown_at AS notificationShownAt,
+                pre_session_widget_shown_at AS preSessionWidgetShownAt,
+                pre_session_widget_dismissed_at AS preSessionWidgetDismissedAt,
                 started_at AS startedAt, completed_at AS completedAt,
                 start_surah AS startSurah, start_ayah AS startAyah,
                 start_page AS startPage, start_global_ayah AS startGlobalAyah,
@@ -438,7 +441,9 @@ export class WirdService {
     this.userDb
       .prepare(
         `UPDATE reading_sessions
-         SET postponed_until = ?, notification_shown_at = NULL
+         SET postponed_until = ?, notification_shown_at = NULL,
+             pre_session_widget_shown_at = NULL,
+             pre_session_widget_dismissed_at = NULL
          WHERE id = ?`,
       )
       .run(until.toISOString(), sessionId)
@@ -475,6 +480,51 @@ export class WirdService {
       session.postponedUntil ??
       `${String(session.scheduledDate)}T${String(session.scheduledTime)}:00`
     return new Date(String(value)).getTime()
+  }
+
+  getPreSessionCandidate(sessionIdValue?: unknown) {
+    if (!this.getSettings().preSessionWidgetEnabled) return null
+    const sessions =
+      sessionIdValue === undefined
+        ? (this.userDb
+            .prepare(
+              `SELECT id FROM reading_sessions
+               WHERE status = 'scheduled' AND pre_session_widget_shown_at IS NULL`,
+            )
+            .all() as Array<{ id: number }>)
+        : [{ id: assertInteger(sessionIdValue, 1, Number.MAX_SAFE_INTEGER, 'session') }]
+    const now = Date.now()
+    for (const row of sessions) {
+      const session = this.getSession(row.id) as Record<string, unknown>
+      if (
+        session.status !== 'scheduled' ||
+        session.preSessionWidgetShownAt ||
+        session.preSessionWidgetDismissedAt
+      ) continue
+      const remaining = this.sessionEffectiveTime(session) - now
+      if (remaining <= 60_000 && remaining >= -5_000) return session
+    }
+    return null
+  }
+
+  markPreSessionWidgetShown(sessionIdValue: unknown): void {
+    const sessionId = assertInteger(sessionIdValue, 1, Number.MAX_SAFE_INTEGER, 'session')
+    this.userDb
+      .prepare(
+        `UPDATE reading_sessions SET pre_session_widget_shown_at = ?
+         WHERE id = ? AND status = 'scheduled' AND pre_session_widget_shown_at IS NULL`,
+      )
+      .run(isoNow(), sessionId)
+  }
+
+  dismissPreSessionWidget(sessionIdValue: unknown): void {
+    const sessionId = assertInteger(sessionIdValue, 1, Number.MAX_SAFE_INTEGER, 'session')
+    this.userDb
+      .prepare(
+        `UPDATE reading_sessions SET pre_session_widget_dismissed_at = ?
+         WHERE id = ? AND status = 'scheduled'`,
+      )
+      .run(isoNow(), sessionId)
   }
 
   getSessionNeedingNotification() {
@@ -633,6 +683,7 @@ export class WirdService {
       lastOpenedPage: Number(row.last_opened_page),
       startupEnabled: Boolean(row.startup_enabled),
       notificationsEnabled: Boolean(row.notifications_enabled),
+      preSessionWidgetEnabled: Boolean(row.pre_session_widget_enabled),
       closeBehavior: row.close_behavior === 'quit' ? 'quit' : 'tray',
     }
   }
@@ -666,6 +717,10 @@ export class WirdService {
       input.notificationsEnabled === undefined
         ? current.notificationsEnabled
         : Boolean(input.notificationsEnabled)
+    const preSessionWidgetEnabled =
+      input.preSessionWidgetEnabled === undefined
+        ? current.preSessionWidgetEnabled
+        : Boolean(input.preSessionWidgetEnabled)
     const closeBehavior =
       input.closeBehavior === undefined
         ? current.closeBehavior
@@ -678,7 +733,8 @@ export class WirdService {
       .prepare(
         `UPDATE settings SET
           theme = ?, quran_font_size = ?, show_ayah_numbers = ?, last_opened_page = ?,
-          startup_enabled = ?, notifications_enabled = ?, close_behavior = ?
+          startup_enabled = ?, notifications_enabled = ?, pre_session_widget_enabled = ?,
+          close_behavior = ?
          WHERE id = 1`,
       )
       .run(
@@ -688,6 +744,7 @@ export class WirdService {
         lastOpenedPage,
         startupEnabled ? 1 : 0,
         notificationsEnabled ? 1 : 0,
+        preSessionWidgetEnabled ? 1 : 0,
         closeBehavior,
       )
     return this.getSettings()

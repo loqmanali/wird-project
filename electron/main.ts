@@ -14,6 +14,8 @@ import { WindowsTaskScheduler } from './services/windows-task-scheduler'
 import { FocusModeService } from './services/focus-mode-service'
 import { registerFocusModeIpc } from './ipc/focus-mode-ipc'
 import { registerMushafLayoutIpc } from './ipc/mushaf-layout-ipc'
+import { PreSessionWidgetService } from './services/pre-session-widget-service'
+import { registerPreSessionWidgetIpc } from './ipc/pre-session-widget-ipc'
 
 let mainWindow: BrowserWindow | null = null
 let quranDatabase: QuranDatabase | null = null
@@ -25,6 +27,8 @@ let trayService: TrayService | null = null
 let isQuitting = false
 let pendingSessionId: number | null = null
 let focusModeService: FocusModeService | null = null
+let preSessionWidgetService: PreSessionWidgetService | null = null
+let pendingFocusPreview = false
 
 function broadcastStatusChanged(): void {
   trayService?.refresh()
@@ -34,6 +38,10 @@ function broadcastStatusChanged(): void {
 }
 
 app.setName('Wird')
+const isolatedTestUserData = process.env.WIRD_TEST_USER_DATA
+if (isolatedTestUserData && path.isAbsolute(isolatedTestUserData)) {
+  app.setPath('userData', isolatedTestUserData)
+}
 const hasSingleInstanceLock = app.requestSingleInstanceLock()
 
 function getUserDatabasePath(): string {
@@ -65,11 +73,30 @@ function commandLineSessionId(argv = process.argv): number | null {
   return Number.isSafeInteger(value) && value > 0 ? value : null
 }
 
+function commandLinePreSessionId(argv = process.argv): number | null {
+  const argument = argv.find((value) => value.startsWith('--pre-session='))
+  if (!argument) return null
+  const value = Number(argument.slice('--pre-session='.length))
+  return Number.isSafeInteger(value) && value > 0 ? value : null
+}
+
 function showMainWindow(): void {
-  if (!mainWindow || mainWindow.isDestroyed()) return
+  if (!mainWindow || mainWindow.isDestroyed()) {
+    void createMainWindow().then(showMainWindow)
+    return
+  }
   if (mainWindow.isMinimized()) mainWindow.restore()
   mainWindow.show()
   mainWindow.focus()
+}
+
+function openPreSessionPreview(sessionId: number): void {
+  pendingFocusPreview = true
+  openScheduledSession(sessionId)
+  if (mainWindow && !mainWindow.webContents.isLoading()) {
+    focusModeService?.enter()
+    pendingFocusPreview = false
+  }
 }
 
 function openScheduledSession(sessionId: number): void {
@@ -80,8 +107,9 @@ function openScheduledSession(sessionId: number): void {
     return
   }
   pendingSessionId = sessionId
+  const needsWindowCreation = !mainWindow || mainWindow.isDestroyed()
   showMainWindow()
-  if (mainWindow && !mainWindow.webContents.isLoading()) {
+  if (!needsWindowCreation && mainWindow && !mainWindow.webContents.isLoading()) {
     mainWindow.webContents.send('wird:open-session', sessionId)
     pendingSessionId = null
   }
@@ -115,7 +143,8 @@ function protectNavigation(window: BrowserWindow): void {
   })
 }
 
-async function createMainWindow(): Promise<void> {
+async function createMainWindow(showOnReady = true): Promise<void> {
+  if (mainWindow && !mainWindow.isDestroyed()) return
   mainWindow = new BrowserWindow({
     width: 1280,
     height: 820,
@@ -135,7 +164,7 @@ async function createMainWindow(): Promise<void> {
   protectNavigation(mainWindow)
 
   mainWindow.once('ready-to-show', () => {
-    mainWindow?.show()
+    if (showOnReady) mainWindow?.show()
   })
 
   mainWindow.on('closed', () => {
@@ -164,7 +193,10 @@ async function createMainWindow(): Promise<void> {
   mainWindow.webContents.on('did-finish-load', () => {
     if (pendingSessionId !== null) {
       mainWindow?.webContents.send('wird:open-session', pendingSessionId)
-      pendingSessionId = null
+    }
+    if (pendingFocusPreview) {
+      focusModeService?.enter()
+      pendingFocusPreview = false
     }
   })
 
@@ -180,6 +212,11 @@ if (!hasSingleInstanceLock) {
   app.quit()
 } else {
   app.on('second-instance', (_event, argv) => {
+    const preSessionId = commandLinePreSessionId(argv)
+    if (preSessionId) {
+      void preSessionWidgetService?.checkNow(preSessionId)
+      return
+    }
     const sessionId = commandLineSessionId(argv)
     if (sessionId) openScheduledSession(sessionId)
     else showMainWindow()
@@ -189,6 +226,11 @@ if (!hasSingleInstanceLock) {
     app.setAppUserModelId('com.wird.desktop')
 
     ipcMain.handle('wird:get-app-version', () => app.getVersion())
+    ipcMain.handle('wird:desktop:consume-pending-session', () => {
+      const sessionId = pendingSessionId
+      pendingSessionId = null
+      return sessionId
+    })
 
     quranDatabase = new QuranDatabase(getQuranDatabasePath())
     mushafLayoutDatabase = new MushafLayoutDatabase(getMushafLayoutDatabasePath())
@@ -203,15 +245,22 @@ if (!hasSingleInstanceLock) {
       broadcastStatusChanged,
     )
 
-    registerWirdIpc(wirdService, () => {
-      void reminderService?.rescheduleTask()
-      broadcastStatusChanged()
-    })
+    registerWirdIpc(
+      wirdService,
+      () => {
+        void reminderService?.rescheduleTask()
+        broadcastStatusChanged()
+      },
+      (sessionId) => preSessionWidgetService?.closeForSession(sessionId),
+    )
     registerMushafLayoutIpc(mushafLayoutDatabase)
     registerReminderIpc(wirdService, reminderService, openScheduledSession)
     registerDesktopSettingsIpc(wirdService, startupService)
+    preSessionWidgetService = new PreSessionWidgetService(wirdService, openPreSessionPreview)
+    registerPreSessionWidgetIpc(preSessionWidgetService, reminderService)
 
-    await createMainWindow()
+    const requestedPreSessionId = commandLinePreSessionId()
+    if (!requestedPreSessionId) await createMainWindow()
     focusModeService = new FocusModeService(() => mainWindow)
     registerFocusModeIpc(focusModeService)
 
@@ -228,10 +277,13 @@ if (!hasSingleInstanceLock) {
     )
     trayService.create()
     await reminderService.start()
+    preSessionWidgetService.start()
     powerMonitor.on('resume', () => {
       void reminderService?.checkNow()
+      void preSessionWidgetService?.checkNow()
     })
 
+    if (requestedPreSessionId) await preSessionWidgetService.checkNow(requestedPreSessionId)
     const requestedSessionId = commandLineSessionId()
     if (requestedSessionId) openScheduledSession(requestedSessionId)
 
@@ -252,6 +304,7 @@ if (!hasSingleInstanceLock) {
 
   app.on('will-quit', () => {
     reminderService?.stop()
+    preSessionWidgetService?.stop()
     trayService?.destroy()
     quranDatabase?.close()
     mushafLayoutDatabase?.close()
@@ -263,5 +316,6 @@ if (!hasSingleInstanceLock) {
     mushafLayoutDatabase = null
     userDatabase = null
     focusModeService = null
+    preSessionWidgetService = null
   })
 }

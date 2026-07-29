@@ -63,6 +63,7 @@ contextBridge.exposeInMainWorld('wird', {
     },
   },
   desktop: {
+    consumePendingSession: () => ipcRenderer.invoke('wird:desktop:consume-pending-session'),
     getStartupEnabled: () => ipcRenderer.invoke('wird:desktop:get-startup-enabled'),
     setStartupEnabled: (enabled: boolean) =>
       ipcRenderer.invoke('wird:desktop:set-startup-enabled', enabled),

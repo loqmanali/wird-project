@@ -3,7 +3,9 @@
 }
 
 .app-shell.is-focusing > header,
-.app-shell.is-focusing > nav {
+.app-shell.is-focusing > nav,
+.app-shell.is-pre-session-preview > header,
+.app-shell.is-pre-session-preview > nav {
   display: none;
 }
 

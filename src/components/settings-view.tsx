@@ -191,6 +191,22 @@ export function SettingsView({
           </Button>
         </Row>
 
+        <Row
+          title="ودجة ما قبل الجلسة"
+          description="إظهار تذكير هادئ قبل موعد الجلسة بدقيقة"
+        >
+          <Button
+            variant={settings.preSessionWidgetEnabled ? 'default' : 'secondary'}
+            onClick={() =>
+              void onUpdateSettings({
+                preSessionWidgetEnabled: !settings.preSessionWidgetEnabled,
+              })
+            }
+          >
+            {settings.preSessionWidgetEnabled ? 'مفعّلة' : 'معطّلة'}
+          </Button>
+        </Row>
+
         <Row title="عند إغلاق النافذة" description="حدد سلوك زر الإغلاق X">
           <div className="flex flex-col gap-2 text-sm text-foreground">
             <label className="flex items-center gap-2">

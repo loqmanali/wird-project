@@ -20,8 +20,6 @@ export function registerReminderIpc(
   ipcMain.handle('wird:reminders:test-notification', () => reminders.testNotification())
   ipcMain.handle('wird:session:open-scheduled', (_event, sessionId: unknown) => {
     if (!Number.isSafeInteger(sessionId)) throw new Error('Invalid session id')
-    const session = wird.openScheduledSession(Number(sessionId))
-    openSession(Number(sessionId))
-    return session
+    return wird.openScheduledSession(Number(sessionId))
   })
 }

@@ -119,6 +119,7 @@ export type WirdSettings = {
   lastOpenedPage: number
   startupEnabled: boolean
   notificationsEnabled: boolean
+  preSessionWidgetEnabled: boolean
   closeBehavior: 'tray' | 'quit'
 }
 
@@ -133,6 +134,12 @@ export type Statistics = {
 }
 
 export type WirdApi = {
+  preSession?: {
+    getData: () => Promise<PreSessionWidgetData>
+    openSession: () => Promise<void>
+    postpone: (until: string) => Promise<ReadingSession>
+    dismiss: () => Promise<void>
+  }
   mushaf: {
     getPageLayout: (page: number) => Promise<MushafPageLayout>
     getPagesLayout: (pages: number[]) => Promise<MushafPageLayout[]>
@@ -180,6 +187,7 @@ export type WirdApi = {
     onLeaveRequested: (callback: () => void) => () => void
   }
   desktop: {
+    consumePendingSession: () => Promise<number | null>
     getStartupEnabled: () => Promise<boolean>
     setStartupEnabled: (enabled: boolean) => Promise<boolean>
     getCloseBehavior: () => Promise<'tray' | 'quit'>
@@ -187,6 +195,16 @@ export type WirdApi = {
     onOpenSession: (callback: (sessionId: number) => void) => () => void
     onStatusChanged: (callback: () => void) => () => void
   }
+}
+
+export type PreSessionWidgetData = {
+  sessionId: number
+  sessionOrder: number
+  scheduledAt: string
+  scheduledTime: string
+  durationMinutes: number
+  theme: 'light' | 'dark'
+  reminderIndex: number
 }
 
 export type ReminderStatus = {

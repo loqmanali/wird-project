@@ -1,7 +1,11 @@
 import { ipcMain } from 'electron'
 import { WirdService, type PlanInput, type SettingsInput } from '../services/wird-service'
 
-export function registerWirdIpc(service: WirdService, onScheduleChanged?: () => void): void {
+export function registerWirdIpc(
+  service: WirdService,
+  onScheduleChanged?: () => void,
+  onSessionStarted?: (sessionId: number) => void,
+): void {
   ipcMain.handle('wird:quran:get-surahs', () => service.getSurahs())
   ipcMain.handle('wird:quran:get-page', (_event, page: unknown) => service.getPage(page))
   ipcMain.handle('wird:quran:get-pages', (_event, pages: unknown) => service.getPages(pages))
@@ -25,9 +29,12 @@ export function registerWirdIpc(service: WirdService, onScheduleChanged?: () => 
   })
 
   ipcMain.handle('wird:session:get-today', () => service.getTodaySessions())
-  ipcMain.handle('wird:session:start', (_event, sessionId: unknown) =>
-    service.startSession(sessionId),
-  )
+  ipcMain.handle('wird:session:start', (_event, sessionId: unknown) => {
+    const session = service.startSession(sessionId) as { id: number }
+    onSessionStarted?.(Number(session.id))
+    onScheduleChanged?.()
+    return session
+  })
   ipcMain.handle(
     'wird:session:complete',
     (_event, sessionId: unknown, globalNumber: unknown) =>

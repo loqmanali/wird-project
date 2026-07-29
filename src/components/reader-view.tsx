@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { BookOpenCheck } from 'lucide-react'
+import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { FocusSessionBar } from '@/components/focus-session-bar'
 import { LeaveSessionDialog } from '@/components/leave-session-dialog'
@@ -24,6 +25,22 @@ function formatTime(seconds: number): string {
   return `${toArabicDigits(String(minutes).padStart(2, '0'))}:${toArabicDigits(
     String(seconds % 60).padStart(2, '0'),
   )}`
+}
+
+function sessionDateLabel(dateKey: string): string {
+  const date = new Date(`${dateKey}T12:00:00`)
+  const today = new Date()
+  const tomorrow = new Date(today)
+  tomorrow.setDate(today.getDate() + 1)
+  const localKey = (value: Date) =>
+    `${value.getFullYear()}-${String(value.getMonth() + 1).padStart(2, '0')}-${String(value.getDate()).padStart(2, '0')}`
+  if (dateKey === localKey(today)) return 'اليوم'
+  if (dateKey === localKey(tomorrow)) return 'غدًا'
+  return new Intl.DateTimeFormat('ar', {
+    weekday: 'long',
+    day: 'numeric',
+    month: 'short',
+  }).format(date)
 }
 
 export function ReaderView({
@@ -83,9 +100,7 @@ export function ReaderView({
     const inProgress = sessions.find((session) => session.status === 'in_progress')
     if (inProgress) return inProgress
     if (reminderStatus.dueSession) return reminderStatus.dueSession
-    if (reminderStatus.nextSession?.scheduledDate === sessions[0]?.scheduledDate) {
-      return reminderStatus.nextSession
-    }
+    if (reminderStatus.nextSession) return reminderStatus.nextSession
     const scheduled = sessions.filter((session) => session.status === 'scheduled')
     const now = new Date()
     const currentTime = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`
@@ -135,6 +150,10 @@ export function ReaderView({
       }
       setLayouts(new Map(layoutCacheRef.current))
       setQuranPages(new Map(quranCacheRef.current))
+    } catch (caught) {
+      toast.error('تعذر تحميل صفحة المصحف', {
+        description: caught instanceof Error ? caught.message : 'حاول الانتقال إلى الصفحة مرة أخرى.',
+      })
     } finally {
       setLoading(false)
     }
@@ -152,13 +171,22 @@ export function ReaderView({
   }, [])
 
   useEffect(() => {
-    if (!activeSession || !window.wird) return
+    if (!activeSession || !window.wird) {
+      setSelectionRequired(false)
+      setConfirming(false)
+      return
+    }
     let cancelled = false
     void window.wird.session.getReaderState(activeSession.id).then((state) => {
       if (cancelled) return
       const restoredPage = state?.page ?? activeSession.endPage ?? activeSession.startPage ?? plan.progress.currentPage
       setPage(restoredPage)
-      setSelectedGlobal(state?.selectedGlobalAyah ?? activeSession.endGlobalAyah ?? null)
+      setSelectedGlobal(
+        state?.selectedGlobalAyah ??
+          activeSession.endGlobalAyah ??
+          activeSession.startGlobalAyah ??
+          null,
+      )
       pendingRestoreRef.current = state ?? {
         page: restoredPage,
         selectedGlobalAyah: activeSession.startGlobalAyah ?? null,
@@ -235,7 +263,8 @@ export function ReaderView({
     if (!availableSession) return
     const session = await onStart(availableSession.id)
     if (session?.startPage) setPage(session.startPage)
-    setSelectedGlobal(session?.endGlobalAyah ?? null)
+    setSelectedGlobal(session?.endGlobalAyah ?? session?.startGlobalAyah ?? null)
+    setSelectionRequired(false)
   }
 
   async function saveAndLeave() {
@@ -246,6 +275,7 @@ export function ReaderView({
     if (!selectedGlobal) {
       setConfirming(false)
       setSelectionRequired(true)
+      toast.warning('اختر آخر آية قرأتها أولًا')
       return
     }
     const result = (await onComplete(selectedGlobal)) as { reachedEnd?: boolean } | null | undefined
@@ -256,6 +286,13 @@ export function ReaderView({
   function requestCompletion() {
     if (!selectedGlobal) {
       setSelectionRequired(true)
+      toast.warning('اختر آخر آية قرأتها', {
+        description: 'اضغط على أي كلمة في الآية التي وصلت إليها، ثم أنهِ الجلسة.',
+      })
+      return
+    }
+    if (!selectedAyah) {
+      toast.info('انتظر اكتمال تحميل الصفحة ثم حاول مجددًا')
       return
     }
     setSelectionRequired(false)
@@ -288,7 +325,7 @@ export function ReaderView({
             ) : reminderStatus.dueSession?.id === availableSession?.id ? (
               <><h2>حان وقت وردك</h2><p>الساعة {availableSession?.scheduledTime} · {toArabicDigits(availableSession?.durationMinutes ?? 0)} دقيقة</p></>
             ) : availableSession ? (
-              <><h2>الجلسة القادمة</h2><p>الساعة {availableSession.scheduledTime} · {toArabicDigits(availableSession.durationMinutes)} دقيقة</p></>
+              <><h2>الجلسة القادمة</h2><p>{sessionDateLabel(availableSession.scheduledDate)}، الساعة {availableSession.scheduledTime} · {toArabicDigits(availableSession.durationMinutes)} دقيقة</p></>
             ) : (
               <><h2>ورد اليوم</h2><p>لا توجد جلسات أخرى مقررة اليوم</p></>
             )}
@@ -314,9 +351,9 @@ export function ReaderView({
         <div className="mb-5 rounded-2xl border border-gold/30 bg-gold/10 p-5 text-center">
           <h3 className="mb-3 font-semibold">تأجيل الجلسة</h3>
           <div className="flex flex-wrap justify-center gap-2">
-            {[10, 15, 30, 60].map((minutes) => <Button key={minutes} variant="outline" onClick={() => void onPostpone(availableSession.id, new Date(Date.now() + minutes * 60_000).toISOString()).then(() => setShowPostpone(false))}>{toArabicDigits(minutes)} دقيقة</Button>)}
+            {[10, 15, 30, 60].map((minutes) => <Button key={minutes} variant="outline" onClick={() => void onPostpone(availableSession.id, new Date(Date.now() + minutes * 60_000).toISOString()).then(() => setShowPostpone(false)).catch(() => undefined)}>{toArabicDigits(minutes)} دقيقة</Button>)}
           </div>
-          <div className="mx-auto mt-3 flex max-w-md gap-2"><input type="datetime-local" value={customPostpone} onChange={(event) => setCustomPostpone(event.target.value)} className="h-10 min-w-0 flex-1 rounded-lg border border-input bg-background px-3" /><Button disabled={!customPostpone} onClick={() => void onPostpone(availableSession.id, new Date(customPostpone).toISOString()).then(() => setShowPostpone(false))}>اختيار</Button></div>
+          <div className="mx-auto mt-3 flex max-w-md gap-2"><input type="datetime-local" value={customPostpone} onChange={(event) => setCustomPostpone(event.target.value)} className="h-10 min-w-0 flex-1 rounded-lg border border-input bg-background px-3" /><Button disabled={!customPostpone} onClick={() => void onPostpone(availableSession.id, new Date(customPostpone).toISOString()).then(() => setShowPostpone(false)).catch(() => undefined)}>اختيار</Button></div>
         </div>
       )}
 

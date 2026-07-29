@@ -16,6 +16,7 @@ export class ReminderService {
   private interval: NodeJS.Timeout | null = null
   private notification: Notification | null = null
   private scheduledTaskKey: string | null = null
+  private preSessionTaskKey: string | null = null
   private taskStateInitialized = false
 
   constructor(
@@ -57,8 +58,10 @@ export class ReminderService {
     if (!session || session.status !== 'scheduled') {
       if (!this.taskStateInitialized || this.scheduledTaskKey !== null) {
         await this.taskScheduler.remove()
+        await this.taskScheduler.removePreSession()
       }
       this.scheduledTaskKey = null
+      this.preSessionTaskKey = null
       this.taskStateInitialized = true
       return
     }
@@ -67,8 +70,23 @@ export class ReminderService {
         `${session.scheduledDate}T${session.scheduledTime}:00`,
     )
     const taskKey = `${session.id}:${scheduledAt.toISOString()}`
-    if (taskKey === this.scheduledTaskKey) return
-    await this.taskScheduler.schedule(session.id, scheduledAt)
+    const preSessionEnabled = this.wird.getSettings().preSessionWidgetEnabled
+    if (
+      taskKey === this.scheduledTaskKey &&
+      (preSessionEnabled ? taskKey === this.preSessionTaskKey : this.preSessionTaskKey === null)
+    ) return
+    if (taskKey !== this.scheduledTaskKey) {
+      await this.taskScheduler.schedule(session.id, scheduledAt)
+    }
+    if (preSessionEnabled) {
+      if (taskKey !== this.preSessionTaskKey) {
+        await this.taskScheduler.schedulePreSession(session.id, scheduledAt)
+        this.preSessionTaskKey = taskKey
+      }
+    } else {
+      await this.taskScheduler.removePreSession()
+      this.preSessionTaskKey = null
+    }
     this.scheduledTaskKey = taskKey
     this.taskStateInitialized = true
   }
