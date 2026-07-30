@@ -74,7 +74,7 @@ function formatSessionCountdown(milliseconds: number): string {
   const minutes = Math.floor((totalSeconds % 3600) / 60)
   const seconds = totalSeconds % 60
   return [hours, minutes, seconds]
-    .map((part) => toArabicDigits(String(part).padStart(2, '0')))
+    .map((part) => String(part).padStart(2, '0'))
     .join(':')
 }
 
@@ -608,25 +608,39 @@ export function ReaderView({
       <ReadingToolbar
         page={page}
         theme={settings.theme}
-        showNumbers={settings.showAyahNumbers}
-        soundEnabled={pageSoundEnabled}
         surahName={currentSurah ? `سورة ${currentSurah.name}` : 'المصحف الشريف'}
+        surahNumber={currentSurahNumber}
         surahAyahCount={currentSurah?.ayahCount ?? null}
+        currentAyahNumber={selectedAyah?.ayahNumber ?? currentPageAyahs[0]?.ayahNumber ?? null}
         juz={currentJuz}
+        lastPositionPage={plan.progress.currentPage}
+        lastPositionSurah={plan.progress.currentSurah}
+        lastPositionAyah={plan.progress.currentAyah}
         onFontChange={(change) => void onUpdateSettings({ quranFontSize: Math.max(18, Math.min(64, settings.quranFontSize + change)) })}
         onToggleTheme={() => void onToggleTheme()}
-        onToggleNumbers={() => void onUpdateSettings({ showAyahNumbers: !settings.showAyahNumbers })}
-        onToggleSound={() => {
-          setPageSoundEnabled((enabled) => {
-            localStorage.setItem('wird:page-sound', String(!enabled))
-            return !enabled
-          })
-        }}
         onGoToPage={(next) => Number.isInteger(next) && next >= 1 && next <= 604 && setPage(next)}
-        onReturnToStart={() => {
-          const startPage = activeSession?.startPage ?? plan.progress.currentPage
-          setPage(startPage)
-          window.setTimeout(() => document.getElementById(`ayah-${startGlobal}`)?.scrollIntoView({ block: 'center' }), 120)
+        onGoToAyah={async (surahNumber, ayahNumber) => {
+          try {
+            if (!window.wird) {
+              toast.error('خدمة المصحف غير متاحة حاليًا')
+              return
+            }
+            const ayah = await window.wird.quran.getAyah(surahNumber, ayahNumber)
+            if (!ayah) {
+              toast.error('تعذر العثور على الآية المطلوبة')
+              return
+            }
+            setPage(ayah.page)
+            setSelectedGlobal(ayah.globalNumber)
+            window.setTimeout(
+              () => document.getElementById(`ayah-${ayah.globalNumber}`)?.scrollIntoView({ block: 'center' }),
+              160,
+            )
+          } catch (caught) {
+            toast.error('تعذر الانتقال إلى الآية', {
+              description: caught instanceof Error ? caught.message : undefined,
+            })
+          }
         }}
       />
       {selectionRequired && <p role="alert" className="selection-required mb-3 rounded-lg bg-gold/10 px-4 py-2 text-center text-sm font-medium">حدد الآية التي وصلت إليها أولًا.</p>}

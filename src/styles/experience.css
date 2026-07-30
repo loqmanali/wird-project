@@ -1789,15 +1789,644 @@
   }
 }
 
+/* Keep the complete Mushaf header on one horizontal row. */
+.reading-toolbar {
+  grid-template-columns: minmax(0, 1fr) auto minmax(11rem, .72fr);
+  grid-template-areas: 'meta page actions';
+  min-height: 4.5rem;
+  row-gap: 0;
+  padding: .65rem .85rem;
+}
+
+.mushaf-toolbar-meta {
+  grid-area: meta;
+  flex-wrap: nowrap;
+  padding: 0;
+  border-bottom: 0;
+}
+
+.page-stepper {
+  grid-area: page;
+}
+
+.reading-toolbar-actions {
+  grid-area: actions;
+  min-width: 0;
+  flex-wrap: nowrap;
+  gap: .2rem;
+}
+
+.toolbar-feature-button,
+.toolbar-start-button {
+  flex: 0 0 auto;
+}
+
+@media (max-width: 1199px) {
+  .reading-toolbar {
+    grid-template-columns: minmax(0, 1fr) auto minmax(10rem, .68fr);
+    grid-template-areas: 'meta page actions';
+  }
+
+  .mushaf-toolbar-meta {
+    grid-column: auto;
+  }
+
+  .toolbar-feature-button {
+    width: 2.4rem;
+    padding-inline: 0;
+    font-size: 0;
+  }
+
+  .toolbar-feature-button .toolbar-count {
+    position: absolute;
+    top: -.2rem;
+    inset-inline-end: -.2rem;
+  }
+}
+
+@media (max-width: 767px) {
+  .reading-toolbar {
+    grid-template-columns: minmax(0, 1fr) auto minmax(8.5rem, .8fr);
+    grid-template-areas: 'meta page actions';
+    gap: .35rem;
+    padding: .55rem;
+  }
+
+  .mushaf-toolbar-meta {
+    padding: 0;
+  }
+
+  .mushaf-toolbar-meta small {
+    font-size: .65rem;
+  }
+
+  .mushaf-toolbar-meta strong {
+    font-size: .85rem;
+  }
+}
+
 @media (min-width: 1600px) {
   .reader-layout:not(.focus-mode) .session-status-strip {
     position: absolute;
     z-index: 55;
-    top: 1.5rem;
+    top: 8rem;
     right: calc(100% + 1.25rem);
     left: auto;
     width: 15.5rem;
     margin: 0;
+    grid-template-columns: minmax(0, 1fr);
+    justify-items: center;
+    gap: .75rem;
+    padding: 1.25rem;
     transform: none;
+  }
+
+  .reader-layout:not(.focus-mode) .session-status-icon {
+    grid-row: auto;
+  }
+
+  .reader-layout:not(.focus-mode) .session-status-copy {
+    width: 100%;
+    text-align: center;
+  }
+
+  .reader-layout:not(.focus-mode) .session-status-actions {
+    display: grid;
+    width: 100%;
+    grid-template-columns: minmax(0, 1fr);
+    gap: .5rem;
+  }
+
+  .reader-layout:not(.focus-mode) .session-status-actions button {
+    width: 100%;
+  }
+}
+
+.next-session-countdown,
+.home-session-card > strong,
+.page-number-button b {
+  font-family: var(--font-display);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -.025em;
+}
+
+.reading-toolbar {
+  min-height: 4.25rem;
+  padding: .65rem .8rem;
+  gap: .55rem 1rem;
+}
+
+.mushaf-toolbar-meta {
+  flex-wrap: wrap;
+}
+
+.mushaf-toolbar-meta strong {
+  font-family: var(--font-display);
+  font-size: 1rem;
+}
+
+.mushaf-toolbar-meta span {
+  position: relative;
+  padding-inline-start: .55rem;
+}
+
+.mushaf-toolbar-meta span::before {
+  content: '';
+  position: absolute;
+  top: 50%;
+  inset-inline-start: 0;
+  width: 3px;
+  height: 3px;
+  border-radius: 50%;
+  translate: 0 -50%;
+  background: var(--gold);
+}
+
+.reading-toolbar-actions {
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+
+.toolbar-feature-button {
+  gap: .4rem;
+  color: var(--foreground);
+  white-space: nowrap;
+}
+
+.toolbar-feature-button svg,
+.toolbar-start-button svg {
+  width: 1rem;
+}
+
+.toolbar-count {
+  display: grid;
+  min-width: 1.2rem;
+  height: 1.2rem;
+  place-items: center;
+  padding-inline: .25rem;
+  border-radius: 99px;
+  background: var(--primary);
+  color: var(--primary-foreground);
+  font-family: var(--font-display);
+  font-size: .65rem;
+}
+
+.reader-tool-panel {
+  position: absolute;
+  z-index: 130;
+  top: calc(100% + .65rem);
+  left: 0;
+  width: min(44rem, 100%);
+  padding: 1rem;
+  border: 1px solid color-mix(in srgb, var(--border) 78%, transparent);
+  border-radius: 1.15rem;
+  background: color-mix(in srgb, var(--popover) 96%, transparent);
+  box-shadow: 0 22px 60px rgb(24 31 26 / .16);
+  backdrop-filter: blur(22px);
+  transform-origin: top left;
+  animation: reader-panel-enter 180ms var(--motion-ease) both;
+}
+
+.reader-tool-panel > header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: .9rem;
+  padding-bottom: .8rem;
+  border-bottom: 1px solid var(--border);
+}
+
+.reader-tool-panel > header > div {
+  display: flex;
+  align-items: center;
+  gap: .65rem;
+}
+
+.reader-tool-panel > header > div > svg {
+  width: 1.2rem;
+  color: var(--primary);
+}
+
+.reader-tool-panel > header span {
+  display: flex;
+  flex-direction: column;
+}
+
+.reader-tool-panel > header strong {
+  font-family: var(--font-display);
+  font-size: .95rem;
+}
+
+.reader-tool-panel > header small {
+  color: var(--muted-foreground);
+  font-size: .7rem;
+}
+
+.quick-navigation-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: .75rem;
+}
+
+.quick-navigation-field {
+  min-width: 0;
+  padding: .75rem;
+  border-radius: .85rem;
+  background: color-mix(in srgb, var(--muted) 62%, transparent);
+}
+
+.quick-navigation-field.is-wide {
+  grid-column: 1 / -1;
+}
+
+.quick-navigation-field label {
+  display: block;
+  margin-bottom: .45rem;
+  color: var(--muted-foreground);
+  font-size: .72rem;
+  font-weight: 600;
+}
+
+.quick-navigation-field > div {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: .45rem;
+}
+
+.quick-navigation-field select,
+.quick-navigation-field input {
+  min-width: 0;
+  height: 2.5rem;
+  border: 1px solid var(--border);
+  border-radius: .7rem;
+  background: var(--background);
+  color: var(--foreground);
+  padding-inline: .7rem;
+  outline: none;
+}
+
+.quick-navigation-field select:focus,
+.quick-navigation-field input:focus {
+  border-color: var(--primary);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--primary) 12%, transparent);
+}
+
+.quick-navigation-field.is-wide select {
+  flex: 1;
+}
+
+.quick-navigation-field.is-wide input {
+  width: 5.25rem;
+}
+
+.quick-navigation-field:not(.is-wide) input,
+.quick-navigation-field:not(.is-wide) select {
+  flex: 1;
+}
+
+.quick-last-position {
+  width: 100%;
+  margin-top: .75rem;
+  justify-content: flex-start;
+  gap: .5rem;
+}
+
+.quick-last-position b {
+  margin-inline-start: auto;
+  font-family: var(--font-display);
+}
+
+.bookmarks-panel {
+  width: min(29rem, 100%);
+}
+
+.bookmark-add-button {
+  width: 100%;
+  gap: .5rem;
+}
+
+.bookmarks-list {
+  display: grid;
+  max-height: 18rem;
+  gap: .45rem;
+  margin-top: .7rem;
+  overflow-y: auto;
+}
+
+.bookmarks-list article {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: .4rem;
+  padding: .35rem;
+  border-radius: .8rem;
+  background: color-mix(in srgb, var(--muted) 55%, transparent);
+}
+
+.bookmarks-list article > button:first-child {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  align-items: flex-start;
+  padding: .35rem .5rem;
+  text-align: start;
+}
+
+.bookmarks-list article strong {
+  font-size: .8rem;
+}
+
+.bookmarks-list article span,
+.bookmarks-empty {
+  color: var(--muted-foreground);
+  font-size: .7rem;
+}
+
+.bookmarks-empty {
+  padding: 1.5rem;
+  text-align: center;
+}
+
+.home-view,
+.stats-view,
+.settings-view {
+  animation: app-view-enter 360ms var(--motion-ease) both;
+}
+
+@keyframes app-view-enter {
+  from {
+    opacity: 0;
+    translate: 0 .65rem;
+  }
+  to {
+    opacity: 1;
+    translate: 0 0;
+  }
+}
+
+@keyframes reader-panel-enter {
+  from {
+    opacity: 0;
+    scale: .985;
+    translate: 0 -.35rem;
+  }
+  to {
+    opacity: 1;
+    scale: 1;
+    translate: 0 0;
+  }
+}
+
+@media (max-width: 1199px) {
+  .reading-toolbar {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  .mushaf-toolbar-meta {
+    grid-column: 1 / -1;
+  }
+
+  .reading-toolbar-actions {
+    justify-self: end;
+  }
+
+  .toolbar-start-button {
+    display: none;
+  }
+}
+
+@media (max-width: 767px) {
+  .reading-toolbar {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  .toolbar-feature-button {
+    width: 2.4rem;
+    padding-inline: 0;
+    font-size: 0;
+  }
+
+  .toolbar-feature-button .toolbar-count {
+    position: absolute;
+    top: -.2rem;
+    inset-inline-end: -.2rem;
+    font-size: .6rem;
+  }
+
+  .toolbar-group {
+    display: none;
+  }
+
+  .reader-tool-panel {
+    position: fixed;
+    inset: auto .75rem 5.5rem;
+    width: auto;
+    max-height: min(34rem, calc(100vh - 7rem));
+    overflow-y: auto;
+    transform-origin: bottom center;
+  }
+
+  .quick-navigation-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .quick-navigation-field.is-wide {
+    grid-column: auto;
+  }
+
+  .quick-navigation-field.is-wide > div {
+    flex-wrap: wrap;
+  }
+
+  .quick-navigation-field.is-wide select {
+    flex-basis: 100%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .home-view,
+  .stats-view,
+  .settings-view,
+  .reader-tool-panel {
+    animation: none;
+  }
+}
+
+/* Two-level Mushaf header: location first, controls second. */
+.reading-toolbar {
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  grid-template-areas:
+    'meta meta meta'
+    'actions page empty';
+  row-gap: .7rem;
+  padding: .75rem .9rem;
+}
+
+.mushaf-toolbar-meta {
+  grid-area: meta;
+  display: flex;
+  align-items: center;
+  gap: .65rem;
+  padding-bottom: .65rem;
+  border-bottom: 1px solid color-mix(in srgb, var(--border) 72%, transparent);
+}
+
+.mushaf-toolbar-meta > div {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: .08rem;
+}
+
+.mushaf-toolbar-meta strong {
+  font-size: 1rem;
+  line-height: 1.35;
+}
+
+.mushaf-toolbar-meta small {
+  color: var(--muted-foreground);
+  font-size: .72rem;
+  line-height: 1.45;
+}
+
+.mushaf-toolbar-meta .mushaf-toolbar-surah-icon {
+  display: grid;
+  width: 2.35rem;
+  height: 2.35rem;
+  flex: 0 0 auto;
+  place-items: center;
+  padding: 0;
+  border-radius: .75rem;
+  background: color-mix(in srgb, var(--primary) 10%, transparent);
+  color: var(--primary);
+}
+
+.mushaf-toolbar-meta .mushaf-toolbar-surah-icon::before {
+  display: none;
+}
+
+.mushaf-toolbar-surah-icon svg {
+  width: 1.15rem;
+}
+
+.page-stepper {
+  grid-area: page;
+  align-self: center;
+  justify-self: center;
+}
+
+.reading-toolbar-actions {
+  grid-area: actions;
+  align-self: center;
+  justify-self: start;
+}
+
+@media (max-width: 1199px) {
+  .reading-toolbar {
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas:
+      'meta meta'
+      'actions page';
+  }
+
+  .mushaf-toolbar-meta {
+    grid-column: auto;
+  }
+}
+
+@media (max-width: 767px) {
+  .reading-toolbar {
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas:
+      'meta meta'
+      'actions page';
+    padding: .65rem;
+  }
+
+  .mushaf-toolbar-meta {
+    padding-bottom: .55rem;
+  }
+
+  .mushaf-toolbar-meta .mushaf-toolbar-surah-icon {
+    width: 2.1rem;
+    height: 2.1rem;
+  }
+}
+
+/* Final single-row Mushaf header layout. */
+.reading-toolbar {
+  grid-template-columns: minmax(0, 1fr) auto minmax(11rem, .72fr);
+  grid-template-areas: 'meta page actions';
+  min-height: 4.5rem;
+  row-gap: 0;
+  padding: .65rem .85rem;
+}
+
+.mushaf-toolbar-meta {
+  grid-area: meta;
+  flex-wrap: nowrap;
+  padding: 0;
+  border-bottom: 0;
+}
+
+.page-stepper {
+  grid-area: page;
+}
+
+.reading-toolbar-actions {
+  grid-area: actions;
+  min-width: 0;
+  flex-wrap: nowrap;
+  gap: .2rem;
+}
+
+.toolbar-feature-button,
+.toolbar-start-button {
+  flex: 0 0 auto;
+}
+
+@media (max-width: 1199px) {
+  .reading-toolbar {
+    grid-template-columns: minmax(0, 1fr) auto minmax(10rem, .68fr);
+    grid-template-areas: 'meta page actions';
+  }
+
+  .mushaf-toolbar-meta {
+    grid-column: auto;
+  }
+
+  .toolbar-feature-button {
+    width: 2.4rem;
+    padding-inline: 0;
+    font-size: 0;
+  }
+
+  .toolbar-feature-button .toolbar-count {
+    position: absolute;
+    top: -.2rem;
+    inset-inline-end: -.2rem;
+  }
+}
+
+@media (max-width: 767px) {
+  .reading-toolbar {
+    grid-template-columns: minmax(0, 1fr) auto minmax(8.5rem, .8fr);
+    grid-template-areas: 'meta page actions';
+    gap: .35rem;
+    padding: .55rem;
+  }
+
+  .mushaf-toolbar-meta {
+    padding: 0;
+  }
+
+  .mushaf-toolbar-meta small {
+    font-size: .65rem;
+  }
+
+  .mushaf-toolbar-meta strong {
+    font-size: .85rem;
   }
 }
