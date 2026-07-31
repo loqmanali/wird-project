@@ -27,6 +27,7 @@ export type SettingsInput = Partial<{
   startupEnabled: boolean
   notificationsEnabled: boolean
   preSessionWidgetEnabled: boolean
+  spiritualAudioEnabled: boolean
   spiritualMessagesEnabled: boolean
   spiritualContentMode: 'all' | 'verse_dua' | 'hadith' | 'encouragement'
   closeBehavior: 'tray' | 'quit'
@@ -870,6 +871,7 @@ export class WirdService {
       startupEnabled: Boolean(row.startup_enabled),
       notificationsEnabled: Boolean(row.notifications_enabled),
       preSessionWidgetEnabled: Boolean(row.pre_session_widget_enabled),
+      spiritualAudioEnabled: Boolean(row.spiritual_audio_enabled),
       spiritualMessagesEnabled: Boolean(row.spiritual_messages_enabled),
       spiritualContentMode: (
         ['verse_dua', 'hadith', 'encouragement'].includes(
@@ -915,6 +917,10 @@ export class WirdService {
       input.preSessionWidgetEnabled === undefined
         ? current.preSessionWidgetEnabled
         : Boolean(input.preSessionWidgetEnabled)
+    const spiritualAudioEnabled =
+      input.spiritualAudioEnabled === undefined
+        ? current.spiritualAudioEnabled
+        : Boolean(input.spiritualAudioEnabled)
     const spiritualMessagesEnabled =
       input.spiritualMessagesEnabled === undefined
         ? current.spiritualMessagesEnabled
@@ -940,7 +946,7 @@ export class WirdService {
         `UPDATE settings SET
           theme = ?, quran_font_size = ?, show_ayah_numbers = ?, last_opened_page = ?,
           startup_enabled = ?, notifications_enabled = ?, pre_session_widget_enabled = ?,
-          spiritual_messages_enabled = ?, spiritual_content_mode = ?,
+          spiritual_audio_enabled = ?, spiritual_messages_enabled = ?, spiritual_content_mode = ?,
           close_behavior = ?
          WHERE id = 1`,
       )
@@ -952,6 +958,7 @@ export class WirdService {
         startupEnabled ? 1 : 0,
         notificationsEnabled ? 1 : 0,
         preSessionWidgetEnabled ? 1 : 0,
+        spiritualAudioEnabled ? 1 : 0,
         spiritualMessagesEnabled ? 1 : 0,
         spiritualContentMode,
         closeBehavior,

@@ -130,6 +130,7 @@ export type WirdSettings = {
   startupEnabled: boolean
   notificationsEnabled: boolean
   preSessionWidgetEnabled: boolean
+  spiritualAudioEnabled: boolean
   spiritualMessagesEnabled: boolean
   spiritualContentMode: 'all' | 'verse_dua' | 'hadith' | 'encouragement'
   closeBehavior: 'tray' | 'quit'
@@ -175,6 +176,11 @@ export type Statistics = {
 }
 
 export type WirdApi = {
+  audio?: {
+    play: (sound: SpiritualSound, eventId: string) => Promise<boolean>
+    stop: () => Promise<void>
+    onCommand: (callback: (command: SpiritualAudioCommand) => void) => () => void
+  }
   preSession?: {
     getData: () => Promise<PreSessionWidgetData>
     openSession: () => Promise<void>
@@ -241,6 +247,17 @@ export type WirdApi = {
     onStatusChanged: (callback: () => void) => () => void
   }
 }
+
+export type SpiritualSound =
+  | 'app-open'
+  | 'pre-session'
+  | 'notification'
+  | 'session-start'
+  | 'session-completed'
+
+export type SpiritualAudioCommand =
+  | { action: 'play'; sound: SpiritualSound; eventId: string }
+  | { action: 'stop' }
 
 export type PreSessionWidgetData = {
   sessionId: number

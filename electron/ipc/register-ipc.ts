@@ -5,6 +5,7 @@ export function registerWirdIpc(
   service: WirdService,
   onScheduleChanged?: () => void,
   onSessionStarted?: (sessionId: number) => void,
+  onSettingsUpdated?: (settings: ReturnType<WirdService['getSettings']>) => void,
 ): void {
   ipcMain.handle('wird:quran:get-surahs', () => service.getSurahs())
   ipcMain.handle('wird:quran:get-page', (_event, page: unknown) => service.getPage(page))
@@ -65,7 +66,9 @@ export function registerWirdIpc(
     service.getSpiritualMessage(occasion),
   )
   ipcMain.handle('wird:settings:get', () => service.getSettings())
-  ipcMain.handle('wird:settings:update', (_event, settings: SettingsInput) =>
-    service.updateSettings(settings),
-  )
+  ipcMain.handle('wird:settings:update', (_event, settings: SettingsInput) => {
+    const updated = service.updateSettings(settings)
+    onSettingsUpdated?.(updated)
+    return updated
+  })
 }

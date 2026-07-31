@@ -24,6 +24,7 @@ export class ReminderService {
     private readonly taskScheduler: WindowsTaskScheduler,
     private readonly openSession: (sessionId: number) => void,
     private readonly onStatusChanged: () => void,
+    private readonly onSessionNotification: (sessionId: number) => void,
   ) {}
 
   async start(): Promise<void> {
@@ -47,6 +48,7 @@ export class ReminderService {
     if (settings.notificationsEnabled && session) {
       this.wird.markNotificationShown(session.id)
       this.notification = showSessionNotification(session, this.openSession)
+      this.onSessionNotification(session.id)
       this.onStatusChanged()
     }
     await this.rescheduleTask()

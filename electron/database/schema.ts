@@ -74,6 +74,7 @@ export const USER_DATABASE_SCHEMA = `
     startup_enabled INTEGER NOT NULL DEFAULT 0 CHECK (startup_enabled IN (0, 1)),
     notifications_enabled INTEGER NOT NULL DEFAULT 1 CHECK (notifications_enabled IN (0, 1)),
     pre_session_widget_enabled INTEGER NOT NULL DEFAULT 1 CHECK (pre_session_widget_enabled IN (0, 1)),
+    spiritual_audio_enabled INTEGER NOT NULL DEFAULT 1 CHECK (spiritual_audio_enabled IN (0, 1)),
     spiritual_messages_enabled INTEGER NOT NULL DEFAULT 1 CHECK (spiritual_messages_enabled IN (0, 1)),
     spiritual_content_mode TEXT NOT NULL DEFAULT 'all' CHECK (spiritual_content_mode IN ('all', 'verse_dua', 'hadith', 'encouragement')),
     close_behavior TEXT NOT NULL DEFAULT 'tray' CHECK (close_behavior IN ('tray', 'quit'))

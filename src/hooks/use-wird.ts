@@ -9,6 +9,7 @@ import type {
   ReaderState,
   WirdSettings,
 } from '@/lib/wird-types'
+import { audioManager } from '@/lib/audio-manager'
 
 const defaultSettings: WirdSettings = {
   theme: 'light',
@@ -18,6 +19,7 @@ const defaultSettings: WirdSettings = {
   startupEnabled: false,
   notificationsEnabled: true,
   preSessionWidgetEnabled: true,
+  spiritualAudioEnabled: true,
   spiritualMessagesEnabled: true,
   spiritualContentMode: 'all',
   closeBehavior: 'tray',
@@ -164,6 +166,7 @@ export function useWird() {
       const next = await window.wird.settings.update(change)
       setSettings(next)
       applyTheme(next.theme)
+      if (!next.spiritualAudioEnabled) await audioManager.stop()
     },
     [applyTheme, settings],
   )
@@ -179,6 +182,7 @@ export function useWird() {
   const startSession = useCallback(async (sessionId: number) => {
     if (!window.wird) return null
     try {
+      await audioManager.play('session-start', `session-start:${sessionId}`)
       const session = await window.wird.session.start(sessionId)
       activeSessionRef.current = session
       setActiveSession(session)
@@ -234,6 +238,9 @@ export function useWird() {
       if (!window.wird || !activeSession) return null
       try {
         const result = await window.wird.session.complete(activeSession.id, globalNumber)
+        if (result.session.status === 'completed') {
+          await audioManager.play('session-completed', `session-completed:${result.session.id}`)
+        }
         activeSessionRef.current = null
         setActiveSession(null)
         setRequestedSessionId(null)

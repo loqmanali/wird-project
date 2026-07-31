@@ -171,6 +171,11 @@ export class UserDatabase {
         'ALTER TABLE settings ADD COLUMN pre_session_widget_enabled INTEGER NOT NULL DEFAULT 1',
       )
     }
+    if (!settingsColumns.has('spiritual_audio_enabled')) {
+      this.database.exec(
+        'ALTER TABLE settings ADD COLUMN spiritual_audio_enabled INTEGER NOT NULL DEFAULT 1',
+      )
+    }
     if (!settingsColumns.has('spiritual_messages_enabled')) {
       this.database.exec(
         'ALTER TABLE settings ADD COLUMN spiritual_messages_enabled INTEGER NOT NULL DEFAULT 1',

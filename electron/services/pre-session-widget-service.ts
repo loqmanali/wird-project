@@ -2,6 +2,7 @@ import { app, BrowserWindow, screen, type WebContents } from 'electron'
 import fs from 'node:fs'
 import path from 'node:path'
 import { WirdService } from './wird-service'
+import type { SpiritualAudioService } from './spiritual-audio-service'
 
 export type PreSessionWidgetData = {
   sessionId: number
@@ -23,6 +24,7 @@ export class PreSessionWidgetService {
   constructor(
     private readonly wird: WirdService,
     private readonly openSessionPreview: (sessionId: number) => void,
+    private readonly audio: SpiritualAudioService,
   ) {}
 
   start(): void {
@@ -116,6 +118,9 @@ export class PreSessionWidgetService {
         query: { preSessionWidget: '1' },
       })
     }
+    if (this.window && !this.window.isDestroyed()) {
+      this.audio.play('pre-session', `pre-session:${sessionId}`, this.window.webContents)
+    }
   }
 
   private readonly reposition = (): void => {
@@ -162,6 +167,7 @@ export class PreSessionWidgetService {
     this.assertSender(sender)
     if (!this.sessionId) return
     const sessionId = this.sessionId
+    this.audio.stop()
     this.closeWindow()
     this.openSessionPreview(sessionId)
   }

@@ -17,6 +17,8 @@ import { registerFocusModeIpc } from './ipc/focus-mode-ipc'
 import { registerMushafLayoutIpc } from './ipc/mushaf-layout-ipc'
 import { PreSessionWidgetService } from './services/pre-session-widget-service'
 import { registerPreSessionWidgetIpc } from './ipc/pre-session-widget-ipc'
+import { SpiritualAudioService } from './services/spiritual-audio-service'
+import { registerSpiritualAudioIpc } from './ipc/spiritual-audio-ipc'
 
 let mainWindow: BrowserWindow | null = null
 let quranDatabase: QuranDatabase | null = null
@@ -30,6 +32,7 @@ let pendingSessionId: number | null = null
 let focusModeService: FocusModeService | null = null
 let preSessionWidgetService: PreSessionWidgetService | null = null
 let pendingFocusPreview = false
+let spiritualAudioService: SpiritualAudioService | null = null
 
 function broadcastStatusChanged(): void {
   trayService?.refresh()
@@ -105,6 +108,7 @@ function openPreSessionPreview(sessionId: number): void {
 
 function openScheduledSession(sessionId: number): void {
   if (!Number.isSafeInteger(sessionId) || sessionId < 1) return
+  spiritualAudioService?.stop()
   try {
     wirdService?.openScheduledSession(sessionId)
   } catch {
@@ -203,6 +207,7 @@ async function createMainWindow(showOnReady = true): Promise<void> {
   })
 
   mainWindow.webContents.on('did-finish-load', () => {
+    spiritualAudioService?.play('app-open', 'app-open', mainWindow?.webContents)
     if (pendingSessionId !== null) {
       mainWindow?.webContents.send('wird:open-session', pendingSessionId)
     }
@@ -298,6 +303,8 @@ if (!hasSingleInstanceLock) {
     mushafLayoutDatabase = new MushafLayoutDatabase(getMushafLayoutDatabasePath())
     userDatabase = new UserDatabase(getUserDatabasePath())
     wirdService = new WirdService(quranDatabase, userDatabase)
+    spiritualAudioService = new SpiritualAudioService(wirdService)
+    registerSpiritualAudioIpc(spiritualAudioService)
     const taskScheduler = new WindowsTaskScheduler()
     const startupService = new StartupService()
     reminderService = new ReminderService(
@@ -305,6 +312,9 @@ if (!hasSingleInstanceLock) {
       taskScheduler,
       openScheduledSession,
       broadcastStatusChanged,
+      (sessionId) => {
+        spiritualAudioService?.play('notification', `notification:${sessionId}`)
+      },
     )
 
     registerWirdIpc(
@@ -318,11 +328,18 @@ if (!hasSingleInstanceLock) {
         void reminderService?.rescheduleTask()
         trayService?.refresh()
       },
+      (settings) => {
+        if (!settings.spiritualAudioEnabled) spiritualAudioService?.stop()
+      },
     )
     registerMushafLayoutIpc(mushafLayoutDatabase)
     registerReminderIpc(wirdService, reminderService, openScheduledSession)
     registerDesktopSettingsIpc(wirdService, startupService)
-    preSessionWidgetService = new PreSessionWidgetService(wirdService, openPreSessionPreview)
+    preSessionWidgetService = new PreSessionWidgetService(
+      wirdService,
+      openPreSessionPreview,
+      spiritualAudioService,
+    )
     registerPreSessionWidgetIpc(preSessionWidgetService, reminderService)
 
     const requestedPreSessionId = commandLinePreSessionId()
@@ -371,6 +388,7 @@ if (!hasSingleInstanceLock) {
   app.on('will-quit', () => {
     reminderService?.stop()
     preSessionWidgetService?.stop()
+    spiritualAudioService?.stop()
     trayService?.destroy()
     quranDatabase?.close()
     mushafLayoutDatabase?.close()
@@ -383,5 +401,6 @@ if (!hasSingleInstanceLock) {
     userDatabase = null
     focusModeService = null
     preSessionWidgetService = null
+    spiritualAudioService = null
   })
 }

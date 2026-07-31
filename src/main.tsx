@@ -2,6 +2,7 @@ import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { Toaster } from 'sonner'
 import '@fontsource-variable/reem-kufi'
+import '@/lib/audio-manager'
 
 import App from './App'
 import { PreSessionWidget } from './components/pre-session-widget/pre-session-widget'

@@ -11,11 +11,14 @@ import {
   Sun,
   Trash2,
   Type,
+  Volume2,
+  VolumeX,
 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { OrnamentDivider, toArabicDigits } from '@/components/ornaments'
 import { getSurah } from '@/lib/quran-data'
 import type { ReadingPlan, WirdSettings } from '@/lib/wird-types'
+import { audioManager } from '@/lib/audio-manager'
 
 function Row({
   title,
@@ -228,6 +231,38 @@ export function SettingsView({
           >
             {settings.notificationsEnabled ? 'مفعّلة' : 'معطّلة'}
           </Button>
+        </Row>
+
+        <Row
+          title="تشغيل الأصوات القرآنية والإيمانية"
+          description="تشغيل الآيات والتذكيرات الصوتية عند فتح وِرد ومواعيد الجلسات وإكمالها."
+        >
+          <div className="flex flex-wrap items-center gap-2">
+            <Button
+              size="sm"
+              variant={settings.spiritualAudioEnabled ? 'default' : 'secondary'}
+              aria-pressed={settings.spiritualAudioEnabled}
+              onClick={() =>
+                void onUpdateSettings({
+                  spiritualAudioEnabled: !settings.spiritualAudioEnabled,
+                })
+              }
+            >
+              {settings.spiritualAudioEnabled ? <Volume2 className="h-4 w-4" /> : <VolumeX className="h-4 w-4" />}
+              {settings.spiritualAudioEnabled ? 'مفعّلة' : 'معطّلة'}
+            </Button>
+            <Button
+              size="sm"
+              variant="outline"
+              disabled={!settings.spiritualAudioEnabled}
+              onClick={() => void audioManager.play('app-open', `audio-test:${Date.now()}`)}
+            >
+              تجربة الصوت
+            </Button>
+            <Button size="sm" variant="ghost" onClick={() => void audioManager.stop()}>
+              إيقاف الصوت
+            </Button>
+          </div>
         </Row>
 
         <Row
