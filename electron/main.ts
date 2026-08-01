@@ -1,4 +1,4 @@
-import { app, BrowserWindow, ipcMain, Notification, powerMonitor, shell } from 'electron'
+import { app, BrowserWindow, dialog, ipcMain, Notification, powerMonitor, shell } from 'electron'
 import path from 'node:path'
 import fs from 'node:fs'
 import { QuranDatabase } from './database/quran-database'
@@ -42,6 +42,7 @@ const coreIpcReadyPromise = new Promise<void>((resolve, reject) => {
   resolveCoreIpcReady = resolve
   rejectCoreIpcReady = reject
 })
+void coreIpcReadyPromise.catch(() => {})
 
 ipcMain.handle('wird:app:when-ready', () => coreIpcReadyPromise)
 ipcMain.handle('wird:get-app-version', () => app.getVersion())
@@ -413,6 +414,10 @@ if (!hasSingleInstanceLock) {
     rejectCoreIpcReady = null
     resolveCoreIpcReady = null
     console.error('Failed to initialize Wird', error)
+    dialog.showErrorBox(
+      'تعذّر تشغيل وِرد',
+      'تعذّر الوصول إلى ملفات التطبيق المطلوبة. أعد تثبيت أحدث إصدار، وإن استمرت المشكلة تواصل مع فريق المشروع.',
+    )
     app.quit()
   })
 

@@ -10,6 +10,11 @@ const databasePath = path.resolve('resources/mushaf-layout.db')
 assert(fs.existsSync(databasePath), 'mushaf-layout.db is missing')
 const db = new DatabaseSync(databasePath, { readOnly: true })
 try {
+  const journalMode = db.prepare('PRAGMA journal_mode').get().journal_mode
+  assert(journalMode === 'delete', 'mushaf-layout.db must use DELETE journal mode for Program Files')
+  assert(!fs.existsSync(`${databasePath}-wal`), 'mushaf-layout.db WAL sidecar must not be distributed')
+  assert(!fs.existsSync(`${databasePath}-shm`), 'mushaf-layout.db SHM sidecar must not be distributed')
+
   const counts = db
     .prepare(
       `SELECT
@@ -59,6 +64,7 @@ try {
   console.log(`Glyph records: ${counts.words}`)
   console.log('QPC V2 fonts: 604')
   console.log('Representative pages: passed')
+  console.log('Protected install compatibility: passed')
 } finally {
   db.close()
 }

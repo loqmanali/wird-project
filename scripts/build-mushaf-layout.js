@@ -169,7 +169,11 @@ try {
     }
   }
   db.exec('COMMIT')
-  db.exec('PRAGMA optimize')
+  db.exec(`
+    PRAGMA wal_checkpoint(TRUNCATE);
+    PRAGMA journal_mode = DELETE;
+    PRAGMA optimize;
+  `)
   db.close()
   fs.rmSync(databasePath, { force: true })
   fs.renameSync(temporaryDatabasePath, databasePath)

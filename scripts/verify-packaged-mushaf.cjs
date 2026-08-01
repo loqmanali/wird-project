@@ -25,9 +25,18 @@ if (surahCount !== 114 || ayahCount !== 6236) {
 }
 
 const database = new DatabaseSync(databasePath, { readOnly: true });
+const journalMode = database.prepare('PRAGMA journal_mode').get().journal_mode;
 const pageCount = database.prepare('SELECT COUNT(*) AS count FROM mushaf_pages').get().count;
 const glyphCount = database.prepare('SELECT COUNT(*) AS count FROM mushaf_words').get().count;
 database.close();
+
+if (journalMode !== 'delete') {
+  throw new Error(`Packaged Mushaf database uses ${journalMode} journal mode; Program Files requires delete`);
+}
+
+for (const sidecarPath of [`${databasePath}-wal`, `${databasePath}-shm`]) {
+  if (fs.existsSync(sidecarPath)) throw new Error(`Packaged database sidecar must not exist: ${sidecarPath}`);
+}
 
 if (pageCount !== 604) {
   throw new Error(`Packaged layout has ${pageCount} pages instead of 604`);
