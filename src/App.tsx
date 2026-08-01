@@ -1,21 +1,20 @@
-import { BookOpen } from 'lucide-react'
+import { useEffect, useState } from 'react'
 
 import { AppShell } from '@/components/app-shell'
 import { SetupWizard } from '@/components/setup-wizard'
+import { SplashScreen } from '@/components/splash-screen'
 import { useWird } from '@/hooks/use-wird'
 
 export default function App() {
   const wird = useWird()
+  const [minimumSplashElapsed, setMinimumSplashElapsed] = useState(false)
 
-  if (!wird.ready) {
-    return (
-      <main className="flex min-h-screen items-center justify-center bg-background">
-        <div className="flex h-14 w-14 animate-pulse items-center justify-center rounded-2xl bg-primary text-primary-foreground">
-          <BookOpen className="h-7 w-7" />
-        </div>
-      </main>
-    )
-  }
+  useEffect(() => {
+    const timer = window.setTimeout(() => setMinimumSplashElapsed(true), 4_500)
+    return () => window.clearTimeout(timer)
+  }, [])
+
+  if (!wird.ready || !minimumSplashElapsed) return <SplashScreen />
 
   if (!wird.plan) {
     return <SetupWizard onSave={wird.createPlan} />

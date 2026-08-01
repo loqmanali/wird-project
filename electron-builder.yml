@@ -20,7 +20,7 @@ extraResources:
 asar: true
 
 win:
-  icon: public/wird.ico
+  icon: public/favicon.ico
   target:
     - target: dir
       arch:

@@ -528,7 +528,7 @@ export function ReaderView({
     >
       {ritualCountdown && (
         <div className="reading-ritual" aria-live="assertive">
-          <img src="./icon.webp" alt="" />
+          <img src="./icon-with-background.svg" alt="" />
           <span>استعن بالله وابدأ</span>
           {ritualMessage && <SpiritualCard compact message={ritualMessage} />}
           <strong>{toArabicDigits(ritualCountdown)}</strong>

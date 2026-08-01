@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { BookOpen, CalendarDays, Check, Clock, FileText, ListOrdered } from 'lucide-react'
+import { CalendarDays, Check, Clock, FileText, ListOrdered } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { OrnamentDivider, StarMark, toArabicDigits } from '@/components/ornaments'
 import { SURAHS, getSurah, TOTAL_PAGES } from '@/lib/quran-data'
@@ -161,9 +161,7 @@ export function SetupWizard({
     <main className="pattern-bg min-h-screen bg-background px-4 py-8">
       <div className="page-container max-w-3xl">
         <div className="mb-7 text-center">
-          <div className="mx-auto mb-3 flex h-14 w-14 items-center justify-center rounded-2xl bg-primary text-primary-foreground">
-            <BookOpen className="h-7 w-7" />
-          </div>
+          <img className="setup-brand-logo mx-auto mb-3" src="./icon-with-background.svg" alt="وِرد" />
           <div className="flex items-center justify-center gap-2">
             <h1 className="text-2xl font-bold text-foreground">إعداد خطة الورد</h1>
             <StarMark className="text-gold" />

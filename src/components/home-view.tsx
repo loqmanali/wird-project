@@ -103,7 +103,7 @@ export function HomeView({
     <div className="home-view">
       {ritualCountdown && (
         <div className="reading-ritual" aria-live="assertive">
-          <img src="./icon.webp" alt="" />
+          <img src="./icon-with-background.svg" alt="" />
           <span>استعن بالله وابدأ</span>
           <strong>{toArabicDigits(ritualCountdown)}</strong>
         </div>

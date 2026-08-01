@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { BookOpen, X } from 'lucide-react'
+import { X } from 'lucide-react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { toArabicDigits } from '@/components/ornaments'
@@ -72,7 +72,7 @@ export function PreSessionWidget() {
         <X />
       </button>
       <header className="pre-widget-brand">
-        <span><BookOpen /></span>
+        <img src="./icon-with-background.svg" alt="" />
         <div><strong>وِرد</strong><small>تذكير لطيف</small></div>
       </header>
 

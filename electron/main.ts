@@ -69,8 +69,8 @@ function getMushafLayoutDatabasePath(): string {
 
 function getTrayIconPath(): string {
   return app.isPackaged
-    ? path.join(app.getAppPath(), 'dist', 'icon-512.png')
-    : path.join(app.getAppPath(), 'public', 'icon-512.png')
+    ? path.join(app.getAppPath(), 'dist', 'favicon-32x32.png')
+    : path.join(app.getAppPath(), 'public', 'favicon-32x32.png')
 }
 
 function commandLineSessionId(argv = process.argv): number | null {
@@ -161,8 +161,8 @@ async function createMainWindow(showOnReady = true): Promise<void> {
     show: false,
     backgroundColor: '#1e2023',
     icon: app.isPackaged
-      ? path.join(app.getAppPath(), 'dist', 'icon-512.png')
-      : path.join(app.getAppPath(), 'public', 'icon-512.png'),
+      ? path.join(app.getAppPath(), 'dist', 'android-chrome-512x512.png')
+      : path.join(app.getAppPath(), 'public', 'android-chrome-512x512.png'),
     autoHideMenuBar: true,
     webPreferences: {
       preload: path.join(__dirname, 'preload.js'),
@@ -175,7 +175,10 @@ async function createMainWindow(showOnReady = true): Promise<void> {
   protectNavigation(mainWindow)
 
   mainWindow.once('ready-to-show', () => {
-    if (showOnReady) mainWindow?.show()
+    if (showOnReady) {
+      mainWindow?.maximize()
+      mainWindow?.show()
+    }
   })
 
   mainWindow.on('closed', () => {

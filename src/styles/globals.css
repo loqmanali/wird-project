@@ -6,6 +6,7 @@
 @import './mushaf.css';
 @import './mushaf-responsive.css';
 @import './experience.css';
+@import './splash-screen.css';
 
 @font-face {
   font-family: 'IBM Plex Arabic';

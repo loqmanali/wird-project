@@ -84,17 +84,15 @@ body:has(.pre-widget),
   gap: .65rem;
 }
 
-.pre-widget-brand > span {
-  display: grid;
+.pre-widget-brand > img {
+  display: block;
   width: 2.5rem;
   height: 2.5rem;
-  place-items: center;
-  border-radius: .8rem;
-  background: var(--primary);
-  color: var(--primary-foreground);
+  border-radius: .72rem;
+  object-fit: contain;
+  box-shadow: 0 8px 20px rgb(0 0 0 / .12);
 }
 
-.pre-widget-brand svg { width: 1.3rem; }
 .pre-widget-brand div { display: flex; flex-direction: column; }
 .pre-widget-brand strong { font: 700 1.12rem 'Thmanyah Widget Display', serif; }
 .pre-widget-brand small { color: var(--muted-foreground); }

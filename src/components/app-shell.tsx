@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { BarChart3, BookOpen, Home, Moon, Settings2, Sparkles, Sun } from 'lucide-react'
+import { BarChart3, BookOpen, Home, Moon, Settings2, Sun } from 'lucide-react'
 import { SetupWizard } from '@/components/setup-wizard'
 import { ReaderView } from '@/components/reader-view'
 import { StatsView } from '@/components/stats-view'
@@ -54,7 +54,7 @@ export function AppShell({ wird }: { wird: ReturnType<typeof useWird> }) {
     >
       <aside className="app-side-rail">
         <button className="side-rail-brand" type="button" onClick={() => setView('home')} aria-label="وِرد">
-          <span><Sparkles /></span>
+          <img src="./icon-logo-white-gold.svg" alt="" />
           <b>ورد</b>
         </button>
 
