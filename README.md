@@ -18,7 +18,7 @@
 
 > **كل يوم، خطوة أقرب.**
 
-[المزايا](#المزايا) · [التثبيت](#التشغيل-للمطورين) · [البنية التقنية](#البنية-التقنية) · [الاختبارات](#الاختبارات) · [المساهمة](#المساهمة)
+[المزايا](#المزايا) · [التشغيل](#التشغيل-للمطورين) · [البنية التقنية](#البنية-التقنية) · [المساهمة](#المساهمة) · [الترخيص](#الترخيص)
 
 </div>
 
@@ -151,16 +151,6 @@
 | التخزين | `node:sqlite` | قاعدة المستخدم وقواعد بيانات القرآن والتخطيط |
 | الحزمة | electron-builder | تجهيز نسخة Windows غير المثبتة حاليًا |
 
-```mermaid
-flowchart LR
-  UI[React Renderer] -->|IPC محدود عبر Preload| MAIN[Electron Main]
-  MAIN --> USER[(user.db)]
-  MAIN --> QURAN[(quran.db)]
-  MAIN --> LAYOUT[(mushaf-layout.db)]
-  MAIN --> WIN[Windows Notifications / Tray / Task Scheduler]
-  UI --> ASSETS[خطوط وأصوات وهوية محلية]
-```
-
 ### فصل قواعد البيانات
 
 - `resources/quran.db`: مصدر الحقيقة لنص القرآن وبيانات السور والآيات.
@@ -236,9 +226,7 @@ npm run dev
 
 > تفعيل الخيار السابق قد ينشئ مهام مجدولة حقيقية على جهاز Windows. استخدمه في بيئة اختبار واعية فقط.
 
-## البناء
-
-### بناء الواجهة وElectron
+## البناء والأوامر الأساسية
 
 ```bash
 npm run build
@@ -249,71 +237,12 @@ npm run build
 - `dist/`: واجهة Vite مع الأصول المحلية.
 - `electron/dist/`: ملفات Electron المترجمة.
 
-### معاينة واجهة Production
-
-```bash
-npm run preview
-```
-
-### التحقق من نسخة Windows غير المثبتة
-
-```bash
-npm run package:test
-```
-
-يتحقق هذا الأمر من قاعدتي القرآن والتخطيط، يبني المشروع، ثم ينشئ نسخة غير مثبتة داخل `release/win-unpacked`. لا يوجد Installer نهائي أو Auto Update أو Code Signing في المرحلة الحالية.
-
-## الأوامر المتاحة
-
 | الأمر | الوصف |
 |---|---|
 | `npm run dev` | تشغيل Vite وElectron معًا |
 | `npm run dev:web` | تشغيل واجهة Vite فقط |
-| `npm run dev:electron` | بناء وتشغيل Electron على خادم Vite الحالي |
 | `npm run build` | بناء الواجهة وعملية Electron |
-| `npm run build:web` | فحص TypeScript وبناء Vite |
-| `npm run build:electron` | ترجمة ملفات Electron |
-| `npm run preview` | معاينة بناء Vite |
-| `npm run quran:verify` | التحقق من سلامة قاعدة القرآن |
-| `npm run quran:build` | إعادة بناء `quran.db` من ملفات XML المصدر |
-| `npm run mushaf:verify` | التحقق من قاعدة تخطيط المصحف |
-| `npm run mushaf:build` | إعادة توليد قاعدة التخطيط؛ قد يحتاج إلى الإنترنت |
-| `npm run phase2:test` | اختبارات الجلسات والتقدم والإعدادات |
-| `npm run phase3:test` | اختبارات الإشعارات والتأجيل والتكامل المكتبي |
-| `npm run phase4:test` | اختبارات تجربة التركيز والاستجابة |
-| `npm run focus-integration:test` | اختبار تكامل وضع التركيز داخل Electron |
-| `npm run phase5:test` | اختبارات المصحف والتخطيط |
-| `npm run phase6:test` | اختبارات ودجة ما قبل الجلسة |
-| `npm run phase6-01:test` | اختبارات البطاقات الإيمانية |
-| `npm run spiritual-audio:test` | اختبارات ملفات ومدير الصوت المحلي |
-| `npm run windows-integration:test` | اختبار تكامل Windows الفعلي |
-| `npm run package:test` | اختبار نسخة Windows غير المثبتة |
-| `npm run package:mushaf:verify` | التحقق من قاعدة التخطيط داخل نسخة مجمعة موجودة |
-| `npm run phase5:capture` | إنشاء لقطات مراجعة للمصحف |
-| `npm run phase6:capture` | إنشاء لقطات مراجعة لودجة ما قبل الجلسة |
-| `npm run readme:capture` | إعادة إنشاء لقطات README ببيانات اختبار معزولة |
-
-## الاختبارات
-
-قبل إرسال Pull Request، شغّل الحد الأدنى التالي:
-
-```bash
-npm run build
-```
-
-ثم شغّل الاختبارات المرتبطة بالجزء الذي غيّرته. للتغييرات الواسعة:
-
-```bash
-npm run phase2:test
-npm run phase3:test
-npm run phase4:test
-npm run phase5:test
-npm run phase6:test
-npm run phase6-01:test
-npm run spiritual-audio:test
-```
-
-اختبار `windows-integration:test` قد يتفاعل مع إعدادات Windows والإشعارات والمهام المجدولة؛ لا تشغّله إلا على جهاز اختبار مناسب.
+| `npm run preview` | معاينة بناء الواجهة محليًا |
 
 ## بيانات القرآن والمصحف
 
@@ -360,7 +289,7 @@ npm run spiritual-audio:test
 
 3. ثبّت الاعتماديات وشغّل المشروع.
 4. نفّذ تغييرًا محدودًا وواضحًا.
-5. شغّل `npm run build` والاختبارات المرتبطة.
+5. شغّل `npm run build` للتأكد من سلامة التغيير.
 6. افتح Pull Request يشرح المشكلة والحل وطريقة التحقق.
 
 ### قواعد مهمة للمساهمات
