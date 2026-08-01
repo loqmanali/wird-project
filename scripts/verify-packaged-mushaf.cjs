@@ -24,7 +24,7 @@ if (pageCount !== 604) {
 }
 
 const packagedFiles = asar.listPackage(asarPath);
-const fontPattern = /^\\dist\\quran-fonts\\v2\\p(\d+)\.woff2$/;
+const fontPattern = /^\\dist\\qpc-v2\\p(\d+)\.woff$/;
 const packagedFonts = packagedFiles.filter((entry) => {
   const match = entry.match(fontPattern);
   if (!match) return false;
@@ -33,7 +33,7 @@ const packagedFonts = packagedFiles.filter((entry) => {
 });
 
 if (packagedFonts.length !== 604) {
-  throw new Error(`Packaged app has ${packagedFonts.length} QCF V2 fonts instead of 604`);
+  throw new Error(`Packaged app has ${packagedFonts.length} QPC V2 fonts instead of 604`);
 }
 
 console.log(`Packaged Mushaf verified: ${pageCount} pages, ${glyphCount} glyph records, ${packagedFonts.length} fonts.`);

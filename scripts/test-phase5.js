@@ -100,7 +100,7 @@ try {
   console.log('Pre-start ayah protection: passed')
   console.log('At-Tawbah basmala exclusion: passed')
   console.log('1200px responsive breakpoint: passed')
-  console.log('QCF fixed-line rendering contract: passed')
+  console.log('QPC V2 fixed-line rendering contract: passed')
   console.log('Immediate fresh-session completion selection: passed')
   console.log('Next-session date details: passed')
   console.log('Button-based page navigation: passed')

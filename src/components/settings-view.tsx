@@ -320,7 +320,57 @@ export function SettingsView({
         </Row>
       </div>
 
-      <p className="mt-6 text-center text-xs text-muted-foreground">
+      <div className="mt-6 rounded-2xl border border-border bg-card p-5">
+        <div className="flex items-start gap-3">
+          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">
+            <Info className="h-5 w-5" />
+          </span>
+          <div>
+            <h3 className="font-semibold text-foreground">حول البرنامج — خط المصحف</h3>
+            <p className="mt-1 text-sm leading-7 text-muted-foreground">
+              يستخدم وِرد خطوط QPC V2 لعرض صفحات مصحف المدينة. طوّر الخط مجمع الملك فهد لطباعة المصحف الشريف اعتمادًا على خط عثمان طه، وتم الحصول عليه من مكتبة QUL المطوّرة من Tarteel.
+            </p>
+            <p className="mt-2 text-xs leading-6 text-muted-foreground">
+              ملفات الخط موارد تابعة لطرف ثالث، ولا يشملها ترخيص كود وِرد.
+            </p>
+            <a
+              href="https://qul.tarteel.ai/resources/font/249"
+              target="_blank"
+              rel="noreferrer"
+              className="mt-3 inline-flex text-sm font-medium text-primary underline-offset-4 hover:underline"
+            >
+              فتح صفحة المورد الرسمية
+            </a>
+          </div>
+        </div>
+      </div>
+
+      <div className="mt-4 rounded-2xl border border-border bg-card p-5">
+        <div className="flex items-start gap-3">
+          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">
+            <Volume2 className="h-5 w-5" />
+          </span>
+          <div>
+            <h3 className="font-semibold text-foreground">حول البرنامج — التلاوات القرآنية</h3>
+            <p className="mt-1 text-sm leading-7 text-muted-foreground">
+              التلاوات القرآنية بصوت الشيخ سعد الغامدي، والمصدر EveryAyah — مجموعة Ghamadi 40kbps.
+            </p>
+            <p className="mt-2 text-xs leading-6 text-muted-foreground">
+              جميع حقوق التسجيلات تعود إلى القارئ وأصحاب الحقوق، ولا يشملها ترخيص كود وِرد، ولا يدّعي المشروع ملكيتها. تُستخدم المقاطع كتذكيرات قرآنية مجانية داخل التطبيق فقط.
+            </p>
+            <a
+              href="https://everyayah.com/recitations_ayat.html"
+              target="_blank"
+              rel="noreferrer"
+              className="mt-3 inline-flex text-sm font-medium text-primary underline-offset-4 hover:underline"
+            >
+              فتح صفحة مصدر التلاوات
+            </a>
+          </div>
+        </div>
+      </div>
+
+      <p className="mt-4 text-center text-xs text-muted-foreground">
         نص القرآن الكريم: Tanzil Project — Uthmani 1.1
       </p>
     </div>

@@ -1,7 +1,21 @@
 {
   "name": "wird-desktop",
   "version": "0.1.0",
+  "description": "تطبيق سطح مكتب عربي لتنظيم الورد القرآني وجلسات القراءة دون اتصال بالإنترنت.",
   "license": "MIT",
+  "author": "Mohammad Zhour",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/abu-ayesh/wird-project.git"
+  },
+  "homepage": "https://github.com/abu-ayesh/wird-project#readme",
+  "bugs": {
+    "url": "https://github.com/abu-ayesh/wird-project/issues"
+  },
+  "engines": {
+    "node": ">=22",
+    "npm": ">=10"
+  },
   "private": true,
   "type": "module",
   "main": "electron/dist/main.js",
@@ -16,6 +30,8 @@
     "quran:verify": "node scripts/verify-quran-db.js",
     "mushaf:build": "node scripts/build-mushaf-layout.js",
     "mushaf:verify": "node scripts/verify-mushaf-layout.js",
+    "qpc:manifest": "node scripts/build-qpc-v2-manifest.js",
+    "qpc:verify": "node scripts/verify-qpc-v2.js",
     "phase2:test": "npm run build:electron && node scripts/test-phase2.js",
     "phase3:test": "npm run build:electron && node scripts/test-phase3.js",
     "phase4:test": "npm run build && node scripts/test-phase4.js",

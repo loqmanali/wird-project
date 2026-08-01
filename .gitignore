@@ -22,3 +22,7 @@ release-phase5-pre-contrast-fix
 release-correction-final
 release-phase5-before-exact-layout
 release-session-fix
+
+# SQLite runtime sidecar files
+*.db-shm
+*.db-wal

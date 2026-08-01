@@ -1,13 +1,16 @@
 const loadedFonts = new Map<number, Promise<string>>()
 
 export function loadMushafPageFont(pageNumber: number): Promise<string> {
+  if (!Number.isInteger(pageNumber) || pageNumber < 1 || pageNumber > 604) {
+    return Promise.reject(new Error(`رقم صفحة المصحف غير صالح: ${pageNumber}`))
+  }
   const existing = loadedFonts.get(pageNumber)
   if (existing) return existing
-  const fontName = `QCF-Page-${pageNumber}`
+  const fontName = `QPCV2-Page-${pageNumber}`
   const loading = new Promise<string>((resolve, reject) => {
     const face = new FontFace(
       fontName,
-      `url('./quran-fonts/v2/p${pageNumber}.woff2') format('woff2')`,
+      `url('./qpc-v2/p${pageNumber}.woff') format('woff')`,
       { display: 'block' },
     )
     face
@@ -23,4 +26,12 @@ export function loadMushafPageFont(pageNumber: number): Promise<string> {
   })
   loadedFonts.set(pageNumber, loading)
   return loading
+}
+
+export function preloadMushafPageFonts(pageNumber: number): void {
+  for (const adjacentPage of [pageNumber - 1, pageNumber + 1]) {
+    if (adjacentPage >= 1 && adjacentPage <= 604) {
+      void loadMushafPageFont(adjacentPage).catch(() => undefined)
+    }
+  }
 }

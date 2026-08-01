@@ -3,13 +3,11 @@ import path from 'node:path'
 import { DatabaseSync } from 'node:sqlite'
 
 const API_BASE = 'https://api.quran.com/api/v4'
-const FONT_BASE = 'https://verses.quran.foundation/fonts/quran/hafs/v2/woff2'
 const databasePath = path.resolve('resources/mushaf-layout.db')
 const temporaryDatabasePath = `${databasePath}.tmp`
-const fontsDirectory = path.resolve('public/quran-fonts/v2')
+const fontsDirectory = path.resolve('public/qpc-v2')
 const sourceFile = path.resolve('resources/MUSHAF_LAYOUT_SOURCE.md')
 
-fs.mkdirSync(fontsDirectory, { recursive: true })
 fs.rmSync(temporaryDatabasePath, { force: true })
 
 async function fetchJson(url, attempts = 4) {
@@ -36,14 +34,11 @@ async function fetchPage(pageNumber) {
   return { pageNumber, verses }
 }
 
-async function downloadFont(pageNumber) {
-  const destination = path.join(fontsDirectory, `p${pageNumber}.woff2`)
-  if (fs.existsSync(destination) && fs.statSync(destination).size > 1000) return
-  const response = await fetch(`${FONT_BASE}/p${pageNumber}.woff2`)
-  if (!response.ok) throw new Error(`Missing QCF font p${pageNumber}: ${response.status}`)
-  const bytes = Buffer.from(await response.arrayBuffer())
-  if (bytes.length < 1000) throw new Error(`Invalid QCF font p${pageNumber}`)
-  fs.writeFileSync(destination, bytes)
+function verifyLocalFont(pageNumber) {
+  const fontPath = path.join(fontsDirectory, `p${pageNumber}.woff`)
+  if (!fs.existsSync(fontPath) || fs.statSync(fontPath).size < 1000) {
+    throw new Error(`Missing or invalid QPC V2 font p${pageNumber}.woff`)
+  }
 }
 
 async function mapConcurrent(items, concurrency, task) {
@@ -123,7 +118,7 @@ const pageNumbers = Array.from({ length: 604 }, (_, index) => index + 1)
 let wordCount = 0
 
 try {
-  await mapConcurrent(pageNumbers, 8, downloadFont)
+  pageNumbers.forEach(verifyLocalFont)
   const downloadedPages = new Map()
   await mapConcurrent(pageNumbers, 6, async (pageNumber) => {
     downloadedPages.set(pageNumber, await fetchPage(pageNumber))
@@ -133,7 +128,7 @@ try {
   db.exec('BEGIN IMMEDIATE')
   for (const pageNumber of pageNumbers) {
     const { verses } = downloadedPages.get(pageNumber)
-    insertPage.run(pageNumber, `quran-fonts/v2/p${pageNumber}.woff2`)
+    insertPage.run(pageNumber, `qpc-v2/p${pageNumber}.woff`)
     for (let line = 1; line <= 15; line += 1) {
       insertLine.run(pageNumber, line, pageNumber === 1 ? 'centered' : 'normal', null, null)
     }
@@ -182,14 +177,18 @@ try {
     sourceFile,
     `# Mushaf layout source
 
-- Word layout: Quran.com API v4 (\`${API_BASE}\`), Mushaf 1 / QCF V2.
-- Fonts: Quran Foundation QCF V2 CDN (\`${FONT_BASE}\`).
+- Word layout: Quran.com API v4 (\`${API_BASE}\`), Mushaf 1 / QPC V2 glyph data.
+- Fonts: QPC V2 Font from Quranic Universal Library (QUL), developed by Tarteel.
+- Font resource: https://qul.tarteel.ai/resources/font/249
+- Original font developer: King Fahd Complex for the Printing of the Holy Quran.
+- Calligraphy basis: Usman Taha.
+- Font files: 604 local WOFF files in \`public/qpc-v2\`.
 - Generated: ${new Date().toISOString()}
 - Pages: 604
 - Words and verse-end glyphs: ${wordCount}
 - Runtime network access: none
 
-The QCF data is used only for page rendering. \`resources/quran.db\` remains the
+The QPC V2 glyph data is used only for page rendering. \`resources/quran.db\` remains the
 source of truth for ayah text, reading progress, searching, and session logic.
 `,
     'utf8',

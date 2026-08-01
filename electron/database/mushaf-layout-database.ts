@@ -47,7 +47,8 @@ export class MushafLayoutDatabase {
       .all(pageNumber) as Array<Record<string, unknown>>
     return {
       ...page,
-      fontName: `QCF-Page-${pageNumber}`,
+      fontFile: `qpc-v2/p${pageNumber}.woff`,
+      fontName: `QPCV2-Page-${pageNumber}`,
       lines: lines.map((line) => ({
         lineNumber: Number(line.lineNumber),
         lineType: line.lineType,

@@ -35,6 +35,7 @@ export function AppShell({ wird }: { wird: ReturnType<typeof useWird> }) {
     return (
       <SetupWizard
         initial={wird.plan}
+        onCancel={() => setEditing(false)}
         onSave={async (plan) => {
           await wird.createPlan(plan)
           setEditing(false)

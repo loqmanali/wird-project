@@ -3,7 +3,7 @@ import { AlertCircle, Loader2 } from 'lucide-react'
 import { toArabicDigits } from '@/components/ornaments'
 import type { MushafPageLayout } from '@/lib/wird-types'
 import { MushafLine } from './mushaf-line'
-import { loadMushafPageFont } from './mushaf-page-font'
+import { loadMushafPageFont, preloadMushafPageFonts } from './mushaf-page-font'
 
 export function MushafPageCanvas({ layout, selectedVerseKey, startVerseKey, startGlobal, verseGlobals, onSelect }: {
   layout: MushafPageLayout
@@ -17,6 +17,7 @@ export function MushafPageCanvas({ layout, selectedVerseKey, startVerseKey, star
   useEffect(() => {
     let cancelled = false
     setFontState('loading')
+    preloadMushafPageFonts(layout.pageNumber)
     void loadMushafPageFont(layout.pageNumber)
       .then(() => !cancelled && setFontState('ready'))
       .catch(() => !cancelled && setFontState('error'))
@@ -34,7 +35,7 @@ export function MushafPageCanvas({ layout, selectedVerseKey, startVerseKey, star
     )
   }
   if (fontState === 'error') {
-    return <div className="mushaf-page-state is-error"><AlertCircle />تعذر تحميل خط QCF الخاص بهذه الصفحة.</div>
+    return <div className="mushaf-page-state is-error"><AlertCircle />تعذر تحميل خط QPC V2 الخاص بهذه الصفحة.</div>
   }
   return (
     <article

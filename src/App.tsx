@@ -17,7 +17,7 @@ export default function App() {
   if (!wird.ready || !minimumSplashElapsed) return <SplashScreen />
 
   if (!wird.plan) {
-    return <SetupWizard onSave={wird.createPlan} />
+    return <SetupWizard onSave={wird.createPlan} onCancel={() => window.close()} />
   }
 
   return <AppShell wird={wird} />

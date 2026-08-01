@@ -431,7 +431,7 @@
   display: none;
 }
 
-/* QCF V2 exact-line canvas. Responsive scaling changes the canvas size only. */
+/* QPC V2 exact-line canvas. Responsive scaling changes the canvas size only. */
 .qcf-spread {
   min-height: 0;
   align-items: start;
