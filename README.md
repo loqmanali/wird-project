@@ -12,6 +12,7 @@
 [![React](https://img.shields.io/badge/React-19-149ECA?style=for-the-badge&logo=react&logoColor=white)](https://react.dev/)
 [![TypeScript](https://img.shields.io/badge/TypeScript-5.7-3178C6?style=for-the-badge&logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
 [![Offline First](https://img.shields.io/badge/Offline-First-D7B646?style=for-the-badge)](#الخصوصية-والعمل-دون-إنترنت)
+[![الترخيص](https://img.shields.io/badge/الترخيص-MIT-104F2A?style=for-the-badge)](./LICENSE)
 
 <br />
 
@@ -40,17 +41,25 @@
 
 <div align="center">
 
-| المصحف — الوضع الفاتح | المصحف — الوضع الداكن |
-|---|---|
-| <img src="./artifacts/phase5/mushaf-two-pages-light.png" alt="المصحف في الوضع الفاتح" width="520" /> | <img src="./artifacts/phase5/mushaf-two-pages-dark.png" alt="المصحف في الوضع الداكن" width="520" /> |
+### شاشة البداية
 
-| وضع التركيز | ودجة ما قبل الجلسة |
+<img src="./artifacts/readme/splash-screen.png" alt="شاشة بداية وِرد" width="920" />
+
+### الواجهة الرئيسية
+
+<img src="./artifacts/readme/home.png" alt="الواجهة الرئيسية لتطبيق وِرد" width="920" />
+
+### المصحف
+
+<img src="./artifacts/readme/reader.png" alt="قارئ المصحف في تطبيق وِرد" width="920" />
+
+### الإعدادات وإعداد الجلسات
+
+| صفحة الإعدادات | صفحة إعداد وإضافة الجلسات |
 |---|---|
-| <img src="./artifacts/phase5/mushaf-fullscreen.png" alt="وضع القراءة المركزة" width="520" /> | <img src="./artifacts/phase6/pre-session-widget-light.png" alt="ودجة ما قبل الجلسة" width="360" /> |
+| <img src="./artifacts/readme/settings.png" alt="صفحة إعدادات تطبيق وِرد" width="520" /> | <img src="./artifacts/readme/session-setup.png" alt="صفحة إعداد جلسات الورد" width="520" /> |
 
 </div>
-
-> قد تختلف بعض التفاصيل البصرية في اللقطات عن أحدث نسخة أثناء استمرار التطوير.
 
 ## المزايا
 
@@ -282,6 +291,7 @@ npm run package:test
 | `npm run package:mushaf:verify` | التحقق من قاعدة التخطيط داخل نسخة مجمعة موجودة |
 | `npm run phase5:capture` | إنشاء لقطات مراجعة للمصحف |
 | `npm run phase6:capture` | إنشاء لقطات مراجعة لودجة ما قبل الجلسة |
+| `npm run readme:capture` | إعادة إنشاء لقطات README ببيانات اختبار معزولة |
 
 ## الاختبارات
 
@@ -388,15 +398,11 @@ npm run spiritual-audio:test
 
 ## الترخيص
 
-⚠️ **لم يُضف ملف `LICENSE` إلى المستودع بعد.** وجود الشيفرة على GitHub وحده لا يجعل المشروع مفتوح المصدر قانونيًا ولا يمنح الآخرين تلقائيًا حق الاستخدام أو التعديل أو إعادة التوزيع.
+هذا المشروع متاح بموجب [ترخيص MIT](./LICENSE)، وحقوق النشر محفوظة © 2026 لـ **Mohammad Zhour**.
 
-قبل الإعلان العام عن المشروع، اختر ترخيصًا مناسبًا وأضف ملف `LICENSE`. من الخيارات الشائعة:
+يسمح الترخيص باستخدام الشيفرة وتعديلها وتوزيعها، بما في ذلك الاستخدام التجاري، مع إبقاء إشعار حقوق النشر ونص الترخيص ضمن النسخ أو الأجزاء الجوهرية من المشروع.
 
-- **MIT**: بسيط ومتساهل ويسمح بالاستخدام التجاري مع حفظ إشعار الحقوق.
-- **Apache-2.0**: متساهل مع بنود صريحة متعلقة ببراءات الاختراع.
-- **GPL-3.0**: يضمن بقاء الأعمال المشتقة مفتوحة المصدر عند التوزيع.
-
-يجب أن يشمل قرار الترخيص مراجعة حقوق الشعار والخطوط وملفات الصوت وبيانات القرآن وتخطيط المصحف، لأنها قد تخضع لشروط مستقلة عن ترخيص الشيفرة.
+> يشمل ترخيص MIT الشيفرة التي يملكها المشروع. قد تخضع بيانات القرآن وخطوط المصحف والملفات الصوتية وغيرها من أصول الجهات الخارجية لشروط أو تراخيص مستقلة موضحة في مصادرها، ويجب احترامها عند إعادة التوزيع.
 
 ---
 

@@ -1,6 +1,7 @@
 {
   "name": "wird-desktop",
   "version": "0.1.0",
+  "license": "MIT",
   "private": true,
   "type": "module",
   "main": "electron/dist/main.js",
@@ -25,6 +26,7 @@
     "phase6-01:test": "npm run build && node scripts/test-phase6-01.js",
     "spiritual-audio:test": "npm run build && node scripts/test-spiritual-audio.js",
     "phase6:capture": "npm run build && node scripts/run-electron.cjs scripts/capture-phase6.cjs",
+    "readme:capture": "npm run build && node scripts/run-electron.cjs scripts/capture-readme.cjs",
     "windows-integration:test": "npm run build:electron && cross-env WIRD_ENABLE_TASK_SCHEDULER=1 node scripts/run-electron.cjs scripts/test-windows-integration.cjs",
     "package:test": "npm run quran:verify && npm run mushaf:verify && npm run build && electron-builder --win --x64 --dir && npm run package:mushaf:verify",
     "package:mushaf:verify": "node scripts/verify-packaged-mushaf.cjs release/win-unpacked",
