@@ -33,6 +33,23 @@ let focusModeService: FocusModeService | null = null
 let preSessionWidgetService: PreSessionWidgetService | null = null
 let pendingFocusPreview = false
 let spiritualAudioService: SpiritualAudioService | null = null
+let coreIpcReady = false
+let showMainAfterInitialization = false
+let pendingPreSessionId: number | null = null
+let resolveCoreIpcReady: (() => void) | null = null
+let rejectCoreIpcReady: ((reason?: unknown) => void) | null = null
+const coreIpcReadyPromise = new Promise<void>((resolve, reject) => {
+  resolveCoreIpcReady = resolve
+  rejectCoreIpcReady = reject
+})
+
+ipcMain.handle('wird:app:when-ready', () => coreIpcReadyPromise)
+ipcMain.handle('wird:get-app-version', () => app.getVersion())
+ipcMain.handle('wird:desktop:consume-pending-session', () => {
+  const sessionId = pendingSessionId
+  pendingSessionId = null
+  return sessionId
+})
 
 function broadcastStatusChanged(): void {
   trayService?.refresh()
@@ -273,11 +290,19 @@ if (!hasSingleInstanceLock) {
 } else {
   app.on('second-instance', (_event, argv) => {
     const preSessionId = commandLinePreSessionId(argv)
+    const sessionId = commandLineSessionId(argv)
+
+    if (!coreIpcReady) {
+      if (preSessionId) pendingPreSessionId = preSessionId
+      else if (sessionId) pendingSessionId = sessionId
+      else showMainAfterInitialization = true
+      return
+    }
+
     if (preSessionId) {
       void preSessionWidgetService?.checkNow(preSessionId)
       return
     }
-    const sessionId = commandLineSessionId(argv)
     if (sessionId) openScheduledSession(sessionId)
     else {
       showMainWindow()
@@ -294,13 +319,6 @@ if (!hasSingleInstanceLock) {
 
   app.whenReady().then(async () => {
     app.setAppUserModelId('com.wird.desktop')
-
-    ipcMain.handle('wird:get-app-version', () => app.getVersion())
-    ipcMain.handle('wird:desktop:consume-pending-session', () => {
-      const sessionId = pendingSessionId
-      pendingSessionId = null
-      return sessionId
-    })
 
     quranDatabase = new QuranDatabase(getQuranDatabasePath())
     mushafLayoutDatabase = new MushafLayoutDatabase(getMushafLayoutDatabasePath())
@@ -345,10 +363,15 @@ if (!hasSingleInstanceLock) {
     )
     registerPreSessionWidgetIpc(preSessionWidgetService, reminderService)
 
-    const requestedPreSessionId = commandLinePreSessionId()
-    if (!requestedPreSessionId) await createMainWindow()
     focusModeService = new FocusModeService(() => mainWindow)
     registerFocusModeIpc(focusModeService)
+    coreIpcReady = true
+    resolveCoreIpcReady?.()
+    resolveCoreIpcReady = null
+    rejectCoreIpcReady = null
+
+    const requestedPreSessionId = commandLinePreSessionId()
+    if (!requestedPreSessionId || showMainAfterInitialization) await createMainWindow()
 
     trayService = new TrayService(
       getTrayIconPath(),
@@ -369,15 +392,28 @@ if (!hasSingleInstanceLock) {
       void preSessionWidgetService?.checkNow()
     })
 
-    if (requestedPreSessionId) await preSessionWidgetService.checkNow(requestedPreSessionId)
-    const requestedSessionId = commandLineSessionId()
+    const preSessionId = requestedPreSessionId ?? pendingPreSessionId
+    pendingPreSessionId = null
+    if (preSessionId) await preSessionWidgetService.checkNow(preSessionId)
+    const requestedSessionId = commandLineSessionId() ?? pendingSessionId
     if (requestedSessionId) openScheduledSession(requestedSessionId)
+    if (showMainAfterInitialization) {
+      showMainAfterInitialization = false
+      showMainWindow()
+      mainWindow?.flashFrame(true)
+    }
 
     app.on('activate', () => {
       if (BrowserWindow.getAllWindows().length === 0) {
         void createMainWindow()
       }
     })
+  }).catch((error) => {
+    rejectCoreIpcReady?.(error)
+    rejectCoreIpcReady = null
+    resolveCoreIpcReady = null
+    console.error('Failed to initialize Wird', error)
+    app.quit()
   })
 
   app.on('window-all-closed', () => {

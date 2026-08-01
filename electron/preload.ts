@@ -1,14 +1,20 @@
 import { contextBridge, ipcRenderer } from 'electron'
 
+const mainReady = ipcRenderer.invoke('wird:app:when-ready')
+
+function invokeWhenReady<T>(channel: string, ...args: unknown[]): Promise<T> {
+  return mainReady.then(() => ipcRenderer.invoke(channel, ...args) as Promise<T>)
+}
+
 contextBridge.exposeInMainWorld('wirdDesktop', {
   isElectron: true,
-  getVersion: (): Promise<string> => ipcRenderer.invoke('wird:get-app-version'),
+  getVersion: (): Promise<string> => invokeWhenReady('wird:get-app-version'),
 })
 
 contextBridge.exposeInMainWorld('wird', {
   audio: {
-    play: (sound: string, eventId: string) => ipcRenderer.invoke('wird:audio:play', sound, eventId),
-    stop: () => ipcRenderer.invoke('wird:audio:stop'),
+    play: (sound: string, eventId: string) => invokeWhenReady('wird:audio:play', sound, eventId),
+    stop: () => invokeWhenReady('wird:audio:stop'),
     onCommand: (callback: (command: unknown) => void) => {
       const listener = (_event: Electron.IpcRendererEvent, command: unknown) => callback(command)
       ipcRenderer.on('wird:audio:command', listener)
@@ -16,59 +22,59 @@ contextBridge.exposeInMainWorld('wird', {
     },
   },
   mushaf: {
-    getPageLayout: (page: number) => ipcRenderer.invoke('wird:mushaf:get-page-layout', page),
+    getPageLayout: (page: number) => invokeWhenReady('wird:mushaf:get-page-layout', page),
     getPagesLayout: (pages: number[]) =>
-      ipcRenderer.invoke('wird:mushaf:get-pages-layout', pages),
+      invokeWhenReady('wird:mushaf:get-pages-layout', pages),
   },
   quran: {
-    getSurahs: () => ipcRenderer.invoke('wird:quran:get-surahs'),
-    getPage: (page: number) => ipcRenderer.invoke('wird:quran:get-page', page),
-    getPages: (pages: number[]) => ipcRenderer.invoke('wird:quran:get-pages', pages),
+    getSurahs: () => invokeWhenReady('wird:quran:get-surahs'),
+    getPage: (page: number) => invokeWhenReady('wird:quran:get-page', page),
+    getPages: (pages: number[]) => invokeWhenReady('wird:quran:get-pages', pages),
     getAyah: (surah: number, ayah: number) =>
-      ipcRenderer.invoke('wird:quran:get-ayah', surah, ayah),
+      invokeWhenReady('wird:quran:get-ayah', surah, ayah),
     getNextAyah: (globalNumber: number) =>
-      ipcRenderer.invoke('wird:quran:get-next-ayah', globalNumber),
+      invokeWhenReady('wird:quran:get-next-ayah', globalNumber),
   },
   plan: {
-    get: () => ipcRenderer.invoke('wird:plan:get'),
-    save: (plan: unknown) => ipcRenderer.invoke('wird:plan:save', plan),
-    reset: () => ipcRenderer.invoke('wird:plan:reset'),
+    get: () => invokeWhenReady('wird:plan:get'),
+    save: (plan: unknown) => invokeWhenReady('wird:plan:save', plan),
+    reset: () => invokeWhenReady('wird:plan:reset'),
   },
   session: {
-    getToday: () => ipcRenderer.invoke('wird:session:get-today'),
-    start: (sessionId: number) => ipcRenderer.invoke('wird:session:start', sessionId),
-    pause: (sessionId: number) => ipcRenderer.invoke('wird:session:pause', sessionId),
+    getToday: () => invokeWhenReady('wird:session:get-today'),
+    start: (sessionId: number) => invokeWhenReady('wird:session:start', sessionId),
+    pause: (sessionId: number) => invokeWhenReady('wird:session:pause', sessionId),
     complete: (sessionId: number, globalNumber: number) =>
-      ipcRenderer.invoke('wird:session:complete', sessionId, globalNumber),
+      invokeWhenReady('wird:session:complete', sessionId, globalNumber),
     saveProgress: (sessionId: number, globalNumber: number) =>
-      ipcRenderer.invoke('wird:session:save-progress', sessionId, globalNumber),
+      invokeWhenReady('wird:session:save-progress', sessionId, globalNumber),
     openScheduled: (sessionId: number) =>
-      ipcRenderer.invoke('wird:session:open-scheduled', sessionId),
+      invokeWhenReady('wird:session:open-scheduled', sessionId),
     saveReaderState: (sessionId: number, state: unknown) =>
-      ipcRenderer.invoke('wird:session:save-reader-state', sessionId, state),
+      invokeWhenReady('wird:session:save-reader-state', sessionId, state),
     getReaderState: (sessionId: number) =>
-      ipcRenderer.invoke('wird:session:get-reader-state', sessionId),
+      invokeWhenReady('wird:session:get-reader-state', sessionId),
   },
   statistics: {
-    get: () => ipcRenderer.invoke('wird:statistics:get'),
+    get: () => invokeWhenReady('wird:statistics:get'),
   },
   spiritual: {
-    get: (occasion: string) => ipcRenderer.invoke('wird:spiritual:get', occasion),
+    get: (occasion: string) => invokeWhenReady('wird:spiritual:get', occasion),
   },
   settings: {
-    get: () => ipcRenderer.invoke('wird:settings:get'),
-    update: (settings: unknown) => ipcRenderer.invoke('wird:settings:update', settings),
+    get: () => invokeWhenReady('wird:settings:get'),
+    update: (settings: unknown) => invokeWhenReady('wird:settings:update', settings),
   },
   reminders: {
-    getStatus: () => ipcRenderer.invoke('wird:reminders:get-status'),
+    getStatus: () => invokeWhenReady('wird:reminders:get-status'),
     postpone: (sessionId: number, until: string) =>
-      ipcRenderer.invoke('wird:reminders:postpone', sessionId, until),
-    testNotification: () => ipcRenderer.invoke('wird:reminders:test-notification'),
+      invokeWhenReady('wird:reminders:postpone', sessionId, until),
+    testNotification: () => invokeWhenReady('wird:reminders:test-notification'),
   },
   focus: {
-    enter: () => ipcRenderer.invoke('wird:focus:enter'),
-    exit: () => ipcRenderer.invoke('wird:focus:exit'),
-    getState: () => ipcRenderer.invoke('wird:focus:get-state'),
+    enter: () => invokeWhenReady('wird:focus:enter'),
+    exit: () => invokeWhenReady('wird:focus:exit'),
+    getState: () => invokeWhenReady('wird:focus:get-state'),
     onLeaveRequested: (callback: () => void) => {
       const listener = () => callback()
       ipcRenderer.on('wird:focus:leave-requested', listener)
@@ -76,13 +82,13 @@ contextBridge.exposeInMainWorld('wird', {
     },
   },
   desktop: {
-    consumePendingSession: () => ipcRenderer.invoke('wird:desktop:consume-pending-session'),
-    getStartupEnabled: () => ipcRenderer.invoke('wird:desktop:get-startup-enabled'),
+    consumePendingSession: () => invokeWhenReady('wird:desktop:consume-pending-session'),
+    getStartupEnabled: () => invokeWhenReady('wird:desktop:get-startup-enabled'),
     setStartupEnabled: (enabled: boolean) =>
-      ipcRenderer.invoke('wird:desktop:set-startup-enabled', enabled),
-    getCloseBehavior: () => ipcRenderer.invoke('wird:desktop:get-close-behavior'),
+      invokeWhenReady('wird:desktop:set-startup-enabled', enabled),
+    getCloseBehavior: () => invokeWhenReady('wird:desktop:get-close-behavior'),
     setCloseBehavior: (behavior: 'tray' | 'quit') =>
-      ipcRenderer.invoke('wird:desktop:set-close-behavior', behavior),
+      invokeWhenReady('wird:desktop:set-close-behavior', behavior),
     onOpenSession: (callback: (sessionId: number) => void) => {
       const listener = (_event: Electron.IpcRendererEvent, sessionId: number) =>
         callback(sessionId)
