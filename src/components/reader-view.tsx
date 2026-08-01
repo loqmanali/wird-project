@@ -166,6 +166,7 @@ export function ReaderView({
   }, [reminderStatus, requestedSessionId, sessions])
 
   const step = isWide ? 2 : 1
+  const canGoNext = isWide ? page < 603 : page < 604
   const startGlobal = activeSession?.startGlobalAyah ?? null
   const allLoadedAyahs = useMemo(() => [...quranPages.values()].flat(), [quranPages])
   const selectedAyah = allLoadedAyahs.find((ayah) => ayah.globalNumber === selectedGlobal)
@@ -385,20 +386,29 @@ export function ReaderView({
   }, [pageSoundEnabled])
 
   const goPrevious = useCallback(() => {
+    if (page <= 1) return
     playPageSound()
     setPage((current) => Math.max(1, current - step))
-  }, [playPageSound, step])
+  }, [page, playPageSound, step])
   const goNext = useCallback(
     () => {
+      if (!canGoNext) return
       playPageSound()
       setPage((current) => Math.min(604, current + step))
     },
-    [playPageSound, step],
+    [canGoNext, playPageSound, step],
   )
 
   useEffect(() => {
-    if (!activeSession) return
     const onKeyDown = (event: KeyboardEvent) => {
+      if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey) return
+
+      const target = event.target
+      if (
+        target instanceof HTMLElement &&
+        target.closest('input, textarea, select, [contenteditable="true"], [role="textbox"], [role="combobox"], [role="spinbutton"]')
+      ) return
+
       if (event.key === 'ArrowLeft' || event.key === 'PageDown') {
         event.preventDefault()
         goNext()
@@ -410,7 +420,7 @@ export function ReaderView({
     }
     window.addEventListener('keydown', onKeyDown)
     return () => window.removeEventListener('keydown', onKeyDown)
-  }, [activeSession, goNext, goPrevious])
+  }, [goNext, goPrevious])
 
   const readerState = (): ReaderState => ({
     page,
@@ -667,7 +677,7 @@ export function ReaderView({
           fontScale={qcfFontScale}
         />
       </div>
-      <ReadingNavigation page={page} canGoNext={isWide ? page < 603 : page < 604} onPrevious={goPrevious} onNext={goNext} />
+      <ReadingNavigation page={page} canGoNext={canGoNext} onPrevious={goPrevious} onNext={goNext} />
 
       {confirming && selectedAyah && (
         <div className="dialog-backdrop"><div className="session-dialog text-center" role="dialog" aria-modal="true">
