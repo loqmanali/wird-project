@@ -59,9 +59,11 @@ function broadcastStatusChanged(): void {
   }
 }
 
+const appUserModelId = app.isPackaged ? 'com.wird.desktop' : 'com.wird.desktop.dev'
+
 app.setName('Wird')
 if (process.platform === 'win32') {
-  app.setAppUserModelId('com.wird.desktop')
+  app.setAppUserModelId(appUserModelId)
 }
 const isolatedTestUserData = process.env.WIRD_TEST_USER_DATA
 if (isolatedTestUserData && path.isAbsolute(isolatedTestUserData)) {
@@ -319,7 +321,7 @@ if (!hasSingleInstanceLock) {
   })
 
   app.whenReady().then(async () => {
-    app.setAppUserModelId('com.wird.desktop')
+    app.setAppUserModelId(appUserModelId)
 
     quranDatabase = new QuranDatabase(getQuranDatabasePath())
     mushafLayoutDatabase = new MushafLayoutDatabase(getMushafLayoutDatabasePath())
