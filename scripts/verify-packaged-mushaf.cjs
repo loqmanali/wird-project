@@ -5,13 +5,23 @@ const asar = require('@electron/asar');
 
 const unpackedDir = path.resolve(process.argv[2] || 'release/win-unpacked');
 const resourcesDir = path.join(unpackedDir, 'resources');
+const quranDatabasePath = path.join(resourcesDir, 'quran.db');
 const databasePath = path.join(resourcesDir, 'mushaf-layout.db');
 const asarPath = path.join(resourcesDir, 'app.asar');
 
-for (const requiredPath of [databasePath, asarPath]) {
+for (const requiredPath of [quranDatabasePath, databasePath, asarPath]) {
   if (!fs.existsSync(requiredPath)) {
     throw new Error(`Missing packaged resource: ${requiredPath}`);
   }
+}
+
+const quranDatabase = new DatabaseSync(quranDatabasePath, { readOnly: true });
+const surahCount = quranDatabase.prepare('SELECT COUNT(*) AS count FROM surahs').get().count;
+const ayahCount = quranDatabase.prepare('SELECT COUNT(*) AS count FROM ayahs').get().count;
+quranDatabase.close();
+
+if (surahCount !== 114 || ayahCount !== 6236) {
+  throw new Error(`Packaged Quran database is invalid: ${surahCount} surahs, ${ayahCount} ayahs`);
 }
 
 const database = new DatabaseSync(databasePath, { readOnly: true });
@@ -36,4 +46,25 @@ if (packagedFonts.length !== 604) {
   throw new Error(`Packaged app has ${packagedFonts.length} QPC V2 fonts instead of 604`);
 }
 
-console.log(`Packaged Mushaf verified: ${pageCount} pages, ${glyphCount} glyph records, ${packagedFonts.length} fonts.`);
+const requiredAudioFiles = [
+  'app-open.mp3',
+  'notification.mp3',
+  'pre-session.mp3',
+  'session-completed.mp3',
+  'session-start.mp3',
+].map((fileName) => `\\dist\\sounds\\${fileName}`);
+
+for (const audioFile of requiredAudioFiles) {
+  if (!packagedFiles.includes(audioFile)) {
+    throw new Error(`Missing packaged spiritual audio: ${audioFile}`);
+  }
+}
+
+if (!packagedFiles.includes('\\dist\\sounds\\NOTICE.md')) {
+  throw new Error('Missing packaged Quran recitation notice');
+}
+
+console.log(
+  `Production package verified: ${surahCount} surahs, ${ayahCount} ayahs, ${pageCount} Mushaf pages, ` +
+  `${glyphCount} glyph records, ${packagedFonts.length} fonts, ${requiredAudioFiles.length} audio files.`,
+);

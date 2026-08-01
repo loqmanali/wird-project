@@ -1,6 +1,8 @@
 appId: com.wird.desktop
 productName: Wird
 executableName: Wird
+artifactName: Wird-Setup-${version}-${arch}.${ext}
+copyright: Copyright © 2026 Mohammad Zhour
 
 directories:
   output: release
@@ -18,10 +20,22 @@ extraResources:
     to: mushaf-layout.db
 
 asar: true
+electronDist: node_modules/electron/dist
 
 win:
-  icon: public/favicon.ico
+  icon: public/android-chrome-512x512.png
   target:
-    - target: dir
+    - target: nsis
       arch:
         - x64
+
+nsis:
+  oneClick: false
+  perMachine: false
+  allowElevation: true
+  allowToChangeInstallationDirectory: true
+  createDesktopShortcut: true
+  createStartMenuShortcut: true
+  shortcutName: Wird
+  deleteAppDataOnUninstall: false
+  runAfterFinish: true

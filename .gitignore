@@ -23,6 +23,12 @@ release-correction-final
 release-phase5-before-exact-layout
 release-session-fix
 
+# Internal AI implementation prompts and local visual-test helpers
+docs/
+scripts/capture-*
+scripts/test-*
+scripts/seed-*
+
 # SQLite runtime sidecar files
 *.db-shm
 *.db-wal
