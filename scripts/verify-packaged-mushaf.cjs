@@ -57,6 +57,7 @@ if (packagedFonts.length !== 604) {
 
 const requiredAudioFiles = [
   'app-open.mp3',
+  'close-app.mp3',
   'notification.mp3',
   'pre-session.mp3',
   'session-completed.mp3',

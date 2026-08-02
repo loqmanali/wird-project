@@ -6,7 +6,7 @@
 
 تطبيق سطح مكتب عربي يساعدك على بناء وِرد قرآني ثابت، تنظيم جلسات القراءة، متابعة التقدم، والقراءة من مصحف أنيق يعمل دون اتصال بالإنترنت.
 
-[![الإصدار](https://img.shields.io/badge/الإصدار-1.0.0-D7B646?style=for-the-badge)](https://github.com/abu-ayesh/wird-project)
+[![الإصدار](https://img.shields.io/badge/الإصدار-1.0.1-D7B646?style=for-the-badge)](https://github.com/abu-ayesh/wird-project/releases/latest)
 [![المنصة](https://img.shields.io/badge/المنصة-Windows-104F2A?style=for-the-badge&logo=windows11&logoColor=white)](https://github.com/abu-ayesh/wird-project)
 [![Electron](https://img.shields.io/badge/Electron-43-47848F?style=for-the-badge&logo=electron&logoColor=white)](https://www.electronjs.org/)
 [![React](https://img.shields.io/badge/React-19-149ECA?style=for-the-badge&logo=react&logoColor=white)](https://react.dev/)
@@ -18,7 +18,7 @@
 
 > **كل يوم، خطوة أقرب.**
 
-[المزايا](#المزايا) · [التشغيل](#التشغيل-للمطورين) · [البنية التقنية](#البنية-التقنية) · [المساهمة](#المساهمة) · [الترخيص](#الترخيص)
+[المزايا](#المزايا) · [التثبيت](#التثبيت) · [التشغيل](#التشغيل-للمطورين) · [البنية التقنية](#البنية-التقنية) · [المساهمة](#المساهمة) · [الترخيص](#الترخيص)
 
 </div>
 
@@ -188,6 +188,22 @@ wird-project/
 │   └── styles/                # أنماط الواجهة والمصحف والودجة
 ```
 
+## التثبيت
+
+1. نزّل أحدث ملف `Wird-Setup-1.0.1-x64.exe` من صفحة
+   [الإصدارات](https://github.com/abu-ayesh/wird-project/releases/latest).
+2. شغّل المثبّت واختر مجلد التثبيت المناسب.
+3. عند ظهور تحذير Windows SmartScreen للنسخة غير الموقّعة، تحقّق من اسم الملف
+   وبصمة SHA-256 المنشورة مع الإصدار قبل المتابعة.
+
+للتحقق من البصمة في PowerShell:
+
+```powershell
+Get-FileHash .\Wird-Setup-1.0.1-x64.exe -Algorithm SHA256
+```
+
+يجب أن تطابق القيمة الملف `SHA256SUMS.txt` المنشور مع الإصدار.
+
 ## المتطلبات
 
 - Windows 10 أو Windows 11 للتجربة الكاملة لتكامل النظام.
@@ -331,7 +347,9 @@ npm run build
 - مجمع الملك فهد لطباعة المصحف الشريف — المطوّر الأصلي لخط QPC V2 القائم على خط عثمان طه.
 - [Electron](https://www.electronjs.org/)، [React](https://react.dev/)، [Vite](https://vite.dev/) و[TypeScript](https://www.typescriptlang.org/) — أساس التطبيق التقني.
 
-يجب مراجعة شروط إعادة توزيع كل أصل وخط وملف صوتي قبل إصدار نسخة عامة أو حزمة قابلة للتنزيل.
+تمت مراجعة واعتماد شروط إعادة توزيع الأصول والخطوط والملفات الصوتية المستخدمة
+في الحزمة. تبقى نسبتها إلى مصادرها وحقوق أصحابها موثقة في
+[إشعارات الجهات الخارجية](./THIRD_PARTY_NOTICES.md) وملفات المصدر المرافقة.
 
 ## الترخيص
 
