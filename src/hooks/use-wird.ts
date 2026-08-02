@@ -249,9 +249,22 @@ export function useWird() {
     async (globalNumber: number) => {
       if (!window.wird || !activeSession) return null
       try {
+        const isLastDailySession = !sessions.some((session) => {
+          if (session.id === activeSession.id || session.scheduledDate !== activeSession.scheduledDate) {
+            return false
+          }
+          if (session.sessionOrder !== undefined && activeSession.sessionOrder !== undefined) {
+            return session.sessionOrder > activeSession.sessionOrder
+          }
+          if (session.scheduledTime !== activeSession.scheduledTime) {
+            return session.scheduledTime > activeSession.scheduledTime
+          }
+          return session.id > activeSession.id
+        })
         const result = await window.wird.session.complete(activeSession.id, globalNumber)
         if (result.session.status === 'completed') {
-          await audioManager.play('session-completed', `session-completed:${result.session.id}`)
+          const sound = isLastDailySession ? 'close-app' : 'session-completed'
+          await audioManager.play(sound, `${sound}:${result.session.id}`)
         }
         activeSessionRef.current = null
         setActiveSession(null)
@@ -262,7 +275,11 @@ export function useWird() {
             ? 'تم إنهاء الجلسة مكتملة وحفظ تقدمك'
             : 'تم إنهاء الجلسة مبكرًا وتسجيل وقت القراءة الفعلي',
         )
-        return result
+        return {
+          ...result,
+          isLastDailySession:
+            result.session.status === 'completed' && isLastDailySession,
+        }
       } catch (caught) {
         const message = actionError(caught, 'تعذر إنهاء الجلسة')
         setError(message)
@@ -276,7 +293,7 @@ export function useWird() {
         }
       }
     },
-    [activeSession, refresh],
+    [activeSession, refresh, sessions],
   )
 
   const postponeSession = useCallback(

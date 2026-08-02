@@ -822,8 +822,10 @@
 .completion-dialog {
   display: flex;
   max-width: 34rem;
+  max-height: calc(100vh - 2rem);
   flex-direction: column;
   align-items: center;
+  overflow-y: auto;
   text-align: center;
 }
 
@@ -849,6 +851,49 @@
 .completion-stats strong { margin-top: .25rem; font-size: 1.4rem; }
 .completion-stats small { color: var(--muted-foreground); }
 .completion-next { margin: 0 0 1rem !important; padding: .55rem .8rem; border-radius: .7rem; background: color-mix(in srgb, var(--gold) 8%, transparent); }
+
+.completion-dialog.is-day-closing {
+  max-width: 38rem;
+  border-color: color-mix(in srgb, var(--gold) 34%, var(--border));
+  background:
+    radial-gradient(circle at 50% 0, color-mix(in srgb, var(--gold) 12%, transparent), transparent 16rem),
+    var(--popover);
+}
+
+.completion-dialog.is-day-closing .completion-mark {
+  background: color-mix(in srgb, var(--gold) 13%, transparent);
+  color: var(--gold);
+  box-shadow: 0 0 0 .7rem color-mix(in srgb, var(--gold) 5%, transparent);
+}
+
+.daily-closing-verses {
+  position: relative;
+  display: grid;
+  width: 100%;
+  gap: .45rem;
+  margin: 0 0 1rem;
+  padding: 1rem 1.2rem .8rem;
+  overflow: hidden;
+  border: 1px solid color-mix(in srgb, var(--gold) 24%, var(--border));
+  border-radius: 1rem;
+  background: color-mix(in srgb, var(--gold) 7%, var(--card));
+  font: 600 clamp(.9rem, 2vw, 1.05rem)/1.9 var(--font-sans);
+}
+
+.daily-closing-verses::before,
+.daily-closing-verses::after {
+  position: absolute;
+  color: color-mix(in srgb, var(--gold) 25%, transparent);
+  font-size: 4rem;
+  line-height: 1;
+  content: '۞';
+}
+
+.daily-closing-verses::before { inset: -.35rem .2rem auto auto; }
+.daily-closing-verses::after { inset: auto auto -.35rem .2rem; }
+.daily-closing-verses span { position: relative; z-index: 1; }
+.daily-closing-verses b { color: var(--gold); font-size: .85em; font-weight: 600; }
+.daily-closing-verses footer { color: var(--muted-foreground); font-size: var(--ui-text-xs); font-weight: 500; }
 
 .early-completion-details {
   display: grid;

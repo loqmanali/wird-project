@@ -255,6 +255,7 @@ export type SpiritualSound =
   | 'notification'
   | 'session-start'
   | 'session-completed'
+  | 'close-app'
 
 export type SpiritualAudioCommand =
   | { action: 'play'; sound: SpiritualSound; eventId: string }

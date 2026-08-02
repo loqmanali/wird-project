@@ -7,6 +7,7 @@ export const SPIRITUAL_SOUNDS = [
   'notification',
   'session-start',
   'session-completed',
+  'close-app',
 ] as const
 
 export type SpiritualSound = (typeof SPIRITUAL_SOUNDS)[number]

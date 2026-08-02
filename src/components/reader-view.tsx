@@ -149,6 +149,7 @@ export function ReaderView({
     minutes: number
     nextPage: number | null
     completed: boolean
+    isLastDailySession: boolean
     spiritualMessage: SpiritualMessage | null
   } | null>(null)
   const pendingRestoreRef = useRef<ReaderState | null>(null)
@@ -541,6 +542,7 @@ export function ReaderView({
     }
     const result = (await onComplete(selectedGlobal)) as {
       reachedEnd?: boolean
+      isLastDailySession?: boolean
       nextAyah?: { page?: number } | null
       session?: {
         startGlobalAyah?: number
@@ -576,6 +578,7 @@ export function ReaderView({
         minutes: Math.max(0, Math.floor((result.session.activeSeconds ?? 0) / 60)),
         nextPage: result.nextAyah?.page ?? null,
         completed: result.session.status === 'completed',
+        isLastDailySession: Boolean(result.isLastDailySession),
         spiritualMessage: spiritualMessage ?? null,
       })
     }
@@ -831,16 +834,32 @@ export function ReaderView({
       {reachedEnd && <p className="mt-5 rounded-2xl bg-gold/10 p-5 text-center font-semibold">تقبّل الله، لقد وصلت إلى نهاية القرآن الكريم.</p>}
       {completionSummary && (
         <div className="dialog-backdrop completion-backdrop">
-          <section className="session-dialog completion-dialog" role="dialog" aria-modal="true">
+          <section
+            className={cn(
+              'session-dialog completion-dialog',
+              completionSummary.isLastDailySession && 'is-day-closing',
+            )}
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="completion-title"
+          >
             <span className="completion-mark"><CheckCircle2 /></span>
-            <span className="completion-eyebrow"><Sparkles /> تقبّل الله طاعتك</span>
-            <h2>{completionSummary.completed ? 'أتممت وردك بنجاح' : 'تم حفظ قراءتك الفعلية'}</h2>
-            <p>{completionSummary.completed ? 'جلسة هادئة أخرى أضفتها إلى رحلتك مع القرآن.' : 'انتهت الجلسة مبكرًا، لذلك لم تُحسب ضمن الجلسات المكتملة.'}</p>
+            <span className="completion-eyebrow"><Sparkles /> {completionSummary.isLastDailySession ? 'ختام وِرد اليوم' : 'تقبّل الله طاعتك'}</span>
+            <h2 id="completion-title">{completionSummary.isLastDailySession ? 'تمّ وِردك لهذا اليوم' : completionSummary.completed ? 'أتممت وردك بنجاح' : 'تم حفظ قراءتك الفعلية'}</h2>
+            <p>{completionSummary.isLastDailySession ? 'تقبّل الله منك، وبارك لك فيما قرأت.' : completionSummary.completed ? 'جلسة هادئة أخرى أضفتها إلى رحلتك مع القرآن.' : 'انتهت الجلسة مبكرًا، لذلك لم تُحسب ضمن الجلسات المكتملة.'}</p>
             <div className="completion-stats">
               <div><Layers3 /><strong>{toArabicDigits(completionSummary.ayahs)}</strong><small>آيات</small></div>
               <div><BookOpenCheck /><strong>{toArabicDigits(completionSummary.pages)}</strong><small>صفحات</small></div>
               <div><Clock3 /><strong>{toArabicDigits(completionSummary.minutes)}</strong><small>دقائق</small></div>
             </div>
+            {completionSummary.isLastDailySession && (
+              <blockquote className="daily-closing-verses" aria-label="خاتمة وِرد اليوم من سورة الصافات">
+                <span>سُبْحَانَ رَبِّكَ رَبِّ الْعِزَّةِ عَمَّا يَصِفُونَ <b>﴿١٨٠﴾</b></span>
+                <span>وَسَلَامٌ عَلَى الْمُرْسَلِينَ <b>﴿١٨١﴾</b></span>
+                <span>وَالْحَمْدُ لِلَّهِ رَبِّ الْعَالَمِينَ <b>﴿١٨٢﴾</b></span>
+                <footer>سورة الصافات</footer>
+              </blockquote>
+            )}
             {completionSummary.nextPage && <p className="completion-next">موعدك القادم يبدأ من الصفحة {toArabicDigits(completionSummary.nextPage)}</p>}
             {completionSummary.spiritualMessage && <SpiritualCard compact message={completionSummary.spiritualMessage} />}
             <Button size="lg" onClick={() => setCompletionSummary(null)}>العودة إلى المصحف</Button>

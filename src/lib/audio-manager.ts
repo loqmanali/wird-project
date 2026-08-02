@@ -6,6 +6,7 @@ const SOUND_PATHS: Record<SpiritualSound, string> = {
   notification: 'sounds/notification.mp3',
   'session-start': 'sounds/session-start.mp3',
   'session-completed': 'sounds/session-completed.mp3',
+  'close-app': 'sounds/close-app.mp3',
 }
 
 class AudioManager {

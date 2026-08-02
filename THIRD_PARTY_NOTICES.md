@@ -82,6 +82,7 @@ Files:
 - `public/sounds/notification.mp3`
 - `public/sounds/session-start.mp3`
 - `public/sounds/session-completed.mp3`
+- `public/sounds/close-app.mp3`
 
 Wird Desktop includes selected Quran verse recordings recited by Sheikh Saad
 Al-Ghamdi from the **EveryAyah — Ghamadi 40kbps** collection.
