@@ -2111,6 +2111,140 @@
   gap: .5rem;
 }
 
+.bookmark-panel-hint {
+  display: flex;
+  align-items: center;
+  gap: .55rem;
+  padding: .75rem .85rem;
+  border: 1px dashed color-mix(in srgb, var(--gold) 48%, var(--border));
+  border-radius: .8rem;
+  background: color-mix(in srgb, var(--gold) 7%, transparent);
+  color: var(--muted-foreground);
+  font-size: .72rem;
+  line-height: 1.7;
+}
+
+.bookmark-panel-hint svg {
+  width: 1rem;
+  flex: 0 0 auto;
+  color: var(--gold-foreground);
+}
+
+.verse-action-card {
+  position: fixed;
+  z-index: 80;
+  display: grid;
+  width: min(23rem, calc(100vw - 1.25rem));
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  grid-template-areas:
+    "icon copy close"
+    "icon action action";
+  align-items: center;
+  gap: .38rem .58rem;
+  padding: .52rem .58rem;
+  border: 1px solid color-mix(in srgb, var(--gold) 48%, var(--border));
+  border-radius: .85rem;
+  background: color-mix(in srgb, var(--popover) 96%, transparent);
+  box-shadow: 0 12px 32px rgb(10 35 25 / .2);
+  backdrop-filter: blur(16px);
+  animation: reader-panel-enter 180ms ease both;
+}
+
+.verse-action-icon {
+  grid-area: icon;
+  display: grid;
+  width: 2rem;
+  height: 2rem;
+  place-items: center;
+  border-radius: .8rem;
+  background: color-mix(in srgb, var(--gold) 14%, transparent);
+  color: var(--gold-foreground);
+}
+
+.verse-action-icon svg {
+  width: .95rem;
+}
+
+.verse-action-copy {
+  grid-area: copy;
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: .08rem;
+}
+
+.verse-action-copy small,
+.verse-action-copy span {
+  color: var(--muted-foreground);
+  font-size: .59rem;
+}
+
+.verse-action-copy strong {
+  overflow: hidden;
+  font-size: .72rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.verse-bookmark-button {
+  grid-area: action;
+  width: fit-content;
+  height: 1.9rem;
+  justify-self: start;
+  gap: .35rem;
+  padding-inline: .65rem;
+  border-color: color-mix(in srgb, var(--gold) 55%, var(--border));
+  color: color-mix(in srgb, var(--gold-foreground) 88%, var(--foreground));
+  font-size: .66rem;
+}
+
+.verse-bookmark-button svg {
+  width: .85rem;
+}
+
+.verse-action-card > button:last-child {
+  grid-area: close;
+  align-self: start;
+  width: 1.75rem;
+  height: 1.75rem;
+}
+
+.completion-selection-banner {
+  position: sticky;
+  top: .65rem;
+  z-index: 65;
+  display: grid;
+  width: min(42rem, calc(100% - 1rem));
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: .7rem;
+  margin: 0 auto .7rem;
+  padding: .7rem .8rem;
+  border: 1px solid color-mix(in srgb, var(--primary) 45%, var(--border));
+  border-radius: 1rem;
+  background: color-mix(in srgb, var(--card) 96%, var(--primary) 4%);
+  box-shadow: 0 12px 35px rgb(5 60 38 / .16);
+}
+
+.completion-selection-banner > svg {
+  width: 1.2rem;
+  color: var(--primary);
+}
+
+.completion-selection-banner div {
+  display: flex;
+  flex-direction: column;
+}
+
+.completion-selection-banner strong {
+  font-size: .82rem;
+}
+
+.completion-selection-banner span {
+  color: var(--muted-foreground);
+  font-size: .69rem;
+}
+
 .bookmarks-list {
   display: grid;
   max-height: 18rem;

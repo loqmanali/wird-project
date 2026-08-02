@@ -28,6 +28,24 @@
 }
 
 @media (max-width: 700px) {
+  .reading-navigation {
+    inset-inline: .35rem;
+  }
+
+  .mushaf-nav-button {
+    width: 2.35rem;
+    height: 2.35rem;
+    min-width: 2.35rem;
+  }
+
+  .verse-action-card {
+    width: min(21rem, calc(100vw - 1rem));
+  }
+
+  .verse-bookmark-button {
+    width: fit-content;
+  }
+
   .mushaf-page {
     min-height: 70vh;
     padding: .65rem .7rem .55rem;

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
-import { BookOpenCheck, CheckCircle2, Clock3, Layers3, Sparkles } from 'lucide-react'
+import { Bookmark, BookmarkPlus, BookOpenCheck, CheckCircle2, Clock3, Layers3, MapPin, Sparkles, Trash2, X } from 'lucide-react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { FocusSessionBar } from '@/components/focus-session-bar'
@@ -22,6 +22,12 @@ import type {
 } from '@/lib/wird-types'
 import { cn } from '@/lib/utils'
 import { getSurah } from '@/lib/quran-data'
+import {
+  bookmarkVerseKey,
+  loadReaderBookmarks,
+  saveReaderBookmarks,
+  type ReaderBookmark,
+} from '@/lib/reader-bookmarks'
 
 function formatTime(seconds: number): string {
   const minutes = Math.floor(seconds / 60)
@@ -111,6 +117,9 @@ export function ReaderView({
   const [quranPages, setQuranPages] = useState<Map<number, QuranAyah[]>>(new Map())
   const quranCacheRef = useRef<Map<number, QuranAyah[]>>(new Map())
   const [selectedGlobal, setSelectedGlobal] = useState<number | null>(null)
+  const [actionGlobal, setActionGlobal] = useState<number | null>(null)
+  const [actionAnchor, setActionAnchor] = useState<{ x: number; y: number; above: boolean } | null>(null)
+  const [bookmarks, setBookmarks] = useState<ReaderBookmark[]>(loadReaderBookmarks)
   const [loading, setLoading] = useState(true)
   const [remaining, setRemaining] = useState(0)
   const [elapsedSeconds, setElapsedSeconds] = useState(0)
@@ -170,6 +179,7 @@ export function ReaderView({
   const startGlobal = activeSession?.startGlobalAyah ?? null
   const allLoadedAyahs = useMemo(() => [...quranPages.values()].flat(), [quranPages])
   const selectedAyah = allLoadedAyahs.find((ayah) => ayah.globalNumber === selectedGlobal)
+  const actionAyah = allLoadedAyahs.find((ayah) => ayah.globalNumber === actionGlobal)
   const currentPageAyahs = quranPages.get(page) ?? []
   const currentSurahNumber = currentPageAyahs[0]?.surahNumber ?? null
   const currentSurah = currentSurahNumber ? getSurah(currentSurahNumber) : null
@@ -179,6 +189,11 @@ export function ReaderView({
     [allLoadedAyahs],
   )
   const selectedVerseKey = selectedAyah ? `${selectedAyah.surahNumber}:${selectedAyah.ayahNumber}` : null
+  const actionVerseKey = actionAyah ? `${actionAyah.surahNumber}:${actionAyah.ayahNumber}` : null
+  const bookmarkedVerseKeys = useMemo(
+    () => new Set(bookmarks.map(bookmarkVerseKey)),
+    [bookmarks],
+  )
   const reachedSurah =
     activeSession?.endSurah ??
     activeSession?.startSurah ??
@@ -348,6 +363,25 @@ export function ReaderView({
   }, [activeSession])
 
   useEffect(() => {
+    if (!actionAnchor) return
+    const closeAction = () => {
+      setActionGlobal(null)
+      setActionAnchor(null)
+    }
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') closeAction()
+    }
+    window.addEventListener('resize', closeAction)
+    window.addEventListener('scroll', closeAction, true)
+    window.addEventListener('keydown', onKeyDown)
+    return () => {
+      window.removeEventListener('resize', closeAction)
+      window.removeEventListener('scroll', closeAction, true)
+      window.removeEventListener('keydown', onKeyDown)
+    }
+  }, [actionAnchor])
+
+  useEffect(() => {
     if (!activeSession) {
       setToolsVisible(true)
       return
@@ -388,12 +422,16 @@ export function ReaderView({
   const goPrevious = useCallback(() => {
     if (page <= 1) return
     playPageSound()
+    setActionGlobal(null)
+    setActionAnchor(null)
     setPage((current) => Math.max(1, current - step))
   }, [page, playPageSound, step])
   const goNext = useCallback(
     () => {
       if (!canGoNext) return
       playPageSound()
+      setActionGlobal(null)
+      setActionAnchor(null)
       setPage((current) => Math.min(604, current + step))
     },
     [canGoNext, playPageSound, step],
@@ -456,6 +494,44 @@ export function ReaderView({
     await onSaveProgress(selectedGlobal, readerState())
   }
 
+  function persistBookmarks(next: ReaderBookmark[]) {
+    setBookmarks(next)
+    saveReaderBookmarks(next)
+  }
+
+  function removeBookmark(bookmarkId: string) {
+    persistBookmarks(bookmarks.filter((bookmark) => bookmark.id !== bookmarkId))
+    toast.success('تم حذف العلامة')
+  }
+
+  function toggleActionBookmark() {
+    if (!actionAyah) return
+    const verseKey = `${actionAyah.surahNumber}:${actionAyah.ayahNumber}`
+    const existing = bookmarks.find((bookmark) => bookmarkVerseKey(bookmark) === verseKey)
+    if (existing) {
+      removeBookmark(existing.id)
+      setActionGlobal(null)
+      setActionAnchor(null)
+      return
+    }
+    persistBookmarks([
+      {
+        id: `${Date.now()}-${actionAyah.surahNumber}-${actionAyah.ayahNumber}`,
+        page: actionAyah.page,
+        surahNumber: actionAyah.surahNumber,
+        ayahNumber: actionAyah.ayahNumber,
+        surahName: actionAyah.surahName.replace(/^سورة\s+/, ''),
+        createdAt: new Date().toISOString(),
+      },
+      ...bookmarks,
+    ])
+    toast.success('تمت إضافة العلامة', {
+      description: `سورة ${actionAyah.surahName} · الآية ${toArabicDigits(actionAyah.ayahNumber)} · الصفحة ${toArabicDigits(actionAyah.page)}`,
+    })
+    setActionGlobal(null)
+    setActionAnchor(null)
+  }
+
   async function complete() {
     if (!selectedGlobal) {
       setConfirming(false)
@@ -507,19 +583,13 @@ export function ReaderView({
   }
 
   function requestCompletion() {
-    if (!selectedGlobal) {
-      setSelectionRequired(true)
-      toast.warning('اختر آخر آية قرأتها', {
-        description: 'اضغط على أي كلمة في الآية التي وصلت إليها، ثم أنهِ الجلسة.',
-      })
-      return
-    }
-    if (!selectedAyah) {
-      toast.info('انتظر اكتمال تحميل الصفحة ثم حاول مجددًا')
-      return
-    }
-    setSelectionRequired(false)
-    setConfirming(true)
+    setActionGlobal(null)
+    setActionAnchor(null)
+    setConfirming(false)
+    setSelectionRequired(true)
+    toast.info('حدّد موضع انتهاء الجلسة', {
+      description: 'اضغط على الآية التي وصلت إليها. لن تُضاف علامة أثناء هذا الوضع.',
+    })
   }
 
   const plannedSeconds = (activeSession?.durationMinutes ?? 0) * 60
@@ -627,9 +697,16 @@ export function ReaderView({
         lastPositionPage={plan.progress.currentPage}
         lastPositionSurah={plan.progress.currentSurah}
         lastPositionAyah={plan.progress.currentAyah}
+        bookmarks={bookmarks}
+        onRemoveBookmark={removeBookmark}
         onFontChange={(change) => void onUpdateSettings({ quranFontSize: Math.max(18, Math.min(64, settings.quranFontSize + change)) })}
         onToggleTheme={() => void onToggleTheme()}
-        onGoToPage={(next) => Number.isInteger(next) && next >= 1 && next <= 604 && setPage(next)}
+        onGoToPage={(next) => {
+          if (!Number.isInteger(next) || next < 1 || next > 604) return
+          setActionGlobal(null)
+          setActionAnchor(null)
+          setPage(next)
+        }}
         onGoToAyah={async (surahNumber, ayahNumber) => {
           try {
             if (!window.wird) {
@@ -642,7 +719,8 @@ export function ReaderView({
               return
             }
             setPage(ayah.page)
-            setSelectedGlobal(ayah.globalNumber)
+            setActionGlobal(ayah.globalNumber)
+            setActionAnchor(null)
             window.setTimeout(
               () => document.getElementById(`ayah-${ayah.globalNumber}`)?.scrollIntoView({ block: 'center' }),
               160,
@@ -654,31 +732,89 @@ export function ReaderView({
           }
         }}
       />
-      {selectionRequired && <p role="alert" className="selection-required mb-3 rounded-lg bg-gold/10 px-4 py-2 text-center text-sm font-medium">حدد الآية التي وصلت إليها أولًا.</p>}
-      <div ref={mushafStageRef} className="mushaf-stage">
+      {selectionRequired && activeSession && (
+        <section role="alert" className="completion-selection-banner">
+          <MapPin aria-hidden="true" />
+          <div>
+            <strong>حدّد موضع انتهاء الجلسة</strong>
+            <span>اضغط الآن على آخر آية وصلت إليها. وضع العلامات متوقف مؤقتًا.</span>
+          </div>
+          <Button size="icon-sm" variant="ghost" aria-label="إلغاء تحديد موضع الانتهاء" onClick={() => setSelectionRequired(false)}>
+            <X />
+          </Button>
+        </section>
+      )}
+      {actionAyah && actionAnchor && !selectionRequired && (
+        <section
+          className={cn('verse-action-card', actionAnchor.above && 'is-above')}
+          role="dialog"
+          aria-label="إجراءات الآية"
+          style={{
+            left: actionAnchor.x,
+            top: actionAnchor.y,
+            transform: actionAnchor.above ? 'translate(-50%, -100%)' : 'translate(-50%, 0)',
+          }}
+        >
+          <span className="verse-action-icon"><Bookmark aria-hidden="true" /></span>
+          <div className="verse-action-copy">
+            <small>الآية المحددة</small>
+            <strong>سورة {actionAyah.surahName} · الآية {toArabicDigits(actionAyah.ayahNumber)}</strong>
+            <span>الصفحة {toArabicDigits(actionAyah.page)} · الجزء {toArabicDigits(actionAyah.juz)}</span>
+          </div>
+          <Button className="verse-bookmark-button" variant="outline" onClick={toggleActionBookmark}>
+            {actionVerseKey && bookmarkedVerseKeys.has(actionVerseKey) ? <Trash2 /> : <BookmarkPlus />}
+            {actionVerseKey && bookmarkedVerseKeys.has(actionVerseKey) ? 'إزالة العلامة' : 'إضافة علامة'}
+          </Button>
+          <Button size="icon-sm" variant="ghost" aria-label="إغلاق إجراءات الآية" onClick={() => { setActionGlobal(null); setActionAnchor(null) }}>
+            <X />
+          </Button>
+        </section>
+      )}
+      <div
+        ref={mushafStageRef}
+        className="mushaf-stage"
+        style={{ '--mushaf-stage-max-width': `${spreadMaxWidth}px` } as React.CSSProperties}
+      >
         <MushafSpread
           currentPage={page}
           layouts={layouts}
           loading={loading}
           selectedVerseKey={selectedVerseKey}
+          actionVerseKey={actionVerseKey}
+          bookmarkedVerseKeys={bookmarkedVerseKeys}
           startVerseKey={startVerseKey}
           startGlobal={startGlobal}
           verseGlobals={verseGlobals}
-          onSelect={(verseKey) => {
+          onSelect={(verseKey, anchor) => {
             const [surahNumber, ayahNumber] = verseKey.split(':').map(Number)
             const ayah = allLoadedAyahs.find(
               (candidate) =>
                 candidate.surahNumber === surahNumber && candidate.ayahNumber === ayahNumber,
             )
-            if (!activeSession || !ayah || (startGlobal !== null && ayah.globalNumber < startGlobal)) return
-            setSelectedGlobal(ayah.globalNumber)
-            setSelectionRequired(false)
+            if (!ayah || (startGlobal !== null && ayah.globalNumber < startGlobal)) return
+            if (selectionRequired && activeSession) {
+              setSelectedGlobal(ayah.globalNumber)
+              setSelectionRequired(false)
+              setConfirming(true)
+              return
+            }
+            if (actionGlobal === ayah.globalNumber) {
+              setActionGlobal(null)
+              setActionAnchor(null)
+              return
+            }
+            const cardHalfWidth = Math.min(184, Math.max(130, (window.innerWidth - 24) / 2))
+            const anchorX = anchor.left + anchor.width / 2
+            const x = Math.max(cardHalfWidth + 12, Math.min(window.innerWidth - cardHalfWidth - 12, anchorX))
+            const above = anchor.bottom > window.innerHeight - 170
+            setActionGlobal(ayah.globalNumber)
+            setActionAnchor({ x, y: above ? anchor.top - 10 : anchor.bottom + 10, above })
           }}
           maxWidth={spreadMaxWidth}
           fontScale={qcfFontScale}
         />
+        <ReadingNavigation page={page} canGoNext={canGoNext} onPrevious={goPrevious} onNext={goNext} />
       </div>
-      <ReadingNavigation page={page} canGoNext={canGoNext} onPrevious={goPrevious} onNext={goNext} />
 
       {confirming && selectedAyah && (
         <div className="dialog-backdrop"><div className="session-dialog text-center" role="dialog" aria-modal="true">

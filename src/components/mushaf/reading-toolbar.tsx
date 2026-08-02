@@ -1,7 +1,6 @@
 import { useMemo, useState } from 'react'
 import {
   Bookmark as BookmarkIcon,
-  BookmarkPlus,
   BookOpenText,
   ChevronLeft,
   ChevronRight,
@@ -15,32 +14,14 @@ import {
   X,
 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
+import { toArabicDigits } from '@/components/ornaments'
 import { SURAHS } from '@/lib/quran-data'
-
-const BOOKMARKS_KEY = 'wird:reader-bookmarks'
+import type { ReaderBookmark } from '@/lib/reader-bookmarks'
 const JUZ_START_PAGES = [
   1, 22, 42, 62, 82, 102, 121, 142, 162, 182,
   201, 222, 242, 262, 282, 302, 322, 342, 362, 382,
   402, 422, 442, 462, 482, 502, 522, 542, 562, 582,
 ]
-
-type ReaderBookmark = {
-  id: string
-  page: number
-  surahNumber: number
-  ayahNumber: number
-  surahName: string
-  createdAt: string
-}
-
-function loadBookmarks(): ReaderBookmark[] {
-  try {
-    const stored = JSON.parse(localStorage.getItem(BOOKMARKS_KEY) ?? '[]') as unknown
-    return Array.isArray(stored) ? (stored as ReaderBookmark[]) : []
-  } catch {
-    return []
-  }
-}
 
 export function ReadingToolbar({
   page,
@@ -53,6 +34,8 @@ export function ReadingToolbar({
   lastPositionPage,
   lastPositionSurah,
   lastPositionAyah,
+  bookmarks,
+  onRemoveBookmark,
   onFontChange,
   onToggleTheme,
   onGoToPage,
@@ -68,6 +51,8 @@ export function ReadingToolbar({
   lastPositionPage: number
   lastPositionSurah: number
   lastPositionAyah: number
+  bookmarks: ReaderBookmark[]
+  onRemoveBookmark: (bookmarkId: string) => void
   onFontChange: (change: number) => void
   onToggleTheme: () => void
   onGoToPage: (page: number) => void
@@ -80,7 +65,6 @@ export function ReadingToolbar({
   const [jumpAyah, setJumpAyah] = useState(currentAyahNumber ?? 1)
   const [jumpPage, setJumpPage] = useState(page)
   const [jumpJuz, setJumpJuz] = useState(juz ?? 1)
-  const [bookmarks, setBookmarks] = useState<ReaderBookmark[]>(loadBookmarks)
 
   const nearbyPages = useMemo(
     () =>
@@ -96,33 +80,6 @@ export function ReadingToolbar({
     setPagePickerOpen(false)
     setQuickOpen(false)
     setBookmarksOpen(false)
-  }
-
-  function persistBookmarks(next: ReaderBookmark[]) {
-    setBookmarks(next)
-    localStorage.setItem(BOOKMARKS_KEY, JSON.stringify(next))
-  }
-
-  function addBookmark() {
-    if (!surahNumber || !currentAyahNumber) return
-    const duplicate = bookmarks.some(
-      (bookmark) =>
-        bookmark.page === page &&
-        bookmark.surahNumber === surahNumber &&
-        bookmark.ayahNumber === currentAyahNumber,
-    )
-    if (duplicate) return
-    persistBookmarks([
-      {
-        id: `${Date.now()}-${surahNumber}-${currentAyahNumber}`,
-        page,
-        surahNumber,
-        ayahNumber: currentAyahNumber,
-        surahName: surahName.replace(/^سورة\s+/, ''),
-        createdAt: new Date().toISOString(),
-      },
-      ...bookmarks,
-    ])
   }
 
   async function goToAyah() {
@@ -279,9 +236,9 @@ export function ReadingToolbar({
             <div><BookmarkIcon /><span><strong>العلامات المرجعية</strong><small>محفوظة بشكل مستقل عن تقدم الورد</small></span></div>
             <Button size="icon-sm" variant="ghost" aria-label="إغلاق" onClick={closePopovers}><X /></Button>
           </header>
-          <Button className="bookmark-add-button" variant="outline" onClick={addBookmark} disabled={!surahNumber || !currentAyahNumber}>
-            <BookmarkPlus /> حفظ الموضع الحالي
-          </Button>
+          <p className="bookmark-panel-hint">
+            <BookmarkIcon /> اضغط على أي آية في المصحف، ثم اختر «إضافة علامة» لحفظ مسارها بدقة.
+          </p>
           <div className="bookmarks-list">
             {bookmarks.length === 0 ? (
               <p className="bookmarks-empty">لا توجد علامات محفوظة بعد.</p>
@@ -289,13 +246,13 @@ export function ReadingToolbar({
               <article key={bookmark.id}>
                 <button type="button" onClick={() => { void onGoToAyah(bookmark.surahNumber, bookmark.ayahNumber); closePopovers() }}>
                   <strong>سورة {bookmark.surahName}</strong>
-                  <span>الآية {bookmark.ayahNumber} · الصفحة {bookmark.page}</span>
+                  <span>الآية {toArabicDigits(bookmark.ayahNumber)} · الصفحة {toArabicDigits(bookmark.page)}</span>
                 </button>
                 <Button
                   size="icon-sm"
                   variant="ghost"
                   aria-label="حذف العلامة"
-                  onClick={() => persistBookmarks(bookmarks.filter((item) => item.id !== bookmark.id))}
+                  onClick={() => onRemoveBookmark(bookmark.id)}
                 >
                   <Trash2 />
                 </Button>
