@@ -552,6 +552,7 @@ export function ReaderView({
           page={page}
           timeLabel={timeExpired ? `+ ${formatTime(elapsedSeconds)}` : formatTime(remaining)}
           overtime={timeExpired}
+          suspended={!activeSession.activeStartedAt}
           progress={timeExpired ? 1 : Math.max(0, Math.min(1, 1 - remaining / Math.max(1, activeSession.durationMinutes * 60)))}
           early={!timeExpired}
           onLeave={() => setLeaveDialog(true)}

@@ -28,7 +28,7 @@ body:has(.pre-widget),
     radial-gradient(circle at 88% 0, color-mix(in srgb, var(--primary) 12%, transparent), transparent 42%),
     var(--background);
   color: var(--foreground);
-  font-family: 'Thmanyah Widget Text', sans-serif;
+  font-family: 'Wird Numerals', 'Thmanyah Widget Text', sans-serif;
   animation: widget-enter 280ms cubic-bezier(.2, .8, .2, 1) both;
 }
 
@@ -94,7 +94,7 @@ body:has(.pre-widget),
 }
 
 .pre-widget-brand div { display: flex; flex-direction: column; }
-.pre-widget-brand strong { font: 700 1.12rem 'Thmanyah Widget Display', serif; }
+.pre-widget-brand strong { font: 700 1.12rem 'Wird Numerals', 'Thmanyah Widget Display', serif; }
 .pre-widget-brand small { color: var(--muted-foreground); }
 
 .pre-widget-message {
@@ -132,7 +132,7 @@ body:has(.pre-widget),
 }
 
 .pre-widget-countdown svg { width: .9rem; }
-.pre-widget-countdown b { font: 700 .95rem ui-monospace, monospace; }
+.pre-widget-countdown b { font: 700 1rem/1.2 var(--font-numerals); font-variant-numeric: tabular-nums; }
 
 .pre-widget-actions {
   display: flex;

@@ -298,7 +298,7 @@
 
 .home-hero h1 {
   margin-top: .85rem;
-  font: 700 clamp(2.35rem, 4vw, 3.7rem)/1.12 'IBM Plex Arabic', sans-serif;
+  font: 700 clamp(2.35rem, 4vw, 3.7rem)/1.12 var(--font-sans);
   letter-spacing: -.03em;
 }
 
@@ -382,7 +382,7 @@
 
 .home-session-icon svg { width: 1.2rem; }
 .home-session-card small { color: var(--muted-foreground); }
-.home-session-card strong { margin-top: .35rem; font: 700 1.45rem ui-monospace, monospace; color: var(--primary); letter-spacing: .05em; }
+.home-session-card strong { margin-top: .35rem; font: 700 1.55rem/1.2 var(--font-numerals); color: var(--primary); font-variant-numeric: tabular-nums; letter-spacing: .01em; }
 .home-session-card p { margin-top: .5rem; padding-top: .5rem; border-top: 1px solid color-mix(in srgb, var(--border) 60%, transparent); color: var(--muted-foreground); font-size: .75rem; }
 
 .home-dashboard {
@@ -492,7 +492,7 @@
 .stats-hero::after { content: ''; position: absolute; width: 20rem; height: 20rem; inset: -9rem auto auto -7rem; border: 1px solid color-mix(in srgb, var(--gold) 22%, transparent); border-radius: 50%; box-shadow: 0 0 0 3rem color-mix(in srgb, var(--gold) 3%, transparent); }
 .stats-eyebrow { display: inline-flex; align-items: center; gap: .4rem; color: var(--gold); font-size: var(--ui-text-xs); font-weight: 700; }
 .stats-eyebrow svg { width: 1rem; }
-.stats-hero h1 { margin-top: .65rem; font: 700 clamp(2.15rem, 3.5vw, 3.35rem)/1.15 'IBM Plex Arabic', sans-serif; }
+.stats-hero h1 { margin-top: .65rem; font: 700 clamp(2.15rem, 3.5vw, 3.35rem)/1.15 var(--font-sans); }
 .stats-hero h1 em { color: var(--primary); font-style: normal; }
 .stats-hero > div:first-child > p { max-width: 35rem; margin-top: .75rem; color: var(--muted-foreground); }
 .stats-score { z-index: 1; display: grid; justify-items: center; text-align: center; }
@@ -842,7 +842,7 @@
 .completion-mark svg { width: 2rem; }
 .completion-eyebrow { display: flex; align-items: center; gap: .35rem; color: var(--gold); font-size: .75rem; font-weight: 700; }
 .completion-eyebrow svg { width: .9rem; }
-.completion-dialog h2 { margin-top: .45rem; font: 700 1.8rem 'IBM Plex Arabic', sans-serif; }
+.completion-dialog h2 { margin-top: .45rem; font: 700 1.8rem var(--font-sans); }
 .completion-stats { display: grid; width: 100%; grid-template-columns: repeat(3, 1fr); gap: .55rem; margin-block: 1.4rem; }
 .completion-stats > div { display: flex; min-height: 6.5rem; flex-direction: column; align-items: center; justify-content: center; border: 1px solid var(--border); border-radius: 1rem; background: color-mix(in srgb, var(--card) 60%, transparent); }
 .completion-stats svg { width: 1rem; color: var(--primary); }
@@ -934,7 +934,7 @@
 .spiritual-card-icon svg { width: 1.15rem; }
 .spiritual-card-content { min-width: 0; }
 .spiritual-card-content > small { color: var(--gold); font-size: var(--ui-text-xs); font-weight: 700; }
-.spiritual-card blockquote { margin-top: .3rem; color: var(--foreground); font: 500 1rem/1.85 'IBM Plex Arabic', sans-serif; }
+.spiritual-card blockquote { margin-top: .3rem; color: var(--foreground); font: 500 1rem/1.85 var(--font-sans); }
 .spiritual-card footer { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem .65rem; margin-top: .45rem; color: var(--muted-foreground); font-size: .7rem; }
 .spiritual-card footer b { padding: .1rem .4rem; border-radius: 99px; background: color-mix(in srgb, var(--primary) 9%, transparent); color: var(--primary); }
 .spiritual-card.is-compact { margin-top: .75rem; padding: .75rem .85rem; gap: .65rem; border-radius: .85rem; }
@@ -982,7 +982,7 @@
 
 .reading-ritual strong {
   margin-top: .2rem;
-  font: 700 4.8rem/1 'IBM Plex Arabic', sans-serif;
+  font: 700 4.8rem/1 var(--font-numerals);
   color: var(--primary);
   animation: ritual-count 520ms ease both;
 }

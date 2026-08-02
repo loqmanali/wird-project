@@ -69,7 +69,8 @@
   display: inline-flex;
   margin-top: .1rem;
   color: var(--primary);
-  font: 700 .9rem ui-monospace, monospace;
+  font: 700 1rem/1.25 var(--font-numerals);
+  font-variant-numeric: tabular-nums;
   letter-spacing: .08em;
 }
 
@@ -180,7 +181,7 @@
   min-height: 2rem;
   padding-bottom: .55rem;
   border-bottom: 1px solid color-mix(in srgb, var(--gold) 40%, transparent);
-  font: 700 .78rem 'IBM Plex Arabic', sans-serif;
+  font: 700 .78rem var(--font-sans);
   color: color-mix(in srgb, currentColor 68%, transparent);
 }
 
@@ -229,7 +230,7 @@
   margin-inline: .25rem;
   padding: .15rem .4rem;
   border-radius: 999px;
-  font: 700 .62rem 'IBM Plex Arabic', sans-serif;
+  font: 700 .62rem var(--font-sans);
   line-height: 1.25;
   vertical-align: middle;
 }
@@ -260,7 +261,7 @@
   background: color-mix(in srgb, var(--gold) 8%, transparent);
   text-align: center;
   text-align-last: center;
-  font: 700 1rem 'IBM Plex Arabic', sans-serif;
+  font: 700 1rem var(--font-sans);
 }
 
 .surah-divider svg:last-of-type {
@@ -281,7 +282,7 @@
   padding-top: .45rem;
   border-top: 1px solid color-mix(in srgb, var(--gold) 35%, transparent);
   text-align: center;
-  font: 700 .8rem 'IBM Plex Arabic', sans-serif;
+  font: 700 .8rem var(--font-sans);
 }
 
 .mushaf-loading {
@@ -592,7 +593,7 @@
   border: 1px solid color-mix(in srgb, var(--gold) 48%, transparent);
   border-radius: 999px;
   background: color-mix(in srgb, var(--gold) 8%, transparent);
-  font-family: 'IBM Plex Arabic', sans-serif;
+  font-family: var(--font-sans);
   font-size: .7em;
   font-weight: 700;
 }
@@ -651,7 +652,7 @@
   inset: auto 0 1.35cqw;
   z-index: 3;
   text-align: center;
-  font: 700 2.2cqw 'IBM Plex Arabic', sans-serif;
+  font: 700 2.2cqw var(--font-sans);
   color: color-mix(in srgb, currentColor 72%, transparent);
 }
 

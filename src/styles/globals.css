@@ -9,6 +9,22 @@
 @import './splash-screen.css';
 
 @font-face {
+  font-family: 'Wird Numerals';
+  src: url('../../node_modules/@fontsource-variable/reem-kufi/files/reem-kufi-latin-wght-normal.woff2') format('woff2-variations');
+  font-weight: 400 700;
+  font-display: swap;
+  unicode-range: U+0030-0039;
+}
+
+@font-face {
+  font-family: 'Wird Numerals';
+  src: url('../../node_modules/@fontsource-variable/reem-kufi/files/reem-kufi-arabic-wght-normal.woff2') format('woff2-variations');
+  font-weight: 400 700;
+  font-display: swap;
+  unicode-range: U+0660-0669, U+066B-066C;
+}
+
+@font-face {
   font-family: 'IBM Plex Arabic';
   src: url('/font/IbmPlexArabic/IBMPlexSansArabic-Light.ttf') format('truetype');
   font-weight: 300;
@@ -80,9 +96,10 @@
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-ring: var(--sidebar-ring);
 
-  --font-sans: 'IBM Plex Arabic', 'Segoe UI', Tahoma, Arial, sans-serif;
-  --font-serif: 'Reem Kufi Variable', 'IBM Plex Arabic', 'Segoe UI', Tahoma, Arial, sans-serif;
-  --font-display: 'Reem Kufi Variable', 'IBM Plex Arabic', sans-serif;
+  --font-numerals: 'Wird Numerals', 'Reem Kufi Variable', sans-serif;
+  --font-sans: 'Wird Numerals', 'IBM Plex Arabic', 'Segoe UI', Tahoma, Arial, sans-serif;
+  --font-serif: 'Wird Numerals', 'Reem Kufi Variable', 'IBM Plex Arabic', 'Segoe UI', Tahoma, Arial, sans-serif;
+  --font-display: 'Wird Numerals', 'Reem Kufi Variable', 'IBM Plex Arabic', sans-serif;
   --font-quran: 'Kitab', 'Amiri', 'Traditional Arabic', serif;
 
   --radius-sm: calc(var(--radius) * 0.6);
@@ -205,7 +222,10 @@
 
   button,
   input,
-  select {
+  select,
+  textarea {
+    font-family: inherit;
+    font-variant-numeric: tabular-nums;
     @apply focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background;
     transition:
       color var(--motion-fast) var(--motion-ease),
@@ -214,6 +234,10 @@
       box-shadow var(--motion-fast) var(--motion-ease),
       opacity var(--motion-fast) var(--motion-ease),
       transform var(--motion-fast) var(--motion-ease);
+  }
+
+  body {
+    font-variant-numeric: tabular-nums;
   }
 
   button:not(:disabled):active {

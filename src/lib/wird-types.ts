@@ -215,6 +215,7 @@ export type WirdApi = {
     openScheduled: (sessionId: number) => Promise<ReadingSession>
     saveReaderState: (sessionId: number, state: ReaderState) => Promise<ReaderState>
     getReaderState: (sessionId: number) => Promise<ReaderState | null>
+    onTimingChanged: (callback: (session: ReadingSession) => void) => () => void
   }
   statistics: {
     get: () => Promise<Statistics | null>

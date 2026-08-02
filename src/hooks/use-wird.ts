@@ -135,6 +135,18 @@ export function useWird() {
     }
   }, [refresh])
 
+  useEffect(() => {
+    if (!window.wird) return
+    return window.wird.session.onTimingChanged((session) => {
+      setSessions((current) =>
+        current.map((item) => (item.id === session.id ? session : item)),
+      )
+      if (activeSessionRef.current?.id !== session.id) return
+      activeSessionRef.current = session
+      setActiveSession(session)
+    })
+  }, [])
+
   const createPlan = useCallback(
     async (input: PlanInput) => {
       if (!window.wird) {

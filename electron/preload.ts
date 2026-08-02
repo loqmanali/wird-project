@@ -54,6 +54,11 @@ contextBridge.exposeInMainWorld('wird', {
       invokeWhenReady('wird:session:save-reader-state', sessionId, state),
     getReaderState: (sessionId: number) =>
       invokeWhenReady('wird:session:get-reader-state', sessionId),
+    onTimingChanged: (callback: (session: unknown) => void) => {
+      const listener = (_event: Electron.IpcRendererEvent, session: unknown) => callback(session)
+      ipcRenderer.on('wird:session:timing-changed', listener)
+      return () => ipcRenderer.removeListener('wird:session:timing-changed', listener)
+    },
   },
   statistics: {
     get: () => invokeWhenReady('wird:statistics:get'),

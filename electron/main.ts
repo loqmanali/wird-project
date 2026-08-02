@@ -59,6 +59,28 @@ function broadcastStatusChanged(): void {
   }
 }
 
+function synchronizeActiveSessionTiming(isWindowActive: boolean): void {
+  const shouldRun = Boolean(
+    isWindowActive &&
+      mainWindow &&
+      !mainWindow.isDestroyed() &&
+      mainWindow.isVisible() &&
+      !mainWindow.isMinimized() &&
+      mainWindow.isFocused(),
+  )
+  const session = shouldRun
+    ? wirdService?.resumeActiveSessionTiming()
+    : wirdService?.suspendActiveSessionTiming()
+  if (
+    session &&
+    mainWindow &&
+    !mainWindow.isDestroyed() &&
+    !mainWindow.webContents.isDestroyed()
+  ) {
+    mainWindow.webContents.send('wird:session:timing-changed', session)
+  }
+}
+
 const appUserModelId = app.isPackaged ? 'com.wird.desktop' : 'com.wird.desktop.dev'
 
 app.setName('Wird')
@@ -181,8 +203,8 @@ async function createMainWindow(showOnReady = true): Promise<void> {
     show: false,
     backgroundColor: '#1e2023',
     icon: app.isPackaged
-      ? path.join(app.getAppPath(), 'dist', 'android-chrome-512x512.png')
-      : path.join(app.getAppPath(), 'public', 'android-chrome-512x512.png'),
+      ? path.join(app.getAppPath(), 'dist', 'favicon.ico')
+      : path.join(app.getAppPath(), 'public', 'favicon.ico'),
     autoHideMenuBar: true,
     webPreferences: {
       preload: path.join(__dirname, 'preload.js'),
@@ -204,6 +226,11 @@ async function createMainWindow(showOnReady = true): Promise<void> {
   mainWindow.on('closed', () => {
     mainWindow = null
   })
+
+  mainWindow.on('focus', () => synchronizeActiveSessionTiming(true))
+  mainWindow.on('blur', () => synchronizeActiveSessionTiming(false))
+  mainWindow.on('minimize', () => synchronizeActiveSessionTiming(false))
+  mainWindow.on('hide', () => synchronizeActiveSessionTiming(false))
 
   mainWindow.on('close', (event) => {
     if (isQuitting) return
@@ -393,7 +420,11 @@ if (!hasSingleInstanceLock) {
     powerMonitor.on('resume', () => {
       void reminderService?.checkNow()
       void preSessionWidgetService?.checkNow()
+      synchronizeActiveSessionTiming(true)
     })
+    powerMonitor.on('suspend', () => synchronizeActiveSessionTiming(false))
+    powerMonitor.on('lock-screen', () => synchronizeActiveSessionTiming(false))
+    powerMonitor.on('unlock-screen', () => synchronizeActiveSessionTiming(true))
 
     const preSessionId = requestedPreSessionId ?? pendingPreSessionId
     pendingPreSessionId = null
@@ -428,6 +459,7 @@ if (!hasSingleInstanceLock) {
   })
 
   app.on('before-quit', () => {
+    synchronizeActiveSessionTiming(false)
     isQuitting = true
   })
 

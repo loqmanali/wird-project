@@ -6,7 +6,7 @@
 
 تطبيق سطح مكتب عربي يساعدك على بناء وِرد قرآني ثابت، تنظيم جلسات القراءة، متابعة التقدم، والقراءة من مصحف أنيق يعمل دون اتصال بالإنترنت.
 
-[![الإصدار](https://img.shields.io/badge/الإصدار-1.0.2-D7B646?style=for-the-badge)](https://github.com/abu-ayesh/wird-project)
+[![الإصدار](https://img.shields.io/badge/الإصدار-1.0.0-D7B646?style=for-the-badge)](https://github.com/abu-ayesh/wird-project)
 [![المنصة](https://img.shields.io/badge/المنصة-Windows-104F2A?style=for-the-badge&logo=windows11&logoColor=white)](https://github.com/abu-ayesh/wird-project)
 [![Electron](https://img.shields.io/badge/Electron-43-47848F?style=for-the-badge&logo=electron&logoColor=white)](https://www.electronjs.org/)
 [![React](https://img.shields.io/badge/React-19-149ECA?style=for-the-badge&logo=react&logoColor=white)](https://react.dev/)

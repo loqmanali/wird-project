@@ -3,13 +3,14 @@ import { CheckCircle2, Clock3, LogOut, MoreVertical, Pause } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { toArabicDigits } from '@/components/ornaments'
 
-export function FocusSessionBar({ sessionNumber, startTime, duration, page, timeLabel, overtime, progress, onLeave, onPause, onComplete, early }: {
+export function FocusSessionBar({ sessionNumber, startTime, duration, page, timeLabel, overtime, suspended, progress, onLeave, onPause, onComplete, early }: {
   sessionNumber: number
   startTime: string
   duration: number
   page?: number
   timeLabel: string
   overtime: boolean
+  suspended: boolean
   progress: number
   onLeave: () => void
   onPause: () => void
@@ -23,11 +24,11 @@ export function FocusSessionBar({ sessionNumber, startTime, duration, page, time
         <strong>جلسة الورد {toArabicDigits(sessionNumber)}</strong>
         <span>البداية {startTime} · {toArabicDigits(duration)} دقيقة{page ? ` · الصفحة ${toArabicDigits(page)}` : ''}</span>
       </div>
-      <div className={overtime ? 'focus-timer is-overtime' : 'focus-timer'}>
+      <div className={suspended ? 'focus-timer is-suspended' : overtime ? 'focus-timer is-overtime' : 'focus-timer'}>
         <span className="focus-timer-ring" style={{ '--session-progress': `${progress * 360}deg` } as React.CSSProperties}>
           <Clock3 aria-hidden="true" />
         </span>
-        <span>{overtime ? 'وقت إضافي' : 'المتبقي'}</span>
+        <span>{suspended ? 'الوقت متوقف' : overtime ? 'وقت إضافي' : 'المتبقي'}</span>
         <b dir="ltr">{timeLabel}</b>
       </div>
       <div className="focus-session-actions">

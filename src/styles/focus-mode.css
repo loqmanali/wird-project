@@ -63,11 +63,19 @@
 }
 
 .focus-timer b {
-  font: 700 1.05rem ui-monospace, monospace;
+  font-family: var(--font-numerals);
+  font-size: 1.12rem;
+  font-weight: 700;
+  line-height: 1.2;
+  font-variant-numeric: tabular-nums;
 }
 
 .focus-timer.is-overtime {
   color: var(--gold);
+}
+
+.focus-timer.is-suspended {
+  color: var(--muted-foreground);
 }
 
 .focus-session-actions {

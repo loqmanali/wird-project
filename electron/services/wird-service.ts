@@ -398,7 +398,7 @@ export class WirdService {
           Number(progress.current_global_ayah),
           sessionId,
         )
-    } else if (session.status === 'paused') {
+    } else if (session.status === 'paused' || !session.active_started_at) {
       this.userDb
         .prepare(
           `UPDATE reading_sessions
@@ -595,6 +595,45 @@ export class WirdService {
     if (session.status !== 'in_progress' || !activeStartedAt) return stored
     const started = new Date(String(activeStartedAt)).getTime()
     return stored + (Number.isFinite(started) ? Math.max(0, Math.floor((now - started) / 1000)) : 0)
+  }
+
+  suspendActiveSessionTiming() {
+    const row = this.userDb
+      .prepare(
+        `SELECT id FROM reading_sessions
+         WHERE status = 'in_progress' AND active_started_at IS NOT NULL
+         LIMIT 1`,
+      )
+      .get() as { id: number } | undefined
+    if (!row) return null
+    const session = this.getSession(row.id) as Record<string, unknown>
+    const activeSeconds = this.currentActiveSeconds(session)
+    this.userDb
+      .prepare(
+        `UPDATE reading_sessions
+         SET active_seconds = ?, active_started_at = NULL
+         WHERE id = ? AND status = 'in_progress'`,
+      )
+      .run(activeSeconds, row.id)
+    return this.getSession(row.id)
+  }
+
+  resumeActiveSessionTiming() {
+    const row = this.userDb
+      .prepare(
+        `SELECT id FROM reading_sessions
+         WHERE status = 'in_progress' AND active_started_at IS NULL
+         LIMIT 1`,
+      )
+      .get() as { id: number } | undefined
+    if (!row) return null
+    this.userDb
+      .prepare(
+        `UPDATE reading_sessions SET active_started_at = ?
+         WHERE id = ? AND status = 'in_progress' AND active_started_at IS NULL`,
+      )
+      .run(isoNow(), row.id)
+    return this.getSession(row.id)
   }
 
   pauseSession(sessionIdValue: unknown) {
