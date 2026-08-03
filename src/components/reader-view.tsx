@@ -86,6 +86,14 @@ function formatSessionCountdown(milliseconds: number): string {
     .join(':')
 }
 
+const MIN_MUSHAF_ZOOM = 70
+const MAX_MUSHAF_ZOOM = 160
+const DEFAULT_MUSHAF_ZOOM = 100
+
+function clampMushafZoom(value: number): number {
+  return Math.max(MIN_MUSHAF_ZOOM, Math.min(MAX_MUSHAF_ZOOM, value))
+}
+
 export function ReaderView({
   plan,
   sessions,
@@ -142,6 +150,7 @@ export function ReaderView({
   const [ritualCountdown, setRitualCountdown] = useState<number | null>(null)
   const [ritualMessage, setRitualMessage] = useState<SpiritualMessage | null>(null)
   const [toolsVisible, setToolsVisible] = useState(true)
+  const [mushafZoom, setMushafZoom] = useState(() => settings.mushafZoom)
   const [pageSoundEnabled, setPageSoundEnabled] = useState(
     () => localStorage.getItem('wird:page-sound') === 'true',
   )
@@ -255,6 +264,18 @@ export function ReaderView({
   useEffect(() => {
     void loadSpread(page)
   }, [loadSpread, page])
+
+  useEffect(() => {
+    setMushafZoom(settings.mushafZoom)
+  }, [settings.mushafZoom])
+
+  useEffect(() => {
+    if (mushafZoom === settings.mushafZoom) return
+    const timer = window.setTimeout(() => {
+      void onUpdateSettings({ mushafZoom })
+    }, 180)
+    return () => window.clearTimeout(timer)
+  }, [mushafZoom, onUpdateSettings, settings.mushafZoom])
 
   useEffect(() => {
     const media = window.matchMedia('(min-width: 1200px)')
@@ -453,7 +474,21 @@ export function ReaderView({
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey) return
+      if (event.defaultPrevented || event.altKey || event.metaKey) return
+
+      if (event.ctrlKey) {
+        if (event.key === '+' || event.key === '=') {
+          event.preventDefault()
+          setMushafZoom((current) => clampMushafZoom(current + 10))
+        } else if (event.key === '-') {
+          event.preventDefault()
+          setMushafZoom((current) => clampMushafZoom(current - 10))
+        } else if (event.key === '0') {
+          event.preventDefault()
+          setMushafZoom(DEFAULT_MUSHAF_ZOOM)
+        }
+        return
+      }
 
       const target = event.target
       if (
@@ -731,7 +766,9 @@ export function ReaderView({
         lastPositionAyah={plan.progress.currentAyah}
         bookmarks={bookmarks}
         onRemoveBookmark={removeBookmark}
-        onFontChange={(change) => void onUpdateSettings({ quranFontSize: Math.max(18, Math.min(64, settings.quranFontSize + change)) })}
+        zoom={mushafZoom}
+        onZoomChange={(change) => setMushafZoom((current) => clampMushafZoom(current + change))}
+        onZoomReset={() => setMushafZoom(DEFAULT_MUSHAF_ZOOM)}
         onToggleTheme={() => void onToggleTheme()}
         onGoToPage={(next) => {
           if (!Number.isInteger(next) || next < 1 || next > 604) return
@@ -813,7 +850,9 @@ export function ReaderView({
       <div
         ref={mushafStageRef}
         className="mushaf-stage"
-        style={{ '--mushaf-stage-max-width': `${spreadMaxWidth}px` } as React.CSSProperties}
+        style={{
+          '--mushaf-stage-max-width': `${spreadMaxWidth * Math.min(1, mushafZoom / 100)}px`,
+        } as React.CSSProperties}
       >
         <MushafSpread
           currentPage={page}
@@ -870,7 +909,7 @@ export function ReaderView({
               above,
             })
           }}
-          maxWidth={spreadMaxWidth}
+          maxWidth={spreadMaxWidth * (mushafZoom / 100)}
           fontScale={qcfFontScale}
         />
         <ReadingNavigation page={page} canGoNext={canGoNext} onPrevious={goPrevious} onNext={goNext} />

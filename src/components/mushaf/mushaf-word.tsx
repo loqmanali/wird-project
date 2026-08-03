@@ -16,7 +16,6 @@ export function MushafWord({ word, selected, actionTarget, bookmarked, isStart, 
       data-verse-key={word.verseKey}
       tabIndex={word.wordPosition === 1 ? 0 : -1}
       disabled={disabled}
-      title={word.fallbackText}
       aria-label={`${word.verseKey} ${word.fallbackText}`}
       onClick={(event) => onSelect(word.verseKey, event.currentTarget.getBoundingClientRect())}
       className={cn(

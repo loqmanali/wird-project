@@ -22,6 +22,7 @@ export type PlanInput = {
 export type SettingsInput = Partial<{
   theme: 'light' | 'dark'
   quranFontSize: number
+  mushafZoom: number
   showAyahNumbers: boolean
   lastOpenedPage: number
   startupEnabled: boolean
@@ -905,6 +906,7 @@ export class WirdService {
     return {
       theme: row.theme,
       quranFontSize: Number(row.quran_font_size),
+      mushafZoom: Number(row.mushaf_zoom),
       showAyahNumbers: Boolean(row.show_ayah_numbers),
       lastOpenedPage: Number(row.last_opened_page),
       startupEnabled: Boolean(row.startup_enabled),
@@ -940,6 +942,10 @@ export class WirdService {
       input.quranFontSize === undefined
         ? current.quranFontSize
         : assertInteger(input.quranFontSize, 18, 64, 'font size')
+    const mushafZoom =
+      input.mushafZoom === undefined
+        ? current.mushafZoom
+        : assertInteger(input.mushafZoom, 70, 160, 'mushaf zoom')
     const showAyahNumbers =
       input.showAyahNumbers === undefined ? current.showAyahNumbers : Boolean(input.showAyahNumbers)
     const lastOpenedPage =
@@ -983,7 +989,7 @@ export class WirdService {
     this.userDb
       .prepare(
         `UPDATE settings SET
-          theme = ?, quran_font_size = ?, show_ayah_numbers = ?, last_opened_page = ?,
+          theme = ?, quran_font_size = ?, mushaf_zoom = ?, show_ayah_numbers = ?, last_opened_page = ?,
           startup_enabled = ?, notifications_enabled = ?, pre_session_widget_enabled = ?,
           spiritual_audio_enabled = ?, spiritual_messages_enabled = ?, spiritual_content_mode = ?,
           close_behavior = ?
@@ -992,6 +998,7 @@ export class WirdService {
       .run(
         theme,
         quranFontSize,
+        mushafZoom,
         showAyahNumbers ? 1 : 0,
         lastOpenedPage,
         startupEnabled ? 1 : 0,

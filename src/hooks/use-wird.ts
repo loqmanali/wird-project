@@ -14,6 +14,7 @@ import { audioManager } from '@/lib/audio-manager'
 const defaultSettings: WirdSettings = {
   theme: 'light',
   quranFontSize: 28,
+  mushafZoom: 100,
   showAyahNumbers: true,
   lastOpenedPage: 1,
   startupEnabled: false,

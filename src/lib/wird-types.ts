@@ -125,6 +125,7 @@ export type ReadingSession = {
 export type WirdSettings = {
   theme: 'light' | 'dark'
   quranFontSize: number
+  mushafZoom: number
   showAyahNumbers: boolean
   lastOpenedPage: number
   startupEnabled: boolean

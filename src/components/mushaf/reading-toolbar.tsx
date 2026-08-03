@@ -36,7 +36,9 @@ export function ReadingToolbar({
   lastPositionAyah,
   bookmarks,
   onRemoveBookmark,
-  onFontChange,
+  zoom,
+  onZoomChange,
+  onZoomReset,
   onToggleTheme,
   onGoToPage,
   onGoToAyah,
@@ -53,7 +55,9 @@ export function ReadingToolbar({
   lastPositionAyah: number
   bookmarks: ReaderBookmark[]
   onRemoveBookmark: (bookmarkId: string) => void
-  onFontChange: (change: number) => void
+  zoom: number
+  onZoomChange: (change: number) => void
+  onZoomReset: () => void
   onToggleTheme: () => void
   onGoToPage: (page: number) => void
   onGoToAyah: (surah: number, ayah: number) => Promise<void>
@@ -170,9 +174,11 @@ export function ReadingToolbar({
           <BookmarkIcon /> العلامات
           {bookmarks.length > 0 && <span className="toolbar-count">{bookmarks.length}</span>}
         </Button>
-        <div className="toolbar-group">
-          <Button title="تكبير الخط" size="icon-sm" variant="ghost" aria-label="تكبير الخط" onClick={() => onFontChange(2)}><Plus /></Button>
-          <Button title="تصغير الخط" size="icon-sm" variant="ghost" aria-label="تصغير الخط" onClick={() => onFontChange(-2)}><Minus /></Button>
+        <div className="toolbar-group" aria-label="تكبير صفحة المصحف">
+          <Button title="تكبير المصحف (Ctrl++)" size="icon-sm" variant="ghost" aria-label="تكبير صفحة المصحف" disabled={zoom >= 160} onClick={() => onZoomChange(10)}><Plus /></Button>
+          <span className="toolbar-zoom-value" aria-live="polite">{toArabicDigits(zoom)}%</span>
+          <Button title="تصغير المصحف (Ctrl+-)" size="icon-sm" variant="ghost" aria-label="تصغير صفحة المصحف" disabled={zoom <= 70} onClick={() => onZoomChange(-10)}><Minus /></Button>
+          <Button title="الحجم الافتراضي (Ctrl+0)" size="icon-sm" variant="ghost" aria-label="إعادة حجم المصحف الافتراضي" disabled={zoom === 100} onClick={onZoomReset}><RotateCcw /></Button>
           <Button title="تبديل المظهر" size="icon-sm" variant="ghost" aria-label="تبديل المظهر" onClick={onToggleTheme}>{theme === 'dark' ? <Sun /> : <Moon />}</Button>
         </div>
       </div>

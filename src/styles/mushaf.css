@@ -172,7 +172,8 @@
 .mushaf-spread {
   position: relative;
   display: grid;
-  width: min(100%, var(--mushaf-spread-max-width, 96rem));
+  width: var(--mushaf-spread-max-width, 96rem);
+  max-width: none;
   margin-inline: auto;
   grid-template-columns: minmax(0, 1fr) 1.25rem minmax(0, 1fr);
   min-height: min(72vh, 52rem);
@@ -185,8 +186,29 @@
 
 .mushaf-stage {
   position: relative;
-  width: min(100%, var(--mushaf-stage-max-width, 96rem));
+  width: 100%;
+  max-width: var(--mushaf-stage-max-width, 96rem);
   margin-inline: auto;
+  overflow-x: auto;
+  overflow-y: hidden;
+  padding-bottom: .35rem;
+  scrollbar-width: thin;
+  scrollbar-color: color-mix(in srgb, var(--primary) 35%, transparent) transparent;
+}
+
+.mushaf-stage::-webkit-scrollbar { height: .45rem; }
+.mushaf-stage::-webkit-scrollbar-track { background: transparent; }
+.mushaf-stage::-webkit-scrollbar-thumb {
+  border-radius: 99px;
+  background: color-mix(in srgb, var(--primary) 35%, transparent);
+}
+
+.toolbar-zoom-value {
+  min-width: 2.7rem;
+  color: var(--muted-foreground);
+  font-size: .68rem;
+  font-weight: 700;
+  text-align: center;
 }
 
 .dark .mushaf-spread {

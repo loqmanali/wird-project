@@ -151,6 +151,11 @@ export class UserDatabase {
         this.database.prepare('PRAGMA table_info(settings)').all() as Array<{ name: string }>
       ).map((column) => column.name),
     )
+    if (!settingsColumns.has('mushaf_zoom')) {
+      this.database.exec(
+        'ALTER TABLE settings ADD COLUMN mushaf_zoom INTEGER NOT NULL DEFAULT 100',
+      )
+    }
     if (!settingsColumns.has('startup_enabled')) {
       this.database.exec(
         'ALTER TABLE settings ADD COLUMN startup_enabled INTEGER NOT NULL DEFAULT 0',

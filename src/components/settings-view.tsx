@@ -3,8 +3,10 @@ import {
   Bell,
   Eye,
   Info,
+  Minus,
   Moon,
   Pencil,
+  Plus,
   Power,
   Settings2,
   Sparkles,
@@ -122,6 +124,24 @@ export function SettingsView({
                 void onUpdateSettings({ quranFontSize: Number(event.target.value) })
               }
             />
+          </div>
+        </Row>
+
+        <Row title="تكبير صفحة المصحف" description={`${toArabicDigits(settings.mushafZoom)}%`}>
+          <div className="flex items-center gap-2">
+            <Minus className="h-4 w-4 text-muted-foreground" />
+            <input
+              type="range"
+              min={70}
+              max={160}
+              step={10}
+              value={settings.mushafZoom}
+              onChange={(event) =>
+                void onUpdateSettings({ mushafZoom: Number(event.target.value) })
+              }
+              aria-label="تكبير صفحة المصحف"
+            />
+            <Plus className="h-4 w-4 text-muted-foreground" />
           </div>
         </Row>
 
