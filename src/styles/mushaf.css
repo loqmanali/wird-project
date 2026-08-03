@@ -756,8 +756,15 @@
 }
 
 .qcf-word.is-action-target:not(.is-selected) {
-  outline: 1px dashed color-mix(in srgb, var(--gold) 70%, transparent);
-  outline-offset: .04em;
+  outline: 0;
+  color: color-mix(in srgb, var(--primary) 88%, currentColor);
+  background: color-mix(in srgb, var(--primary) 17%, transparent);
+  box-shadow: none;
+}
+
+.dark .qcf-word.is-action-target:not(.is-selected) {
+  color: color-mix(in srgb, var(--primary) 92%, white 8%);
+  background: color-mix(in srgb, var(--primary) 18%, transparent);
 }
 
 .qcf-word.is-session-start {

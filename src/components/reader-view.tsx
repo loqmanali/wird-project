@@ -823,12 +823,32 @@ export function ReaderView({
               setActionAnchor(null)
               return
             }
-            const cardHalfWidth = Math.min(184, Math.max(130, (window.innerWidth - 24) / 2))
-            const anchorX = anchor.left + anchor.width / 2
+            const verseRects = Array.from(
+              document.querySelectorAll<HTMLElement>('.qcf-word[data-verse-key]'),
+            )
+              .filter((element) => element.dataset.verseKey === verseKey)
+              .map((element) => element.getBoundingClientRect())
+            const targetRect = verseRects.length
+              ? {
+                  left: Math.min(...verseRects.map((rect) => rect.left)),
+                  right: Math.max(...verseRects.map((rect) => rect.right)),
+                  top: Math.min(...verseRects.map((rect) => rect.top)),
+                  bottom: Math.max(...verseRects.map((rect) => rect.bottom)),
+                }
+              : anchor
+            const cardHalfWidth = Math.min(176, Math.max(130, (window.innerWidth - 24) / 2))
+            const anchorX = (targetRect.left + targetRect.right) / 2
             const x = Math.max(cardHalfWidth + 12, Math.min(window.innerWidth - cardHalfWidth - 12, anchorX))
-            const above = anchor.bottom > window.innerHeight - 170
+            const spaceBelow = window.innerHeight - targetRect.bottom
+            const spaceAbove = targetRect.top
+            const above = spaceBelow < 150 && spaceAbove > spaceBelow
+            const gap = 22
             setActionGlobal(ayah.globalNumber)
-            setActionAnchor({ x, y: above ? anchor.top - 10 : anchor.bottom + 10, above })
+            setActionAnchor({
+              x,
+              y: above ? targetRect.top - gap : targetRect.bottom + gap,
+              above,
+            })
           }}
           maxWidth={spreadMaxWidth}
           fontScale={qcfFontScale}

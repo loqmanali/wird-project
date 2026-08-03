@@ -13,6 +13,7 @@ export function MushafWord({ word, selected, actionTarget, bookmarked, isStart, 
   return (
     <button
       type="button"
+      data-verse-key={word.verseKey}
       tabIndex={word.wordPosition === 1 ? 0 : -1}
       disabled={disabled}
       title={word.fallbackText}

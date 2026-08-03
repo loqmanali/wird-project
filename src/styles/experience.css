@@ -2178,31 +2178,31 @@
   position: fixed;
   z-index: 80;
   display: grid;
-  width: min(23rem, calc(100vw - 1.25rem));
+  width: min(22rem, calc(100vw - 1.25rem));
   grid-template-columns: auto minmax(0, 1fr) auto;
   grid-template-areas:
     "icon copy close"
     "icon action action";
   align-items: center;
-  gap: .38rem .58rem;
-  padding: .52rem .58rem;
-  border: 1px solid color-mix(in srgb, var(--gold) 48%, var(--border));
-  border-radius: .85rem;
-  background: color-mix(in srgb, var(--popover) 96%, transparent);
-  box-shadow: 0 12px 32px rgb(10 35 25 / .2);
-  backdrop-filter: blur(16px);
+  gap: .5rem .7rem;
+  padding: .72rem .78rem;
+  border: 1px solid color-mix(in srgb, var(--primary) 26%, var(--border));
+  border-radius: 1rem;
+  background: color-mix(in srgb, var(--popover) 98%, transparent);
+  box-shadow: 0 18px 48px rgb(10 35 25 / .18);
+  backdrop-filter: blur(20px);
   animation: reader-panel-enter 180ms ease both;
 }
 
 .verse-action-icon {
   grid-area: icon;
   display: grid;
-  width: 2rem;
-  height: 2rem;
+  width: 2.25rem;
+  height: 2.25rem;
   place-items: center;
   border-radius: .8rem;
-  background: color-mix(in srgb, var(--gold) 14%, transparent);
-  color: var(--gold-foreground);
+  background: color-mix(in srgb, var(--primary) 12%, transparent);
+  color: var(--primary);
 }
 
 .verse-action-icon svg {
@@ -2214,18 +2214,18 @@
   display: flex;
   min-width: 0;
   flex-direction: column;
-  gap: .08rem;
+  gap: .12rem;
 }
 
 .verse-action-copy small,
 .verse-action-copy span {
   color: var(--muted-foreground);
-  font-size: .59rem;
+  font-size: .62rem;
 }
 
 .verse-action-copy strong {
   overflow: hidden;
-  font-size: .72rem;
+  font-size: .76rem;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -2233,13 +2233,13 @@
 .verse-bookmark-button {
   grid-area: action;
   width: fit-content;
-  height: 1.9rem;
+  height: 2.05rem;
   justify-self: start;
   gap: .35rem;
   padding-inline: .65rem;
-  border-color: color-mix(in srgb, var(--gold) 55%, var(--border));
-  color: color-mix(in srgb, var(--gold-foreground) 88%, var(--foreground));
-  font-size: .66rem;
+  border-color: color-mix(in srgb, var(--primary) 32%, var(--border));
+  color: var(--primary);
+  font-size: .68rem;
 }
 
 .verse-bookmark-button svg {
