@@ -3,6 +3,7 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { WirdService } from './wird-service'
 import type { SpiritualAudioService } from './spiritual-audio-service'
+import { sessionEffectiveDate } from '../shared/session-time'
 
 export type PreSessionWidgetData = {
   sessionId: number
@@ -141,18 +142,18 @@ export class PreSessionWidgetService {
     this.assertSender(sender)
     if (!this.sessionId) throw new Error('No pre-session reminder is active')
     const session = this.wird.getSession(this.sessionId) as Record<string, unknown>
-    const scheduledAt = String(
-      session.postponedUntil ??
-        `${String(session.scheduledDate)}T${String(session.scheduledTime)}:00`,
-    )
-    const effectiveDate = new Date(scheduledAt)
+    const effectiveDate = sessionEffectiveDate({
+      scheduledDate: String(session.scheduledDate),
+      scheduledTime: String(session.scheduledTime),
+      postponedUntil: session.postponedUntil ? String(session.postponedUntil) : null,
+    })
     let reminderIndex = Math.floor(Math.random() * 3)
     if (reminderIndex === this.lastReminderIndex) reminderIndex = (reminderIndex + 1) % 3
     this.lastReminderIndex = reminderIndex
     return {
       sessionId: Number(session.id),
       sessionOrder: Number(session.sessionOrder ?? 1),
-      scheduledAt: new Date(scheduledAt).toISOString(),
+      scheduledAt: effectiveDate.toISOString(),
       scheduledTime: `${String(effectiveDate.getHours()).padStart(2, '0')}:${String(
         effectiveDate.getMinutes(),
       ).padStart(2, '0')}`,

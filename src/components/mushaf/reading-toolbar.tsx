@@ -7,6 +7,7 @@ import {
   ChevronRight,
   Compass,
   Minus,
+  MoreHorizontal,
   Moon,
   Plus,
   RotateCcw,
@@ -70,6 +71,7 @@ export function ReadingToolbar({
   const [pagePickerOpen, setPagePickerOpen] = useState(false)
   const [quickOpen, setQuickOpen] = useState(false)
   const [bookmarksOpen, setBookmarksOpen] = useState(false)
+  const [moreOpen, setMoreOpen] = useState(false)
   const [jumpSurah, setJumpSurah] = useState(surahNumber ?? 1)
   const [jumpAyah, setJumpAyah] = useState(currentAyahNumber ?? 1)
   const [jumpPage, setJumpPage] = useState(page)
@@ -89,6 +91,7 @@ export function ReadingToolbar({
     setPagePickerOpen(false)
     setQuickOpen(false)
     setBookmarksOpen(false)
+    setMoreOpen(false)
   }
 
   async function goToAyah() {
@@ -153,6 +156,22 @@ export function ReadingToolbar({
 
       <div className="reading-toolbar-actions">
         <Button
+          className="toolbar-more-trigger"
+          size="icon-sm"
+          variant="ghost"
+          aria-label="المزيد من أدوات القراءة"
+          aria-expanded={moreOpen}
+          onClick={() => {
+            setMoreOpen((open) => !open)
+            setQuickOpen(false)
+            setBookmarksOpen(false)
+            setPagePickerOpen(false)
+          }}
+        >
+          <MoreHorizontal />
+        </Button>
+        <div className={moreOpen ? 'toolbar-secondary-actions is-open' : 'toolbar-secondary-actions'}>
+        <Button
           className="toolbar-feature-button"
           size="sm"
           variant="ghost"
@@ -179,6 +198,7 @@ export function ReadingToolbar({
           <BookmarkIcon /> العلامات
           {bookmarks.length > 0 && <span className="toolbar-count">{bookmarks.length}</span>}
         </Button>
+        </div>
         <Button
           className="toolbar-feature-button"
           size="sm"
@@ -195,7 +215,7 @@ export function ReadingToolbar({
         <div className="toolbar-group" aria-label="تكبير صفحة المصحف">
           <Button title="تكبير المصحف (Ctrl++)" size="icon-sm" variant="ghost" aria-label="تكبير صفحة المصحف" disabled={zoom >= 160} onClick={() => onZoomChange(10)}><Plus /></Button>
           <span className="toolbar-zoom-value" aria-live="polite">{toArabicDigits(zoom)}%</span>
-          <Button title="تصغير المصحف (Ctrl+-)" size="icon-sm" variant="ghost" aria-label="تصغير صفحة المصحف" disabled={zoom <= 70} onClick={() => onZoomChange(-10)}><Minus /></Button>
+          <Button title="تصغير المصحف (Ctrl+-)" size="icon-sm" variant="ghost" aria-label="تصغير صفحة المصحف" disabled={zoom <= 80} onClick={() => onZoomChange(-10)}><Minus /></Button>
           <Button title="الحجم الافتراضي (Ctrl+0)" size="icon-sm" variant="ghost" aria-label="إعادة حجم المصحف الافتراضي" disabled={zoom === 100} onClick={onZoomReset}><RotateCcw /></Button>
           <Button title="تبديل المظهر" size="icon-sm" variant="ghost" aria-label="تبديل المظهر" onClick={onToggleTheme}>{theme === 'dark' ? <Sun /> : <Moon />}</Button>
         </div>

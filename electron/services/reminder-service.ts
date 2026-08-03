@@ -2,6 +2,7 @@ import type { Notification } from 'electron'
 import { showSessionNotification, showTestNotification } from '../notifications/session-notification'
 import { WirdService } from './wird-service'
 import { WindowsTaskScheduler } from './windows-task-scheduler'
+import { sessionEffectiveDate } from '../shared/session-time'
 
 type SessionRecord = {
   id: number
@@ -69,10 +70,7 @@ export class ReminderService {
       this.taskStateInitialized = true
       return
     }
-    const scheduledAt = new Date(
-      session.postponedUntil ??
-        `${session.scheduledDate}T${session.scheduledTime}:00`,
-    )
+    const scheduledAt = sessionEffectiveDate(session)
     const taskKey = `${session.id}:${scheduledAt.toISOString()}`
     const preSessionEnabled = this.wird.getSettings().preSessionWidgetEnabled
     if (

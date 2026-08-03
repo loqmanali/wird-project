@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { BookOpenText, ChevronLeft, ChevronRight, Loader2, X } from 'lucide-react'
+import { BookOpenText, ChevronDown, ChevronLeft, ChevronRight, ChevronUp, Loader2, X } from 'lucide-react'
 import { Button } from '@/components/ui/button'
+import { DialogPortal } from '@/components/dialog-portal'
 import { toArabicDigits } from '@/components/ornaments'
 import { getSurah } from '@/lib/quran-data'
 import type { QuranAyah, TafsirDefinition, TafsirId, TafsirResult } from '@/lib/wird-types'
@@ -11,13 +12,19 @@ export function TafsirPanel({ open, ayah, onClose, onNavigate }: {
   onClose: () => void
   onNavigate: (ayah: QuranAyah) => void
 }) {
+  const [mounted, setMounted] = useState(open)
+  const [closing, setClosing] = useState(false)
   const [definitions, setDefinitions] = useState<TafsirDefinition[]>([])
   const [selectedId, setSelectedId] = useState<TafsirId | null>(null)
   const [result, setResult] = useState<TafsirResult | null>(null)
   const [registryLoading, setRegistryLoading] = useState(false)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const [ayahExpanded, setAyahExpanded] = useState(true)
   const requestIdRef = useRef(0)
+  const panelRef = useRef<HTMLElement | null>(null)
+  const previousFocusRef = useRef<HTMLElement | null>(null)
+  const onCloseRef = useRef(onClose)
 
   const selectedDefinition = definitions.find((definition) => definition.id === selectedId) ?? null
   const surah = ayah ? getSurah(ayah.surahNumber) : null
@@ -25,6 +32,25 @@ export function TafsirPanel({ open, ayah, onClose, onNavigate }: {
     () => definitions.filter((definition) => definition.availability === 'available'),
     [definitions],
   )
+
+  useEffect(() => {
+    if (open) {
+      setMounted(true)
+      setClosing(false)
+      return
+    }
+    if (!mounted) return
+    setClosing(true)
+    const timer = window.setTimeout(() => {
+      setMounted(false)
+      setClosing(false)
+    }, 200)
+    return () => window.clearTimeout(timer)
+  }, [mounted, open])
+
+  useEffect(() => {
+    onCloseRef.current = onClose
+  }, [onClose])
 
   useEffect(() => {
     if (!open || !window.wird) return
@@ -66,6 +92,41 @@ export function TafsirPanel({ open, ayah, onClose, onNavigate }: {
     })
   }, [ayah, open, selectedId])
 
+  useEffect(() => {
+    if (!open) return
+    previousFocusRef.current = document.activeElement instanceof HTMLElement ? document.activeElement : null
+    const frame = window.requestAnimationFrame(() => {
+      panelRef.current?.querySelector<HTMLElement>('button, select, [tabindex]:not([tabindex="-1"])')?.focus()
+    })
+    const trapFocus = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        event.preventDefault()
+        onCloseRef.current()
+        return
+      }
+      if (event.key !== 'Tab' || !panelRef.current) return
+      const focusable = Array.from(panelRef.current.querySelectorAll<HTMLElement>(
+        'button:not(:disabled), select:not(:disabled), [href], [tabindex]:not([tabindex="-1"])',
+      ))
+      if (!focusable.length) return
+      const first = focusable[0]
+      const last = focusable.at(-1) ?? first
+      if (event.shiftKey && document.activeElement === first) {
+        event.preventDefault()
+        last.focus()
+      } else if (!event.shiftKey && document.activeElement === last) {
+        event.preventDefault()
+        first.focus()
+      }
+    }
+    window.addEventListener('keydown', trapFocus)
+    return () => {
+      window.cancelAnimationFrame(frame)
+      window.removeEventListener('keydown', trapFocus)
+      previousFocusRef.current?.focus({ preventScroll: true })
+    }
+  }, [open])
+
   async function selectTafsir(value: string) {
     if (!window.wird) return
     const next = value as TafsirId
@@ -85,14 +146,27 @@ export function TafsirPanel({ open, ayah, onClose, onNavigate }: {
     if (nextAyah) onNavigate(nextAyah)
   }
 
-  if (!open) return null
+  if (!mounted) return null
   const firstCovered = result?.coveredAyahKeys[0]?.split(':').map(Number)
   const lastCovered = result?.coveredAyahKeys.at(-1)?.split(':').map(Number)
 
   return (
-    <>
-      <button className="tafsir-panel-backdrop" type="button" aria-label="إغلاق التفسير" onClick={onClose} />
-      <aside className="tafsir-panel" dir="rtl" aria-label="تفسير الآية">
+    <DialogPortal>
+      <button
+        className={closing ? 'tafsir-panel-backdrop is-closing' : 'tafsir-panel-backdrop'}
+        type="button"
+        aria-label="إغلاق التفسير"
+        onClick={onClose}
+      />
+      <aside
+        ref={panelRef}
+        className={closing ? 'tafsir-panel is-closing' : 'tafsir-panel'}
+        dir="rtl"
+        role="dialog"
+        aria-modal="true"
+        aria-hidden={closing || undefined}
+        aria-label="تفسير الآية"
+      >
         <header className="tafsir-panel-header">
           <span><BookOpenText /></span>
           <div><h2>تفسير الآية</h2><small>قراءة محلية دون إنترنت</small></div>
@@ -100,9 +174,17 @@ export function TafsirPanel({ open, ayah, onClose, onNavigate }: {
         </header>
 
         {ayah && (
-          <section className="tafsir-ayah-card">
-            <div><strong>سورة {ayah.surahName}</strong><span>الآية {toArabicDigits(ayah.ayahNumber)}</span></div>
-            <p className="quran-text">{ayah.text}</p>
+          <section className={ayahExpanded ? 'tafsir-ayah-card is-expanded' : 'tafsir-ayah-card'}>
+            <button
+              className="tafsir-ayah-toggle"
+              type="button"
+              onClick={() => setAyahExpanded((expanded) => !expanded)}
+              aria-expanded={ayahExpanded}
+            >
+              <span><strong>سورة {ayah.surahName}</strong><small>الآية {toArabicDigits(ayah.ayahNumber)}</small></span>
+              {ayahExpanded ? <ChevronUp /> : <ChevronDown />}
+            </button>
+            {ayahExpanded && <p className="quran-text">{ayah.text}</p>}
           </section>
         )}
 
@@ -154,6 +236,6 @@ export function TafsirPanel({ open, ayah, onClose, onNavigate }: {
           <small>المصدر: QUL by Tarteel</small>
         </footer>
       </aside>
-    </>
+    </DialogPortal>
   )
 }

@@ -182,6 +182,17 @@ export class UserDatabase {
         'ALTER TABLE settings ADD COLUMN mushaf_zoom INTEGER NOT NULL DEFAULT 100',
       )
     }
+    if (!settingsColumns.has('reader_page_mode')) {
+      this.database.exec(
+        "ALTER TABLE settings ADD COLUMN reader_page_mode TEXT NOT NULL DEFAULT 'auto'",
+      )
+    }
+    if (!settingsColumns.has('reader_fit_mode')) {
+      this.database.exec(
+        "ALTER TABLE settings ADD COLUMN reader_fit_mode TEXT NOT NULL DEFAULT 'height'",
+      )
+    }
+    this.database.exec('UPDATE settings SET mushaf_zoom = 80 WHERE mushaf_zoom < 80')
     if (!settingsColumns.has('startup_enabled')) {
       this.database.exec(
         'ALTER TABLE settings ADD COLUMN startup_enabled INTEGER NOT NULL DEFAULT 0',

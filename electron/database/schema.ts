@@ -69,7 +69,9 @@ export const USER_DATABASE_SCHEMA = `
     id INTEGER PRIMARY KEY CHECK (id = 1),
     theme TEXT NOT NULL DEFAULT 'light' CHECK (theme IN ('light', 'dark')),
     quran_font_size INTEGER NOT NULL DEFAULT 28 CHECK (quran_font_size BETWEEN 18 AND 64),
-    mushaf_zoom INTEGER NOT NULL DEFAULT 100 CHECK (mushaf_zoom BETWEEN 70 AND 160),
+    mushaf_zoom INTEGER NOT NULL DEFAULT 100 CHECK (mushaf_zoom BETWEEN 80 AND 160),
+    reader_page_mode TEXT NOT NULL DEFAULT 'auto' CHECK (reader_page_mode IN ('auto', 'single', 'spread')),
+    reader_fit_mode TEXT NOT NULL DEFAULT 'height' CHECK (reader_fit_mode IN ('height', 'width', 'custom')),
     show_ayah_numbers INTEGER NOT NULL DEFAULT 1 CHECK (show_ayah_numbers IN (0, 1)),
     last_opened_page INTEGER NOT NULL DEFAULT 1 CHECK (last_opened_page BETWEEN 1 AND 604),
     startup_enabled INTEGER NOT NULL DEFAULT 0 CHECK (startup_enabled IN (0, 1)),
@@ -143,8 +145,8 @@ export const USER_DATABASE_SCHEMA = `
 
 export const USER_DATABASE_SEED = `
   INSERT OR IGNORE INTO settings (
-    id, theme, quran_font_size, mushaf_zoom, show_ayah_numbers, last_opened_page
-  ) VALUES (1, 'light', 28, 100, 1, 1);
+    id, theme, quran_font_size, mushaf_zoom, reader_page_mode, reader_fit_mode, show_ayah_numbers, last_opened_page
+  ) VALUES (1, 'light', 28, 100, 'auto', 'height', 1, 1);
 
   INSERT OR IGNORE INTO spiritual_message_state (id, last_message_id, last_missed_session_id)
   VALUES (1, NULL, NULL);

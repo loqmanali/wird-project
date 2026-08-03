@@ -1,5 +1,6 @@
 import { QuranDatabase, type QuranAyah } from '../database/quran-database'
 import { UserDatabase } from '../database/user-database'
+import { sessionEffectiveDate } from '../shared/session-time'
 
 export type ReadingTimeInput = {
   sessionOrder: number
@@ -22,6 +23,8 @@ export type SettingsInput = Partial<{
   theme: 'light' | 'dark'
   quranFontSize: number
   mushafZoom: number
+  readerPageMode: 'auto' | 'single' | 'spread'
+  readerFitMode: 'height' | 'width' | 'custom'
   showAyahNumbers: boolean
   lastOpenedPage: number
   startupEnabled: boolean
@@ -505,10 +508,11 @@ export class WirdService {
   }
 
   private sessionEffectiveTime(session: Record<string, unknown>): number {
-    if (session.postponedUntil) return new Date(String(session.postponedUntil)).getTime()
-    const [year, month, day] = String(session.scheduledDate).split('-').map(Number)
-    const [hour, minute] = String(session.scheduledTime).split(':').map(Number)
-    return new Date(year, month - 1, day, hour, minute, 0, 0).getTime()
+    return sessionEffectiveDate({
+      scheduledDate: String(session.scheduledDate),
+      scheduledTime: String(session.scheduledTime),
+      postponedUntil: session.postponedUntil ? String(session.postponedUntil) : null,
+    }).getTime()
   }
 
   getPreSessionCandidate(sessionIdValue?: unknown) {
@@ -907,7 +911,17 @@ export class WirdService {
     return {
       theme: row.theme,
       quranFontSize: Number(row.quran_font_size),
-      mushafZoom: Number(row.mushaf_zoom),
+      mushafZoom: Math.max(80, Number(row.mushaf_zoom)),
+      readerPageMode: (
+        ['single', 'spread'].includes(String(row.reader_page_mode))
+          ? String(row.reader_page_mode)
+          : 'auto'
+      ) as 'auto' | 'single' | 'spread',
+      readerFitMode: (
+        ['width', 'custom'].includes(String(row.reader_fit_mode))
+          ? String(row.reader_fit_mode)
+          : 'height'
+      ) as 'height' | 'width' | 'custom',
       showAyahNumbers: Boolean(row.show_ayah_numbers),
       lastOpenedPage: Number(row.last_opened_page),
       startupEnabled: Boolean(row.startup_enabled),
@@ -952,7 +966,19 @@ export class WirdService {
     const mushafZoom =
       input.mushafZoom === undefined
         ? current.mushafZoom
-        : assertInteger(input.mushafZoom, 70, 160, 'mushaf zoom')
+        : assertInteger(input.mushafZoom, 80, 160, 'mushaf zoom')
+    const readerPageMode =
+      input.readerPageMode === undefined
+        ? current.readerPageMode
+        : ['auto', 'single', 'spread'].includes(input.readerPageMode)
+          ? input.readerPageMode
+          : (() => { throw new Error('Invalid reader page mode') })()
+    const readerFitMode =
+      input.readerFitMode === undefined
+        ? current.readerFitMode
+        : ['height', 'width', 'custom'].includes(input.readerFitMode)
+          ? input.readerFitMode
+          : (() => { throw new Error('Invalid reader fit mode') })()
     const showAyahNumbers =
       input.showAyahNumbers === undefined ? current.showAyahNumbers : Boolean(input.showAyahNumbers)
     const lastOpenedPage =
@@ -1006,7 +1032,7 @@ export class WirdService {
     this.userDb
       .prepare(
         `UPDATE settings SET
-          theme = ?, quran_font_size = ?, mushaf_zoom = ?, show_ayah_numbers = ?, last_opened_page = ?,
+          theme = ?, quran_font_size = ?, mushaf_zoom = ?, reader_page_mode = ?, reader_fit_mode = ?, show_ayah_numbers = ?, last_opened_page = ?,
           startup_enabled = ?, notifications_enabled = ?, pre_session_widget_enabled = ?,
           spiritual_audio_enabled = ?, spiritual_messages_enabled = ?, smart_suggestions_enabled = ?, selected_tafsir_id = ?, spiritual_content_mode = ?,
           close_behavior = ?
@@ -1016,6 +1042,8 @@ export class WirdService {
         theme,
         quranFontSize,
         mushafZoom,
+        readerPageMode,
+        readerFitMode,
         showAyahNumbers ? 1 : 0,
         lastOpenedPage,
         startupEnabled ? 1 : 0,

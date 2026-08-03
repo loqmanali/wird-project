@@ -64,7 +64,7 @@ function seedUserData(database: UserDatabase, theme: 'light' | 'dark'): void {
       session_id, page, selected_global_ayah, scroll_position, updated_at
     ) VALUES (1, 3, 17, 120, ?)`,
   ).run('2026-01-01T00:00:00.000Z')
-  db.prepare("UPDATE settings SET theme = ?, mushaf_zoom = 130, selected_tafsir_id = 'qurtubi' WHERE id = 1").run(theme)
+  db.prepare("UPDATE settings SET theme = ?, mushaf_zoom = 130, reader_page_mode = 'single', reader_fit_mode = 'custom', selected_tafsir_id = 'qurtubi' WHERE id = 1").run(theme)
 }
 
 function expectBackupError(code: BackupValidationError['code'], action: () => unknown): void {
@@ -97,11 +97,13 @@ test('opens and migrates a legacy database that predates mushaf zoom', () => {
 
     migrated = new UserDatabase(databasePath)
     const settings = migrated.database
-      .prepare('SELECT theme, quran_font_size, mushaf_zoom, last_opened_page FROM settings WHERE id = 1')
+      .prepare('SELECT theme, quran_font_size, mushaf_zoom, reader_page_mode, reader_fit_mode, last_opened_page FROM settings WHERE id = 1')
       .get() as Record<string, string | number>
     assert.equal(settings.theme, 'dark')
     assert.equal(settings.quran_font_size, 32)
     assert.equal(settings.mushaf_zoom, 100)
+    assert.equal(settings.reader_page_mode, 'auto')
+    assert.equal(settings.reader_fit_mode, 'height')
     assert.equal(settings.last_opened_page, 12)
     migrated.close()
     migrated = undefined
@@ -135,6 +137,9 @@ test('creates a valid archive with user.db, manifest, hash, and healthy SQLite c
     assert.ok(archived.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name='smart_suggestions'").get())
     assert.equal((archived.prepare('SELECT smart_suggestions_enabled AS enabled FROM settings WHERE id=1').get() as { enabled: number }).enabled, 1)
     assert.equal((archived.prepare('SELECT selected_tafsir_id AS id FROM settings WHERE id=1').get() as { id: string }).id, 'qurtubi')
+    const archivedReader = archived.prepare('SELECT reader_page_mode AS pageMode, reader_fit_mode AS fitMode FROM settings WHERE id=1').get() as { pageMode: string; fitMode: string }
+    assert.equal(archivedReader.pageMode, 'single')
+    assert.equal(archivedReader.fitMode, 'custom')
     archived.close()
   } finally {
     fs.rmSync(directory, { recursive: true, force: true })
@@ -291,6 +296,9 @@ test('restores valid data, migrates an older schema, creates rollback, and runs 
     assert.ok(current.database.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name='smart_suggestions'").get())
     assert.equal((current.database.prepare('SELECT smart_suggestions_enabled AS enabled FROM settings WHERE id=1').get() as { enabled: number }).enabled, 1)
     assert.equal((current.database.prepare('SELECT selected_tafsir_id AS id FROM settings WHERE id=1').get() as { id: string }).id, 'qurtubi')
+    const restoredReader = current.database.prepare('SELECT reader_page_mode AS pageMode, reader_fit_mode AS fitMode FROM settings WHERE id=1').get() as { pageMode: string; fitMode: string }
+    assert.equal(restoredReader.pageMode, 'single')
+    assert.equal(restoredReader.fitMode, 'custom')
     current.close()
   } finally {
     fs.rmSync(directory, { recursive: true, force: true })

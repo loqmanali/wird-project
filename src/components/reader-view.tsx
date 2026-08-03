@@ -31,6 +31,7 @@ import {
   saveReaderBookmarks,
   type ReaderBookmark,
 } from '@/lib/reader-bookmarks'
+import { clampReaderZoom, resolveReaderLayout } from '../../electron/shared/reader-layout'
 
 function formatTime(seconds: number): string {
   const minutes = Math.floor(seconds / 60)
@@ -87,10 +88,9 @@ function formatSessionCountdown(milliseconds: number): string {
     .join(':')
 }
 
-const MIN_MUSHAF_ZOOM = 70
+const MIN_MUSHAF_ZOOM = 80
 const MAX_MUSHAF_ZOOM = 160
 const DEFAULT_MUSHAF_ZOOM = 100
-const SINGLE_PAGE_ZOOM_THRESHOLD = 120
 
 function clampMushafZoom(value: number): number {
   return Math.max(MIN_MUSHAF_ZOOM, Math.min(MAX_MUSHAF_ZOOM, value))
@@ -145,11 +145,13 @@ export function ReaderView({
   const [selectionRequired, setSelectionRequired] = useState(false)
   const [reachedEnd, setReachedEnd] = useState(false)
   const [showPostpone, setShowPostpone] = useState(false)
+  const [sessionStatusExpanded, setSessionStatusExpanded] = useState(false)
   const [customPostpone, setCustomPostpone] = useState('')
   const [leaveDialog, setLeaveDialog] = useState(false)
-  const [isWide, setIsWide] = useState(() => window.matchMedia('(min-width: 1200px)').matches)
-  const [viewportHeight, setViewportHeight] = useState(() => window.innerHeight)
-  const [mushafStageTop, setMushafStageTop] = useState(260)
+  const [stageSize, setStageSize] = useState(() => ({
+    width: Math.max(320, window.innerWidth - 48),
+    height: Math.max(360, window.innerHeight - 176),
+  }))
   const [deviceNow, setDeviceNow] = useState(() => Date.now())
   const [startingSession, setStartingSession] = useState(false)
   const [ritualCountdown, setRitualCountdown] = useState<number | null>(null)
@@ -170,6 +172,7 @@ export function ReaderView({
   } | null>(null)
   const pendingRestoreRef = useRef<ReaderState | null>(null)
   const mushafStageRef = useRef<HTMLDivElement | null>(null)
+  const sessionStatusRef = useRef<HTMLElement | null>(null)
   const toolsTimerRef = useRef<number | null>(null)
 
   const availableSession = useMemo(() => {
@@ -191,7 +194,17 @@ export function ReaderView({
     return scheduled.find((session) => session.scheduledTime >= currentTime) ?? scheduled.at(-1)
   }, [reminderStatus, requestedSessionId, sessions])
 
-  const showTwoPages = isWide && mushafZoom <= SINGLE_PAGE_ZOOM_THRESHOLD
+  const readerLayout = useMemo(
+    () => resolveReaderLayout({
+      workspaceWidth: stageSize.width,
+      workspaceHeight: stageSize.height,
+      pageMode: settings.readerPageMode,
+      fitMode: settings.readerFitMode,
+      zoom: mushafZoom,
+    }),
+    [mushafZoom, settings.readerFitMode, settings.readerPageMode, stageSize.height, stageSize.width],
+  )
+  const showTwoPages = readerLayout.pageCount === 2
   const step = showTwoPages ? 2 : 1
   const canGoNext = showTwoPages ? page < 603 : page < 604
   const startGlobal = activeSession?.startGlobalAyah ?? null
@@ -295,38 +308,25 @@ export function ReaderView({
     return () => window.clearTimeout(timer)
   }, [mushafZoom, onUpdateSettings, settings.mushafZoom])
 
-  useEffect(() => {
-    const media = window.matchMedia('(min-width: 1200px)')
-    const update = () => {
-      setIsWide(media.matches)
-      setViewportHeight(window.innerHeight)
-    }
-    media.addEventListener('change', update)
-    window.addEventListener('resize', update)
-    return () => {
-      media.removeEventListener('change', update)
-      window.removeEventListener('resize', update)
-    }
-  }, [])
-
   useLayoutEffect(() => {
     const measure = () => {
-      setViewportHeight(window.innerHeight)
-      if (mushafStageRef.current) {
-        setMushafStageTop(mushafStageRef.current.getBoundingClientRect().top)
-      }
+      const stage = mushafStageRef.current
+      if (!stage) return
+      const style = window.getComputedStyle(stage)
+      const horizontalPadding = Number.parseFloat(style.paddingLeft) + Number.parseFloat(style.paddingRight)
+      const verticalPadding = Number.parseFloat(style.paddingTop) + Number.parseFloat(style.paddingBottom)
+      setStageSize({
+        width: Math.max(240, stage.clientWidth - horizontalPadding),
+        height: Math.max(320, stage.clientHeight - verticalPadding),
+      })
     }
     measure()
     const observer = new ResizeObserver(measure)
-    if (mushafStageRef.current?.parentElement) {
-      observer.observe(mushafStageRef.current.parentElement)
-    }
-    window.addEventListener('resize', measure)
+    if (mushafStageRef.current) observer.observe(mushafStageRef.current)
     return () => {
       observer.disconnect()
-      window.removeEventListener('resize', measure)
     }
-  }, [activeSession, showPostpone, selectionRequired])
+  }, [activeSession])
 
   useEffect(() => {
     if (!activeSession || !window.wird) {
@@ -430,21 +430,35 @@ export function ReaderView({
   }, [actionAnchor])
 
   useEffect(() => {
+    if (!sessionStatusExpanded) return
+    const closeOnOutsidePress = (event: PointerEvent) => {
+      if (
+        event.target instanceof Node &&
+        !sessionStatusRef.current?.contains(event.target)
+      ) {
+        setSessionStatusExpanded(false)
+      }
+    }
+    document.addEventListener('pointerdown', closeOnOutsidePress, true)
+    return () => document.removeEventListener('pointerdown', closeOnOutsidePress, true)
+  }, [sessionStatusExpanded])
+
+  useEffect(() => {
     if (!activeSession) {
       setToolsVisible(true)
       return
     }
-    toolsTimerRef.current = window.setTimeout(() => setToolsVisible(false), 2200)
+    toolsTimerRef.current = window.setTimeout(() => setToolsVisible(false), 3600)
     return () => {
       if (toolsTimerRef.current) window.clearTimeout(toolsTimerRef.current)
     }
   }, [activeSession])
 
   function revealReadingTools(event: React.MouseEvent<HTMLDivElement>) {
-    if (!activeSession || event.clientY > 190) return
+    if (!activeSession || event.clientY > 40) return
     setToolsVisible(true)
     if (toolsTimerRef.current) window.clearTimeout(toolsTimerRef.current)
-    toolsTimerRef.current = window.setTimeout(() => setToolsVisible(false), 2200)
+    toolsTimerRef.current = window.setTimeout(() => setToolsVisible(false), 3600)
   }
 
   const playPageSound = useCallback(() => {
@@ -492,18 +506,27 @@ export function ReaderView({
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.defaultPrevented || event.altKey || event.metaKey) return
+      if (event.defaultPrevented || event.metaKey) return
+
+      if (event.key === 'Alt' && activeSession) {
+        event.preventDefault()
+        setToolsVisible((visible) => !visible)
+        return
+      }
 
       if (event.ctrlKey) {
         if (event.key === '+' || event.key === '=') {
           event.preventDefault()
+          void onUpdateSettings({ readerFitMode: 'custom' })
           setMushafZoom((current) => clampMushafZoom(current + 10))
         } else if (event.key === '-') {
           event.preventDefault()
+          void onUpdateSettings({ readerFitMode: 'custom' })
           setMushafZoom((current) => clampMushafZoom(current - 10))
         } else if (event.key === '0') {
           event.preventDefault()
           setMushafZoom(DEFAULT_MUSHAF_ZOOM)
+          void onUpdateSettings({ readerFitMode: 'height', mushafZoom: DEFAULT_MUSHAF_ZOOM })
         }
         return
       }
@@ -530,7 +553,7 @@ export function ReaderView({
     }
     window.addEventListener('keydown', onKeyDown)
     return () => window.removeEventListener('keydown', onKeyDown)
-  }, [goNext, goPrevious, tafsirOpen])
+  }, [activeSession, goNext, goPrevious, onUpdateSettings, tafsirOpen])
 
   const readerState = (): ReaderState => ({
     page,
@@ -707,14 +730,11 @@ export function ReaderView({
   const completionPercent = plannedSeconds
     ? Math.min(100, Math.round((activeElapsedSeconds / plannedSeconds) * 100))
     : 0
-  const availablePageHeight = Math.max(340, viewportHeight - mushafStageTop - 52)
-  const spreadMaxWidth =
-    availablePageHeight * (showTwoPages ? 4 / 3 : 2 / 3) + (showTwoPages ? 20 : 0)
   const qcfFontScale = Math.max(.84, Math.min(1.22, 1 + (settings.quranFontSize - 28) * .015))
 
   return (
     <div
-      className={cn('reader-layout mushaf-shell', activeSession && 'focus-mode', toolsVisible && 'tools-visible')}
+      className={cn('reader-layout reader-workspace mushaf-shell', activeSession && 'focus-mode', toolsVisible && 'tools-visible', tafsirOpen && 'has-tafsir')}
       onMouseMove={revealReadingTools}
     >
       {ritualCountdown && (
@@ -745,7 +765,26 @@ export function ReaderView({
       )}
 
       {!activeSession && (
-        <section className="session-status-strip" aria-live="polite">
+        <section
+          ref={sessionStatusRef}
+          className={cn('session-status-strip', sessionStatusExpanded && 'is-expanded')}
+          aria-live="polite"
+          tabIndex={0}
+          onClick={(event) => {
+            if (!(event.target instanceof HTMLElement) || !event.target.closest('button')) {
+              setSessionStatusExpanded((expanded) => !expanded)
+            }
+          }}
+          onKeyDown={(event) => {
+            if (event.currentTarget !== event.target) return
+            if (event.key === 'Enter' || event.key === ' ') {
+              event.preventDefault()
+              setSessionStatusExpanded((expanded) => !expanded)
+            }
+            if (event.key === 'Escape') setSessionStatusExpanded(false)
+          }}
+          aria-label={sessionStatusExpanded ? 'طي تفاصيل الجلسة القادمة' : 'عرض تفاصيل الجلسة القادمة'}
+        >
           <div className="session-status-icon"><BookOpenCheck aria-hidden="true" /></div>
           <div className="session-status-copy">
             {availableSession?.status === 'in_progress' || availableSession?.status === 'paused' ? (
@@ -816,8 +855,14 @@ export function ReaderView({
         bookmarks={bookmarks}
         onRemoveBookmark={removeBookmark}
         zoom={mushafZoom}
-        onZoomChange={(change) => setMushafZoom((current) => clampMushafZoom(current + change))}
-        onZoomReset={() => setMushafZoom(DEFAULT_MUSHAF_ZOOM)}
+        onZoomChange={(change) => {
+          void onUpdateSettings({ readerFitMode: 'custom' })
+          setMushafZoom((current) => clampReaderZoom(current + change))
+        }}
+        onZoomReset={() => {
+          setMushafZoom(DEFAULT_MUSHAF_ZOOM)
+          void onUpdateSettings({ readerFitMode: 'height', mushafZoom: DEFAULT_MUSHAF_ZOOM })
+        }}
         onToggleTheme={() => void onToggleTheme()}
         onGoToPage={(next) => {
           if (!Number.isInteger(next) || next < 1 || next > 604) return
@@ -901,7 +946,7 @@ export function ReaderView({
         ref={mushafStageRef}
         className="mushaf-stage"
         style={{
-          '--mushaf-stage-max-width': `${spreadMaxWidth * (mushafZoom / 100)}px`,
+          '--mushaf-stage-max-width': readerLayout.width + 'px',
         } as React.CSSProperties}
       >
         <MushafSpread
@@ -968,7 +1013,7 @@ export function ReaderView({
             )
             if (ayah) openTafsirForAyah(ayah)
           }}
-          maxWidth={spreadMaxWidth * (mushafZoom / 100)}
+          maxWidth={readerLayout.width}
           fontScale={qcfFontScale}
           singlePage={!showTwoPages}
         />

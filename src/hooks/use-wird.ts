@@ -18,6 +18,8 @@ const defaultSettings: WirdSettings = {
   theme: 'light',
   quranFontSize: 28,
   mushafZoom: 100,
+  readerPageMode: 'auto',
+  readerFitMode: 'height',
   showAyahNumbers: true,
   lastOpenedPage: 1,
   startupEnabled: false,

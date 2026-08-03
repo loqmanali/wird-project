@@ -1,0 +1,733 @@
+/* Reader-only shell. It deliberately loads last so older global layout rules cannot
+   reintroduce viewport-based offsets or horizontal overflow. */
+.app-shell.is-reader-view {
+  --reader-sidebar-width: 13.25rem;
+  display: grid !important;
+  grid-template: "workspace sidebar" minmax(100dvh, auto) / minmax(0, 1fr) var(--reader-sidebar-width);
+  width: 100%;
+  max-width: none;
+  min-width: 0;
+  padding: 0 !important;
+  overflow-x: clip;
+  direction: ltr;
+}
+
+.app-shell.is-reader-view > .app-side-rail {
+  grid-area: sidebar;
+  position: sticky !important;
+  inset: auto !important;
+  top: .75rem !important;
+  width: var(--reader-sidebar-width) !important;
+  height: calc(100dvh - 1.5rem) !important;
+  margin: 0 !important;
+  z-index: 40;
+  direction: rtl;
+}
+
+.app-shell.is-reader-view > .app-content {
+  grid-area: workspace;
+  width: 100% !important;
+  max-width: none !important;
+  min-width: 0;
+  margin: 0 !important;
+  padding: 0 !important;
+  overflow-x: clip;
+  direction: rtl;
+}
+
+.app-shell.is-reader-view.is-focusing {
+  --reader-sidebar-width: 0rem;
+}
+
+.app-shell.is-reader-view.is-focusing > .app-side-rail {
+  display: none !important;
+}
+
+.reader-nav-trigger,
+.reader-nav-backdrop {
+  display: none;
+}
+
+.reader-workspace {
+  --reader-edge-gap: clamp(.5rem, 1.3vw, 1.25rem);
+  position: relative;
+  width: 100% !important;
+  max-width: none !important;
+  min-width: 0;
+  min-height: 100dvh;
+  margin: 0 !important;
+  padding: 0 !important;
+  overflow-x: clip;
+  isolation: isolate;
+}
+
+.reader-workspace .reading-toolbar {
+  position: absolute !important;
+  inset-block-start: .75rem !important;
+  inset-inline: var(--reader-edge-gap) !important;
+  z-index: 28;
+  display: grid !important;
+  grid-template-columns: minmax(12rem, 1fr) auto minmax(12rem, 1fr);
+  align-items: center;
+  width: auto !important;
+  max-width: 78rem !important;
+  min-width: 0;
+  min-height: 4.25rem;
+  margin-inline: auto !important;
+  padding: .55rem .8rem !important;
+  flex-wrap: nowrap !important;
+  transition: opacity 180ms ease, transform 180ms ease, box-shadow 180ms ease;
+}
+
+.reader-workspace .reading-toolbar > *,
+.reader-workspace .reading-toolbar-actions {
+  min-width: 0;
+}
+
+.reader-workspace .toolbar-more-trigger {
+  display: none;
+}
+
+.reader-workspace .toolbar-secondary-actions {
+  display: flex;
+  align-items: center;
+  gap: .15rem;
+}
+
+.reader-workspace .reading-toolbar-actions {
+  display: flex !important;
+  flex-wrap: nowrap !important;
+  justify-content: flex-end;
+  gap: .2rem !important;
+}
+
+.reader-workspace.focus-mode .reading-toolbar {
+  inset-block-start: 4.9rem !important;
+  opacity: 0;
+  pointer-events: none;
+  transform: translateY(-.45rem);
+}
+
+.reader-workspace.focus-mode.tools-visible .reading-toolbar,
+.reader-workspace.focus-mode .reading-toolbar:hover,
+.reader-workspace.focus-mode .reading-toolbar:focus-within {
+  opacity: 1;
+  pointer-events: auto;
+  transform: translateY(0);
+}
+
+.reader-workspace::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto;
+  z-index: 27;
+  height: 40px;
+  pointer-events: none;
+}
+
+.reader-workspace .session-status-strip {
+  position: absolute !important;
+  inset-block-start: 5.55rem !important;
+  inset-inline-start: var(--reader-edge-gap) !important;
+  z-index: 24;
+  width: min(27rem, calc(100% - 2 * var(--reader-edge-gap))) !important;
+  max-width: 27rem !important;
+  min-width: 0;
+  margin: 0 !important;
+  padding: .8rem .9rem !important;
+}
+
+.reader-workspace .focus-session-bar {
+  position: absolute !important;
+  inset: .7rem var(--reader-edge-gap) auto !important;
+  z-index: 30;
+  width: min(72rem, calc(100% - 2 * var(--reader-edge-gap))) !important;
+  max-width: 72rem !important;
+  margin-inline: auto !important;
+}
+
+.reader-workspace .mushaf-stage {
+  position: relative;
+  display: grid !important;
+  place-items: center;
+  width: 100% !important;
+  max-width: none !important;
+  min-width: 0;
+  height: max(36rem, 100dvh) !important;
+  min-height: 36rem;
+  margin: 0 !important;
+  padding: 9.75rem var(--reader-edge-gap) .75rem !important;
+  box-sizing: border-box;
+  overflow-x: hidden !important;
+  overflow-y: auto !important;
+}
+
+.reader-workspace.focus-mode .mushaf-stage {
+  padding-block-start: 6rem !important;
+}
+
+.reader-workspace .mushaf-spread {
+  width: min(100%, var(--mushaf-stage-max-width)) !important;
+  max-width: var(--mushaf-stage-max-width) !important;
+  min-width: 0;
+  margin: auto !important;
+  transform: none !important;
+}
+
+.reader-workspace .qcf-page {
+  min-width: 0;
+}
+
+.reader-workspace .reading-navigation {
+  position: absolute !important;
+  inset: 9.75rem var(--reader-edge-gap) .75rem !important;
+  z-index: 12;
+  pointer-events: none;
+}
+
+.reader-workspace.focus-mode .reading-navigation {
+  inset-block-start: 6rem !important;
+}
+
+.reader-workspace .reading-navigation button {
+  pointer-events: auto;
+  opacity: .18;
+  transform: scale(.9);
+  backdrop-filter: blur(8px);
+}
+
+.reader-workspace .reading-navigation .mushaf-nav-copy {
+  display: none !important;
+}
+
+.reader-workspace .reading-navigation .mushaf-nav-button {
+  width: 2.75rem !important;
+  height: 2.75rem !important;
+  min-width: 2.75rem !important;
+  padding: 0 !important;
+  border-radius: 999px !important;
+}
+
+.reader-workspace .focus-timer {
+  border: 0;
+  background: transparent;
+  color: inherit;
+}
+
+.reader-workspace .mushaf-stage:hover .reading-navigation button,
+.reader-workspace .reading-navigation button:hover,
+.reader-workspace .reading-navigation button:focus-visible {
+  opacity: .92;
+  transform: scale(1);
+}
+
+.reader-setting-select {
+  min-width: 10.5rem;
+  border: 1px solid var(--border);
+  border-radius: .8rem;
+  background: var(--card);
+  padding: .55rem .75rem;
+  color: var(--foreground);
+}
+
+.tafsir-panel-backdrop {
+  display: block !important;
+  position: fixed;
+  inset: 0;
+  z-index: 79;
+  background: rgb(18 25 22 / .24) !important;
+  backdrop-filter: none !important;
+  animation: tafsir-backdrop-in 180ms ease-out both;
+}
+
+.tafsir-panel {
+  position: fixed !important;
+  inset: .75rem auto .75rem .75rem !important;
+  z-index: 80;
+  display: flex !important;
+  flex-direction: column;
+  width: min(25rem, calc(100vw - 1.5rem)) !important;
+  max-width: none !important;
+  max-height: calc(100dvh - 1.5rem) !important;
+  border: 1px solid var(--border);
+  border-radius: 1.35rem !important;
+  overflow: hidden !important;
+  box-shadow: 0 24px 80px rgb(18 25 22 / .24);
+  transform-origin: left center;
+  animation: tafsir-panel-in 200ms cubic-bezier(.2, .8, .2, 1) both;
+}
+
+.tafsir-panel-backdrop.is-closing {
+  pointer-events: none;
+  animation: tafsir-backdrop-out 180ms ease-in both;
+}
+
+.tafsir-panel.is-closing {
+  pointer-events: none;
+  animation: tafsir-panel-out 180ms cubic-bezier(.4, 0, 1, 1) both;
+}
+
+@keyframes tafsir-backdrop-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes tafsir-backdrop-out {
+  from { opacity: 1; }
+  to { opacity: 0; }
+}
+
+@keyframes tafsir-panel-in {
+  from { opacity: 0; transform: translateX(-.65rem); }
+  to { opacity: 1; transform: translateX(0); }
+}
+
+@keyframes tafsir-panel-out {
+  from { opacity: 1; transform: translateX(0); }
+  to { opacity: 0; transform: translateX(-.5rem); }
+}
+
+.tafsir-panel-header,
+.tafsir-panel-footer {
+  flex: 0 0 auto;
+  background: color-mix(in oklab, var(--card) 94%, transparent);
+}
+
+.tafsir-ayah-card,
+.tafsir-picker {
+  flex: 0 0 auto;
+  margin-inline: .9rem !important;
+}
+
+.tafsir-ayah-toggle {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  gap: .75rem;
+  color: inherit;
+  text-align: start;
+}
+
+.tafsir-ayah-toggle span {
+  display: flex;
+  align-items: baseline;
+  gap: .5rem;
+}
+
+.tafsir-ayah-toggle svg {
+  width: 1rem;
+  height: 1rem;
+}
+
+.tafsir-content {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto !important;
+  overscroll-behavior: contain;
+}
+
+.tafsir-panel-footer {
+  position: sticky;
+  bottom: 0;
+  z-index: 2;
+  border-top: 1px solid var(--border);
+}
+
+@media (min-width: 1280px) and (max-width: 1599px) {
+  .app-shell.is-reader-view {
+    --reader-sidebar-width: 4.5rem;
+  }
+
+  .app-shell.is-reader-view > .app-side-rail {
+    padding-inline: .45rem !important;
+  }
+
+  .app-shell.is-reader-view .side-rail-brand div,
+  .app-shell.is-reader-view .side-rail-item span {
+    display: none !important;
+  }
+
+  .app-shell.is-reader-view .side-rail-brand,
+  .app-shell.is-reader-view .side-rail-item {
+    justify-content: center !important;
+    padding-inline: .4rem !important;
+  }
+
+  .reader-workspace .reading-toolbar {
+    grid-template-columns: minmax(9rem, 1fr) auto minmax(9rem, 1fr);
+  }
+
+  .reader-workspace .toolbar-feature-button {
+    padding-inline: .42rem;
+  }
+}
+
+@media (max-width: 1279px) {
+  .app-shell.is-reader-view {
+    --reader-sidebar-width: 0rem;
+    grid-template: "workspace" minmax(100dvh, auto) / minmax(0, 1fr);
+  }
+
+  .app-shell.is-reader-view > .app-side-rail {
+    display: flex !important;
+    position: fixed !important;
+    inset: .75rem .75rem .75rem auto !important;
+    width: min(17rem, calc(100vw - 1.5rem)) !important;
+    height: calc(100dvh - 1.5rem) !important;
+    transform: translateX(calc(100% + 1.5rem));
+    transition: transform 220ms cubic-bezier(.2, .8, .2, 1);
+    z-index: 92;
+  }
+
+  .app-shell.is-reader-view.is-reader-nav-open > .app-side-rail {
+    transform: translateX(0);
+  }
+
+  .app-shell.is-reader-view .reader-nav-trigger {
+    display: grid;
+    place-items: center;
+    position: fixed;
+    inset: .9rem .9rem auto auto;
+    z-index: 94;
+    width: 2.6rem;
+    height: 2.6rem;
+    border: 1px solid var(--border);
+    border-radius: .85rem;
+    background: var(--card);
+    color: var(--foreground);
+    box-shadow: var(--surface-shadow);
+  }
+
+  .app-shell.is-reader-view .reader-nav-trigger svg {
+    width: 1.15rem;
+  }
+
+  .app-shell.is-reader-view .reader-nav-backdrop {
+    display: block;
+    position: fixed;
+    inset: 0;
+    z-index: 91;
+    border: 0;
+    background: rgb(12 22 18 / .35);
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  .app-shell.is-reader-view.is-reader-nav-open .reader-nav-backdrop {
+    opacity: 1;
+    pointer-events: auto;
+  }
+
+  .app-shell.is-reader-view > .mobile-nav {
+    display: none !important;
+  }
+
+  .reader-workspace .reading-toolbar {
+    grid-template-columns: minmax(8rem, 1fr) auto minmax(8rem, 1fr);
+  }
+
+  .reader-workspace .mushaf-toolbar-meta small,
+  .reader-workspace .toolbar-feature-button {
+    font-size: 0;
+    gap: 0;
+  }
+
+  .reader-workspace .toolbar-feature-button svg {
+    width: 1.05rem;
+  }
+
+  .reader-workspace .toolbar-more-trigger {
+    display: inline-flex;
+  }
+
+  .reader-workspace .toolbar-secondary-actions {
+    display: none;
+    position: absolute;
+    inset-block-start: calc(100% + .45rem);
+    inset-inline-end: .75rem;
+    z-index: 3;
+    min-width: 11rem;
+    padding: .4rem;
+    border: 1px solid var(--border);
+    border-radius: .9rem;
+    background: var(--popover);
+    box-shadow: var(--surface-shadow);
+  }
+
+  .reader-workspace .toolbar-secondary-actions.is-open {
+    display: grid;
+  }
+
+  .reader-workspace .toolbar-secondary-actions .toolbar-feature-button {
+    justify-content: flex-start;
+    width: 100%;
+    font-size: .82rem;
+    gap: .45rem;
+  }
+
+  .reader-workspace .session-status-strip {
+    width: min(25rem, calc(100% - 5rem)) !important;
+    max-width: 25rem !important;
+  }
+
+  .reader-workspace .focus-session-bar {
+    width: min(27.5rem, calc(100% - 5rem)) !important;
+    min-height: 3.4rem;
+    transition: width 180ms ease, padding 180ms ease;
+  }
+
+  .reader-workspace .focus-session-bar:not(.is-expanded) {
+    width: auto !important;
+    inset-inline: auto 4rem !important;
+    padding: .35rem .55rem !important;
+  }
+
+  .reader-workspace .focus-session-bar:not(.is-expanded) .focus-session-identity,
+  .reader-workspace .focus-session-bar:not(.is-expanded) .focus-session-actions {
+    display: none !important;
+  }
+
+  .reader-workspace .focus-session-bar:not(.is-expanded) .focus-timer {
+    padding: 0 !important;
+  }
+}
+
+@media (max-width: 899px) {
+  .reader-workspace {
+    --reader-edge-gap: .5rem;
+  }
+
+  .reader-workspace .reading-toolbar {
+    grid-template-columns: 1fr auto;
+    min-height: 3.75rem;
+    padding: .4rem .5rem !important;
+  }
+
+  .reader-workspace .mushaf-toolbar-meta {
+    display: none !important;
+  }
+
+  .reader-workspace .reading-toolbar-actions {
+    justify-content: start;
+  }
+
+  .reader-workspace .toolbar-zoom-value {
+    min-width: 2.4rem;
+  }
+
+  .reader-workspace .session-status-strip {
+    inset-block-start: 5rem !important;
+    width: min(23rem, calc(100% - 4rem)) !important;
+    max-width: 23rem !important;
+  }
+
+  .reader-workspace .session-status-copy p,
+  .reader-workspace .session-countdown-label {
+    display: none;
+  }
+
+  .reader-workspace .mushaf-stage {
+    padding-block-start: 8.75rem !important;
+  }
+
+  .reader-workspace.focus-mode .mushaf-stage {
+    padding-block-start: 5.25rem !important;
+  }
+
+  .reader-workspace .reading-navigation {
+    inset-block-start: 8.75rem !important;
+  }
+
+  .reader-workspace.focus-mode .reading-navigation {
+    inset-block-start: 5.25rem !important;
+  }
+}
+
+@media (max-width: 640px) {
+  .tafsir-panel {
+    inset: auto .5rem .5rem !important;
+    width: calc(100vw - 1rem) !important;
+    max-height: 92dvh !important;
+    border-radius: 1.25rem !important;
+  }
+
+  .tafsir-panel {
+    transform-origin: bottom center;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .reader-workspace .reading-toolbar,
+  .reader-workspace .reading-navigation button,
+  .app-shell.is-reader-view > .app-side-rail {
+    transition: none !important;
+  }
+
+  .tafsir-panel,
+  .tafsir-panel-backdrop {
+    animation-duration: 1ms !important;
+  }
+}
+
+/* Corrective reader geometry: physical right rail, bottom session orb, and
+   navigation controls that remain visible outside the page text. */
+.reader-workspace .session-status-strip {
+  position: absolute !important;
+  inset: auto auto 1.25rem 1.25rem !important;
+  z-index: 32;
+  display: flex !important;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  width: 7.75rem !important;
+  max-width: 7.75rem !important;
+  height: 7.75rem;
+  min-height: 7.75rem;
+  gap: .25rem !important;
+  margin: 0 !important;
+  padding: .65rem !important;
+  border: 1px solid color-mix(in srgb, var(--primary) 28%, var(--border)) !important;
+  border-radius: 999px !important;
+  background: color-mix(in srgb, var(--card) 94%, transparent) !important;
+  box-shadow: 0 12px 32px rgb(20 45 35 / .14), var(--surface-inset) !important;
+  text-align: center;
+  cursor: pointer;
+  overflow: hidden;
+  backdrop-filter: blur(16px);
+  transition: width 180ms ease, max-width 180ms ease, height 180ms ease, border-radius 180ms ease;
+}
+
+.reader-workspace .session-status-strip::after {
+  display: none !important;
+}
+
+.reader-workspace .session-status-icon {
+  width: 2.15rem !important;
+  height: 2.15rem !important;
+  min-height: 2.15rem;
+}
+
+.reader-workspace .session-status-copy {
+  display: contents;
+}
+
+.reader-workspace .session-status-copy h2 {
+  max-width: 6.4rem;
+  margin: 0;
+  font-size: .8rem !important;
+  line-height: 1.25;
+}
+
+.reader-workspace .session-status-copy p,
+.reader-workspace .session-status-copy .session-countdown-label {
+  display: none !important;
+}
+
+.reader-workspace .next-session-countdown {
+  font-size: .78rem !important;
+  line-height: 1;
+}
+
+.reader-workspace .session-status-actions {
+  display: none !important;
+}
+
+.reader-workspace .session-status-strip.is-expanded {
+  display: grid !important;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  width: min(25rem, calc(100% - 2rem)) !important;
+  max-width: 25rem !important;
+  height: auto;
+  min-height: 6.25rem;
+  padding: .8rem .9rem !important;
+  border-radius: 1.25rem !important;
+  text-align: start;
+  cursor: default;
+  overflow: visible;
+}
+
+.reader-workspace .session-status-strip.is-expanded .session-status-copy {
+  display: block;
+}
+
+.reader-workspace .session-status-strip.is-expanded .session-status-copy h2 {
+  max-width: none;
+  font-size: .95rem !important;
+}
+
+.reader-workspace .session-status-strip.is-expanded .session-status-copy p,
+.reader-workspace .session-status-strip.is-expanded .session-status-copy .session-countdown-label {
+  display: block !important;
+}
+
+.reader-workspace .session-status-strip.is-expanded .session-status-actions {
+  display: flex !important;
+  flex-direction: column;
+  gap: .35rem;
+}
+
+.reader-workspace .mushaf-stage {
+  padding-block-start: 6.25rem !important;
+}
+
+.reader-workspace.focus-mode .mushaf-stage {
+  padding-block-start: 6rem !important;
+}
+
+.reader-workspace .reading-navigation,
+.reader-workspace.focus-mode .reading-navigation {
+  position: absolute !important;
+  inset: 50% auto auto 50% !important;
+  z-index: 26;
+  display: flex !important;
+  align-items: center;
+  justify-content: space-between;
+  width: min(calc(100% - 1rem), calc(var(--mushaf-stage-max-width) + 6rem)) !important;
+  height: 3.25rem;
+  padding: 0 !important;
+  transform: translate(-50%, -50%);
+  translate: none !important;
+  pointer-events: none;
+}
+
+.reader-workspace .reading-navigation .mushaf-nav-button {
+  display: inline-flex !important;
+  visibility: visible !important;
+  opacity: .82 !important;
+  transform: none !important;
+  color: var(--primary) !important;
+  background: color-mix(in srgb, var(--card) 90%, transparent) !important;
+  border-color: color-mix(in srgb, var(--primary) 28%, var(--border)) !important;
+  box-shadow: 0 5px 18px rgb(20 45 35 / .13) !important;
+}
+
+.reader-workspace .reading-navigation .mushaf-nav-button:hover,
+.reader-workspace .reading-navigation .mushaf-nav-button:focus-visible {
+  opacity: 1 !important;
+  transform: scale(1.06) !important;
+}
+
+.reader-workspace .reading-navigation .mushaf-nav-button:disabled {
+  opacity: .25 !important;
+}
+
+@media (max-width: 700px) {
+  .reader-workspace .session-status-strip {
+    inset: auto auto .75rem .75rem !important;
+    width: 6.75rem !important;
+    max-width: 6.75rem !important;
+    height: 6.75rem;
+    min-height: 6.75rem;
+  }
+
+  .reader-workspace .session-status-strip.is-expanded {
+    width: calc(100% - 1.5rem) !important;
+    max-width: none !important;
+  }
+
+  .reader-workspace .reading-navigation,
+  .reader-workspace.focus-mode .reading-navigation {
+    width: calc(100% - .5rem) !important;
+  }
+}

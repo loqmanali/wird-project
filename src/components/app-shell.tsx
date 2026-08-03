@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { BarChart3, BookOpen, Home, Moon, Settings2, Sun } from 'lucide-react'
+import { BarChart3, BookOpen, Home, Menu, Moon, Settings2, Sun, X } from 'lucide-react'
 import { SetupWizard } from '@/components/setup-wizard'
 import { ReaderView } from '@/components/reader-view'
 import { StatsView } from '@/components/stats-view'
@@ -20,6 +20,12 @@ const navigation = [
 export function AppShell({ wird }: { wird: ReturnType<typeof useWird> }) {
   const [view, setView] = useState<View>('home')
   const [editing, setEditing] = useState(false)
+  const [readerNavOpen, setReaderNavOpen] = useState(false)
+
+  const changeView = (next: View) => {
+    setView(next)
+    setReaderNavOpen(false)
+  }
 
   useEffect(() => {
     if (wird.requestedSessionId !== null) setView('reader')
@@ -28,6 +34,15 @@ export function AppShell({ wird }: { wird: ReturnType<typeof useWird> }) {
   useEffect(() => {
     if (wird.activeSession) setView('reader')
   }, [wird.activeSession])
+
+  useEffect(() => {
+    if (!readerNavOpen) return
+    const close = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setReaderNavOpen(false)
+    }
+    window.addEventListener('keydown', close)
+    return () => window.removeEventListener('keydown', close)
+  }, [readerNavOpen])
 
   if (!wird.plan) return null
 
@@ -49,12 +64,14 @@ export function AppShell({ wird }: { wird: ReturnType<typeof useWird> }) {
     <div
       className={cn(
         'app-shell min-h-screen bg-background pb-24 md:pb-0',
+        view === 'reader' && 'is-reader-view',
+        readerNavOpen && 'is-reader-nav-open',
         wird.activeSession && 'is-focusing',
         !wird.activeSession && wird.requestedSessionId !== null && 'is-pre-session-preview',
       )}
     >
       <aside className="app-side-rail">
-        <button className="side-rail-brand" type="button" onClick={() => setView('home')} aria-label="وِرد">
+        <button className="side-rail-brand" type="button" onClick={() => changeView('home')} aria-label="وِرد">
           <img src="./icon-logo-white-gold.svg" alt="" />
           <div>
             <b>وِرد</b>
@@ -69,7 +86,7 @@ export function AppShell({ wird }: { wird: ReturnType<typeof useWird> }) {
               <button
                 key={item.id}
                 type="button"
-                onClick={() => setView(item.id)}
+                onClick={() => changeView(item.id)}
                 className={cn('side-rail-item', view === item.id && 'is-active')}
                 aria-label={item.label}
                 aria-current={view === item.id ? 'page' : undefined}
@@ -88,7 +105,7 @@ export function AppShell({ wird }: { wird: ReturnType<typeof useWird> }) {
           </button>
           <button
             type="button"
-            onClick={() => setView('settings')}
+            onClick={() => changeView('settings')}
             className={cn('side-rail-item side-rail-action', view === 'settings' && 'is-active')}
             aria-label="الإعدادات"
           >
@@ -97,6 +114,26 @@ export function AppShell({ wird }: { wird: ReturnType<typeof useWird> }) {
           </button>
         </div>
       </aside>
+
+      {view === 'reader' && (
+        <>
+          <button
+            className="reader-nav-trigger"
+            type="button"
+            onClick={() => setReaderNavOpen((open) => !open)}
+            aria-label={readerNavOpen ? 'إغلاق قائمة التنقل' : 'فتح قائمة التنقل'}
+            aria-expanded={readerNavOpen}
+          >
+            {readerNavOpen ? <X /> : <Menu />}
+          </button>
+          <button
+            className="reader-nav-backdrop"
+            type="button"
+            aria-label="إغلاق قائمة التنقل"
+            onClick={() => setReaderNavOpen(false)}
+          />
+        </>
+      )}
 
       {wird.error && (
         <div className="app-error">
@@ -111,7 +148,7 @@ export function AppShell({ wird }: { wird: ReturnType<typeof useWird> }) {
             sessions={wird.sessions}
             reminderStatus={wird.reminderStatus}
             statistics={wird.statistics}
-            onRead={() => setView('reader')}
+            onRead={() => changeView('reader')}
             onStart={wird.startSession}
             smartSummary={wird.smartSummary}
             smartSuggestion={wird.activeSession ? null : wird.smartSuggestion}
@@ -161,7 +198,7 @@ export function AppShell({ wird }: { wird: ReturnType<typeof useWird> }) {
             <button
               key={item.id}
               type="button"
-              onClick={() => setView(item.id)}
+              onClick={() => changeView(item.id)}
               className={cn(view === item.id && 'is-active')}
             >
               <Icon />

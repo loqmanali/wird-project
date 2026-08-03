@@ -126,6 +126,8 @@ export type WirdSettings = {
   theme: 'light' | 'dark'
   quranFontSize: number
   mushafZoom: number
+  readerPageMode: 'auto' | 'single' | 'spread'
+  readerFitMode: 'height' | 'width' | 'custom'
   showAyahNumbers: boolean
   lastOpenedPage: number
   startupEnabled: boolean

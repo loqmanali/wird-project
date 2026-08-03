@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { CheckCircle2, Clock3, LogOut, MoreVertical, Pause } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { toArabicDigits } from '@/components/ornaments'
@@ -18,19 +18,43 @@ export function FocusSessionBar({ sessionNumber, startTime, duration, page, time
   early: boolean
 }) {
   const [menuOpen, setMenuOpen] = useState(false)
+  const [expanded, setExpanded] = useState(true)
+
+  useEffect(() => {
+    if (menuOpen) {
+      setExpanded(true)
+      return
+    }
+    const timer = window.setTimeout(() => setExpanded(false), 5000)
+    return () => window.clearTimeout(timer)
+  }, [menuOpen])
+
   return (
-    <div className="focus-session-bar" role="status" aria-label="بيانات جلسة الورد">
+    <div
+      className={expanded || menuOpen ? 'focus-session-bar is-expanded' : 'focus-session-bar'}
+      role="region"
+      aria-label="بيانات جلسة الورد"
+      onMouseEnter={() => setExpanded(true)}
+      onMouseLeave={() => { if (!menuOpen) setExpanded(false) }}
+      onFocusCapture={() => setExpanded(true)}
+    >
       <div className="focus-session-identity">
         <strong>جلسة الورد {toArabicDigits(sessionNumber)}</strong>
         <span>البداية {startTime} · {toArabicDigits(duration)} دقيقة{page ? ` · الصفحة ${toArabicDigits(page)}` : ''}</span>
       </div>
-      <div className={suspended ? 'focus-timer is-suspended' : overtime ? 'focus-timer is-overtime' : 'focus-timer'}>
+      <button
+        type="button"
+        aria-expanded={expanded}
+        aria-label={expanded ? 'طي تفاصيل الجلسة' : 'عرض تفاصيل الجلسة'}
+        onClick={() => setExpanded((current) => !current)}
+        className={suspended ? 'focus-timer is-suspended' : overtime ? 'focus-timer is-overtime' : 'focus-timer'}
+      >
         <span className="focus-timer-ring" style={{ '--session-progress': `${progress * 360}deg` } as React.CSSProperties}>
           <Clock3 aria-hidden="true" />
         </span>
         <span>{suspended ? 'الوقت متوقف' : overtime ? 'وقت إضافي' : 'المتبقي'}</span>
-        <b dir="ltr">{timeLabel}</b>
-      </div>
+        <b dir="ltr" aria-live="polite">{timeLabel}</b>
+      </button>
       <div className="focus-session-actions">
         <Button variant="secondary" size="sm" onClick={onPause}><Pause />إيقاف مؤقت</Button>
         <Button size="sm" onClick={onComplete}><CheckCircle2 />{early ? 'إنهاء مبكرًا' : 'إنهاء الجلسة'}</Button>

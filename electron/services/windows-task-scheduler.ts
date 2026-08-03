@@ -1,6 +1,7 @@
 import { app } from 'electron'
 import { execFile } from 'node:child_process'
 import { promisify } from 'node:util'
+import { formatWindowsTaskSchedule } from '../shared/session-time'
 
 const execFileAsync = promisify(execFile)
 export const WIRD_TASK_NAME = 'Wird Next Reading Session'
@@ -64,12 +65,7 @@ export class WindowsTaskScheduler {
       return
     }
 
-    const date = `${String(scheduledAt.getMonth() + 1).padStart(2, '0')}/${String(
-      scheduledAt.getDate(),
-    ).padStart(2, '0')}/${scheduledAt.getFullYear()}`
-    const time = `${String(scheduledAt.getHours()).padStart(2, '0')}:${String(
-      scheduledAt.getMinutes(),
-    ).padStart(2, '0')}`
+    const { date, time } = formatWindowsTaskSchedule(scheduledAt)
     const taskRun = `"${process.execPath}" ${argument}`
 
     await execFileAsync(

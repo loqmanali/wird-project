@@ -160,7 +160,7 @@ export function SettingsView({
             <Minus className="h-4 w-4 text-muted-foreground" />
             <input
               type="range"
-              min={70}
+              min={80}
               max={160}
               step={10}
               value={settings.mushafZoom}
@@ -171,6 +171,32 @@ export function SettingsView({
             />
             <Plus className="h-4 w-4 text-muted-foreground" />
           </div>
+        </Row>
+
+        <Row title="عرض صفحات المصحف" description="يتكيّف تلقائيًا مع المساحة المتاحة">
+          <select
+            className="reader-setting-select"
+            value={settings.readerPageMode}
+            onChange={(event) => void onUpdateSettings({ readerPageMode: event.target.value as WirdSettings['readerPageMode'] })}
+            aria-label="وضع عرض صفحات المصحف"
+          >
+            <option value="auto">تلقائي</option>
+            <option value="single">صفحة واحدة</option>
+            <option value="spread">صفحتان</option>
+          </select>
+        </Row>
+
+        <Row title="ملاءمة المصحف" description="الحجم يتبع مساحة القراءة دون تغيير الأسطر">
+          <select
+            className="reader-setting-select"
+            value={settings.readerFitMode}
+            onChange={(event) => void onUpdateSettings({ readerFitMode: event.target.value as WirdSettings['readerFitMode'] })}
+            aria-label="طريقة ملاءمة المصحف"
+          >
+            <option value="height">ملاءمة الارتفاع</option>
+            <option value="width">ملاءمة العرض</option>
+            <option value="custom">حجم مخصص</option>
+          </select>
         </Row>
 
         <Row
