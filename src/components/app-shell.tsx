@@ -136,6 +136,8 @@ export function AppShell({ wird }: { wird: ReturnType<typeof useWird> }) {
             onSetStartupEnabled={wird.setStartupEnabled}
             onSetCloseBehavior={wird.setCloseBehavior}
             onTestNotification={wird.testNotification}
+            onCreateBackup={wird.createBackup}
+            onRestoreBackup={wird.restoreBackup}
             onEditPlan={() => setEditing(true)}
             onReset={wird.resetPlan}
           />

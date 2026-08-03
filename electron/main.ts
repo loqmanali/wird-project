@@ -19,6 +19,8 @@ import { PreSessionWidgetService } from './services/pre-session-widget-service'
 import { registerPreSessionWidgetIpc } from './ipc/pre-session-widget-ipc'
 import { SpiritualAudioService } from './services/spiritual-audio-service'
 import { registerSpiritualAudioIpc } from './ipc/spiritual-audio-ipc'
+import { registerBackupIpc } from './ipc/backup-ipc'
+import { BackupService } from './services/backup-service'
 
 let mainWindow: BrowserWindow | null = null
 let quranDatabase: QuranDatabase | null = null
@@ -392,6 +394,41 @@ if (!hasSingleInstanceLock) {
       spiritualAudioService,
     )
     registerPreSessionWidgetIpc(preSessionWidgetService, reminderService)
+
+    const backupService = new BackupService({
+      databasePath: getUserDatabasePath(),
+      getDatabase: () => {
+        if (!userDatabase) throw new Error('User database is unavailable')
+        return userDatabase
+      },
+      getWindow: () => mainWindow,
+      pauseServices: () => {
+        synchronizeActiveSessionTiming(false)
+        reminderService?.stop()
+        preSessionWidgetService?.stop()
+        spiritualAudioService?.stop()
+      },
+      afterDatabaseOpen: async () => {
+        wirdService?.ensureUpcomingSessions()
+        await reminderService?.rescheduleTask()
+        trayService?.refresh()
+        broadcastStatusChanged()
+      },
+      resumeServicesAfterFailure: async () => {
+        await reminderService?.start()
+        preSessionWidgetService?.start()
+        trayService?.refresh()
+        broadcastStatusChanged()
+      },
+      scheduleRestart: () => {
+        setTimeout(() => {
+          isQuitting = true
+          app.relaunch()
+          app.quit()
+        }, 700)
+      },
+    })
+    registerBackupIpc(backupService)
 
     focusModeService = new FocusModeService(() => mainWindow)
     registerFocusModeIpc(focusModeService)

@@ -1,7 +1,8 @@
 import fs from 'node:fs'
 import path from 'node:path'
 import { DatabaseSync } from 'node:sqlite'
-import { USER_DATABASE_SCHEMA } from './schema'
+import { USER_DATABASE_SCHEMA, USER_DATABASE_SEED } from './schema'
+import { WIRD_APPLICATION_ID, WIRD_SCHEMA_VERSION } from './schema-version'
 
 const SPIRITUAL_MESSAGES = [
   { type: 'verse', surah: 13, start: 28, end: 28, occasion: 'app_open' },
@@ -33,13 +34,38 @@ const SPIRITUAL_MESSAGES = [
 ] as const
 
 export class UserDatabase {
-  readonly database: DatabaseSync
+  private connection: DatabaseSync | null = null
 
-  constructor(databasePath: string) {
+  constructor(readonly databasePath: string) {
     fs.mkdirSync(path.dirname(databasePath), { recursive: true })
-    this.database = new DatabaseSync(databasePath)
+    this.open()
+  }
+
+  get database(): DatabaseSync {
+    if (!this.connection) throw new Error('User database is closed')
+    return this.connection
+  }
+
+  reopen(): void {
+    if (this.connection) throw new Error('User database is already open')
+    this.open()
+  }
+
+  private open(): void {
+    const database = new DatabaseSync(this.databasePath)
+    const identity = database.prepare('PRAGMA application_id').get() as {
+      application_id: number
+    }
+    if (identity.application_id !== 0 && identity.application_id !== WIRD_APPLICATION_ID) {
+      database.close()
+      throw new Error('Database does not belong to Wird')
+    }
+    this.connection = database
     this.database.exec(USER_DATABASE_SCHEMA)
     this.migrate()
+    this.database.exec(USER_DATABASE_SEED)
+    this.database.exec(`PRAGMA application_id = ${WIRD_APPLICATION_ID}`)
+    this.database.exec(`PRAGMA user_version = ${WIRD_SCHEMA_VERSION}`)
     this.seedSpiritualMessages()
   }
 
@@ -250,6 +276,7 @@ export class UserDatabase {
   }
 
   close(): void {
-    this.database.close()
+    this.connection?.close()
+    this.connection = null
   }
 }

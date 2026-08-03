@@ -137,6 +137,11 @@ export type WirdSettings = {
   closeBehavior: 'tray' | 'quit'
 }
 
+export type BackupActionResult =
+  | { status: 'cancelled' }
+  | { status: 'success'; title: string; message: string }
+  | { status: 'error'; title: string; message: string }
+
 export type SpiritualOccasion =
   | 'app_open'
   | 'before_session'
@@ -177,6 +182,10 @@ export type Statistics = {
 }
 
 export type WirdApi = {
+  backup: {
+    create: () => Promise<BackupActionResult>
+    restore: () => Promise<BackupActionResult>
+  }
   audio?: {
     play: (sound: SpiritualSound, eventId: string) => Promise<boolean>
     stop: () => Promise<void>

@@ -1,4 +1,3 @@
-import type { DatabaseSync } from 'node:sqlite'
 import { QuranDatabase, type QuranAyah } from '../database/quran-database'
 import { UserDatabase } from '../database/user-database'
 
@@ -59,13 +58,13 @@ function assertTime(value: unknown): string {
 }
 
 export class WirdService {
-  private readonly userDb: DatabaseSync
-
   constructor(
     private readonly quran: QuranDatabase,
-    userDatabase: UserDatabase,
-  ) {
-    this.userDb = userDatabase.database
+    private readonly userDatabase: UserDatabase,
+  ) {}
+
+  private get userDb() {
+    return this.userDatabase.database
   }
 
   getSurahs() {

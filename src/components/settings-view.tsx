@@ -1,8 +1,11 @@
 import { useState } from 'react'
 import {
   Bell,
+  DatabaseBackup,
+  Download,
   Eye,
   Info,
+  Loader2,
   Minus,
   Moon,
   Pencil,
@@ -13,13 +16,15 @@ import {
   Sun,
   Trash2,
   Type,
+  Upload,
   Volume2,
   VolumeX,
 } from 'lucide-react'
+import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { OrnamentDivider, toArabicDigits } from '@/components/ornaments'
 import { getSurah } from '@/lib/quran-data'
-import type { ReadingPlan, WirdSettings } from '@/lib/wird-types'
+import type { BackupActionResult, ReadingPlan, WirdSettings } from '@/lib/wird-types'
 import { audioManager } from '@/lib/audio-manager'
 
 function Row({
@@ -50,6 +55,8 @@ export function SettingsView({
   onSetStartupEnabled,
   onSetCloseBehavior,
   onTestNotification,
+  onCreateBackup,
+  onRestoreBackup,
   onEditPlan,
   onReset,
 }: {
@@ -60,16 +67,36 @@ export function SettingsView({
   onSetStartupEnabled: (enabled: boolean) => void | Promise<void>
   onSetCloseBehavior: (behavior: 'tray' | 'quit') => void | Promise<void>
   onTestNotification: () => void | Promise<void>
+  onCreateBackup: () => Promise<BackupActionResult | undefined>
+  onRestoreBackup: () => Promise<BackupActionResult | undefined>
   onEditPlan: () => void
   onReset: () => void | Promise<void>
 }) {
   const [confirming, setConfirming] = useState(false)
+  const [backupAction, setBackupAction] = useState<'create' | 'restore' | null>(null)
   const startText =
     plan.startType === 'quran'
       ? 'بداية القرآن الكريم'
       : plan.startType === 'page'
         ? `الصفحة ${toArabicDigits(plan.startPage)}`
         : `سورة ${getSurah(plan.startSurah)?.name} — الآية ${toArabicDigits(plan.startAyah)}`
+
+  async function runBackupAction(action: 'create' | 'restore') {
+    if (backupAction) return
+    setBackupAction(action)
+    try {
+      const result = await (action === 'create' ? onCreateBackup() : onRestoreBackup())
+      if (!result || result.status === 'cancelled') return
+      if (result.status === 'success') toast.success(result.title, { description: result.message })
+      else toast.error(result.title, { description: result.message })
+    } catch {
+      toast.error('تعذر تنفيذ العملية', {
+        description: 'حدث خطأ غير متوقع، ولم يتم إجراء أي تغيير على بياناتك.',
+      })
+    } finally {
+      setBackupAction(null)
+    }
+  }
 
   return (
     <div className="settings-view page-container max-w-3xl py-7">
@@ -337,6 +364,41 @@ export function SettingsView({
           description="انقر مرتين على أيقونة وِرد بجانب ساعة Windows"
         >
           <span className="text-xs text-muted-foreground">الأيقونة تعمل في الخلفية</span>
+        </Row>
+      </div>
+
+      <OrnamentDivider className="my-6" />
+
+      <div className="mb-3 flex items-center gap-2 font-semibold text-foreground">
+        <DatabaseBackup className="h-5 w-5 text-primary" />
+        البيانات والنسخ الاحتياطي
+      </div>
+      <div className="elevated-panel divide-y divide-border rounded-2xl border border-border bg-card px-6">
+        <Row
+          title="إنشاء نسخة احتياطية"
+          description="حفظ الخطة والجلسات والتقدم والإحصائيات والإعدادات في ملف آمن"
+        >
+          <Button
+            variant="outline"
+            disabled={backupAction !== null}
+            onClick={() => void runBackupAction('create')}
+          >
+            {backupAction === 'create' ? <Loader2 className="animate-spin" /> : <Download />}
+            {backupAction === 'create' ? 'جارٍ إنشاء النسخة…' : 'إنشاء نسخة احتياطية'}
+          </Button>
+        </Row>
+        <Row
+          title="استعادة نسخة احتياطية"
+          description="فحص النسخة واستعادة بيانات وِرد، ثم إعادة تشغيل التطبيق"
+        >
+          <Button
+            variant="secondary"
+            disabled={backupAction !== null}
+            onClick={() => void runBackupAction('restore')}
+          >
+            {backupAction === 'restore' ? <Loader2 className="animate-spin" /> : <Upload />}
+            {backupAction === 'restore' ? 'جارٍ فحص النسخة…' : 'استعادة نسخة احتياطية'}
+          </Button>
         </Row>
       </div>
 

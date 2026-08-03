@@ -116,6 +116,9 @@ export const USER_DATABASE_SCHEMA = `
   CREATE INDEX IF NOT EXISTS idx_sessions_plan_date
   ON reading_sessions(plan_id, scheduled_date, scheduled_time);
 
+`
+
+export const USER_DATABASE_SEED = `
   INSERT OR IGNORE INTO settings (
     id, theme, quran_font_size, mushaf_zoom, show_ayah_numbers, last_opened_page
   ) VALUES (1, 'light', 28, 100, 1, 1);

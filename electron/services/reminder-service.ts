@@ -39,6 +39,9 @@ export class ReminderService {
     this.interval = null
     this.notification?.close()
     this.notification = null
+    this.scheduledTaskKey = null
+    this.preSessionTaskKey = null
+    this.taskStateInitialized = false
   }
 
   async checkNow(): Promise<void> {

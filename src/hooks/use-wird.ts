@@ -336,6 +336,9 @@ export function useWird() {
     [updateSettings],
   )
 
+  const createBackup = useCallback(async () => window.wird?.backup.create(), [])
+  const restoreBackup = useCallback(async () => window.wird?.backup.restore(), [])
+
   return {
     ready,
     plan,
@@ -357,5 +360,7 @@ export function useWird() {
     testNotification,
     setStartupEnabled,
     setCloseBehavior,
+    createBackup,
+    restoreBackup,
   }
 }

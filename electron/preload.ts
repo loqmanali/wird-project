@@ -12,6 +12,10 @@ contextBridge.exposeInMainWorld('wirdDesktop', {
 })
 
 contextBridge.exposeInMainWorld('wird', {
+  backup: {
+    create: () => invokeWhenReady('wird:backup:create'),
+    restore: () => invokeWhenReady('wird:backup:restore'),
+  },
   audio: {
     play: (sound: string, eventId: string) => invokeWhenReady('wird:audio:play', sound, eventId),
     stop: () => invokeWhenReady('wird:audio:stop'),
