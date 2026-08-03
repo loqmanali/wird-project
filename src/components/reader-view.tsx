@@ -720,9 +720,6 @@ export function ReaderView({
     setActionAnchor(null)
     setConfirming(false)
     setSelectionRequired(true)
-    toast.info('حدّد موضع انتهاء الجلسة', {
-      description: 'اضغط على الآية التي وصلت إليها. لن تُضاف علامة أثناء هذا الوضع.',
-    })
   }
 
   const plannedSeconds = (activeSession?.durationMinutes ?? 0) * 60
@@ -734,7 +731,7 @@ export function ReaderView({
 
   return (
     <div
-      className={cn('reader-layout reader-workspace mushaf-shell', activeSession && 'focus-mode', toolsVisible && 'tools-visible', tafsirOpen && 'has-tafsir')}
+      className={cn('reader-layout reader-workspace mushaf-shell', activeSession && 'focus-mode', toolsVisible && 'tools-visible', tafsirOpen && 'has-tafsir', selectionRequired && 'selection-mode')}
       onMouseMove={revealReadingTools}
     >
       {ritualCountdown && (

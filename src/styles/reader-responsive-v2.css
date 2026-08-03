@@ -732,6 +732,57 @@
   }
 }
 
+/* Verse-end selection replaces the toolbar briefly instead of adding a new row. */
+.reader-workspace.selection-mode .reading-toolbar {
+  opacity: 0 !important;
+  pointer-events: none !important;
+  transform: translateY(-.35rem);
+}
+
+.reader-workspace .completion-selection-banner {
+  position: absolute !important;
+  inset: .6rem auto auto 50% !important;
+  z-index: 36;
+  width: min(31rem, calc(100% - 5rem)) !important;
+  min-height: 3.55rem;
+  margin: 0 !important;
+  padding: .42rem .65rem !important;
+  border-radius: 1.15rem !important;
+  transform: translateX(-50%);
+  box-shadow: 0 8px 24px rgb(5 60 38 / .12) !important;
+  animation: selection-banner-in 160ms ease-out both;
+}
+
+.reader-workspace .completion-selection-banner div {
+  min-width: 0;
+}
+
+.reader-workspace .completion-selection-banner strong {
+  font-size: .78rem !important;
+}
+
+.reader-workspace .completion-selection-banner span {
+  overflow: hidden;
+  font-size: .66rem !important;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+@keyframes selection-banner-in {
+  from { opacity: 0; transform: translate(-50%, -.35rem); }
+  to { opacity: 1; transform: translate(-50%, 0); }
+}
+
+@media (max-width: 640px) {
+  .reader-workspace .completion-selection-banner {
+    width: calc(100% - 4.5rem) !important;
+  }
+
+  .reader-workspace .completion-selection-banner span {
+    display: none;
+  }
+}
+
 /* Compact reading chrome: the Mushaf owns the screen, controls stay quiet. */
 .reader-workspace .reading-toolbar,
 .reader-workspace.focus-mode .reading-toolbar {
