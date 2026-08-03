@@ -212,6 +212,11 @@ export class UserDatabase {
         'ALTER TABLE settings ADD COLUMN spiritual_messages_enabled INTEGER NOT NULL DEFAULT 1',
       )
     }
+    if (!settingsColumns.has('smart_suggestions_enabled')) {
+      this.database.exec(
+        'ALTER TABLE settings ADD COLUMN smart_suggestions_enabled INTEGER NOT NULL DEFAULT 1',
+      )
+    }
     if (!settingsColumns.has('spiritual_content_mode')) {
       this.database.exec(
         "ALTER TABLE settings ADD COLUMN spiritual_content_mode TEXT NOT NULL DEFAULT 'all'",

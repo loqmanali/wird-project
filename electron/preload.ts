@@ -12,6 +12,13 @@ contextBridge.exposeInMainWorld('wirdDesktop', {
 })
 
 contextBridge.exposeInMainWorld('wird', {
+  insights: {
+    getSummary: () => invokeWhenReady('wird:insights:get-summary'),
+    getSuggestion: () => invokeWhenReady('wird:insights:get-suggestion'),
+    applySuggestion: (input: unknown) => invokeWhenReady('wird:insights:apply-suggestion', input),
+    snoozeSuggestion: (id: number) => invokeWhenReady('wird:insights:snooze-suggestion', id),
+    dismissSuggestion: (id: number) => invokeWhenReady('wird:insights:dismiss-suggestion', id),
+  },
   backup: {
     create: () => invokeWhenReady('wird:backup:create'),
     restore: () => invokeWhenReady('wird:backup:restore'),

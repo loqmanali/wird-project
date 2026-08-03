@@ -77,6 +77,7 @@ export const USER_DATABASE_SCHEMA = `
     pre_session_widget_enabled INTEGER NOT NULL DEFAULT 1 CHECK (pre_session_widget_enabled IN (0, 1)),
     spiritual_audio_enabled INTEGER NOT NULL DEFAULT 1 CHECK (spiritual_audio_enabled IN (0, 1)),
     spiritual_messages_enabled INTEGER NOT NULL DEFAULT 1 CHECK (spiritual_messages_enabled IN (0, 1)),
+    smart_suggestions_enabled INTEGER NOT NULL DEFAULT 1 CHECK (smart_suggestions_enabled IN (0, 1)),
     spiritual_content_mode TEXT NOT NULL DEFAULT 'all' CHECK (spiritual_content_mode IN ('all', 'verse_dua', 'hadith', 'encouragement')),
     close_behavior TEXT NOT NULL DEFAULT 'tray' CHECK (close_behavior IN ('tray', 'quit'))
   );
@@ -112,6 +113,27 @@ export const USER_DATABASE_SCHEMA = `
     updated_at TEXT NOT NULL,
     FOREIGN KEY (session_id) REFERENCES reading_sessions(id) ON DELETE CASCADE
   );
+
+  CREATE TABLE IF NOT EXISTS smart_suggestions (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    plan_id INTEGER NOT NULL,
+    type TEXT NOT NULL CHECK (type IN ('change_session_time', 'decrease_duration', 'increase_duration', 'reduce_daily_sessions')),
+    status TEXT NOT NULL CHECK (status IN ('pending', 'applied', 'dismissed', 'snoozed', 'expired')),
+    rule_version INTEGER NOT NULL,
+    window_start_utc TEXT NOT NULL,
+    window_end_utc TEXT NOT NULL,
+    evidence_json TEXT NOT NULL,
+    suggested_change_json TEXT NOT NULL,
+    generated_at_utc TEXT NOT NULL,
+    applied_at_utc TEXT,
+    dismissed_at_utc TEXT,
+    snoozed_until_utc TEXT,
+    expires_at_utc TEXT NOT NULL,
+    FOREIGN KEY (plan_id) REFERENCES reading_plan(id) ON DELETE CASCADE
+  );
+
+  CREATE INDEX IF NOT EXISTS idx_smart_suggestions_plan_status
+  ON smart_suggestions(plan_id, status, generated_at_utc);
 
   CREATE INDEX IF NOT EXISTS idx_sessions_plan_date
   ON reading_sessions(plan_id, scheduled_date, scheduled_time);

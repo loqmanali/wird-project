@@ -14,10 +14,11 @@ import {
 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { SpiritualCard } from '@/components/spiritual-card'
+import { SmartSummaryCard } from '@/components/smart-summary-card'
 import { toArabicDigits } from '@/components/ornaments'
 import { useSpiritualMessage } from '@/hooks/use-spiritual-message'
 import { getSurah } from '@/lib/quran-data'
-import type { ReadingPlan, ReadingSession, ReminderStatus, Statistics } from '@/lib/wird-types'
+import type { ApplySuggestionInput, ReadingPlan, ReadingSession, ReminderStatus, SmartSuggestion, SmartSummary, Statistics } from '@/lib/wird-types'
 
 function sessionTime(session: ReadingSession): number {
   if (session.postponedUntil) return new Date(session.postponedUntil).getTime()
@@ -43,6 +44,11 @@ export function HomeView({
   statistics,
   onRead,
   onStart,
+  smartSummary,
+  smartSuggestion,
+  onApplySuggestion,
+  onSnoozeSuggestion,
+  onDismissSuggestion,
 }: {
   plan: ReadingPlan
   sessions: ReadingSession[]
@@ -50,6 +56,11 @@ export function HomeView({
   statistics: Statistics | null
   onRead: () => void
   onStart: (sessionId: number) => Promise<ReadingSession | null>
+  smartSummary: SmartSummary | null
+  smartSuggestion: SmartSuggestion | null
+  onApplySuggestion: (input: ApplySuggestionInput) => Promise<void>
+  onSnoozeSuggestion: (id: number) => Promise<void>
+  onDismissSuggestion: (id: number) => Promise<void>
 }) {
   const [now, setNow] = useState(Date.now())
   const [starting, setStarting] = useState(false)
@@ -224,6 +235,10 @@ export function HomeView({
         <div><Flame /><span><small>أيام نشطة هذا الأسبوع</small><strong>{toArabicDigits(activeWeekDays)} من 7</strong></span></div>
         <div><MapPin /><span><small>موضع المتابعة</small><strong>صفحة {toArabicDigits(plan.progress.currentPage)}</strong></span></div>
       </section>
+
+      {smartSummary && smartSummary.scheduledSessions > 0 && (
+        <SmartSummaryCard summary={smartSummary} suggestion={smartSuggestion} plan={plan} onApply={onApplySuggestion} onSnooze={onSnoozeSuggestion} onDismiss={onDismissSuggestion} />
+      )}
 
       {spiritualMessage && <SpiritualCard message={spiritualMessage} className="home-spiritual-card" />}
     </div>

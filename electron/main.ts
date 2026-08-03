@@ -21,6 +21,8 @@ import { SpiritualAudioService } from './services/spiritual-audio-service'
 import { registerSpiritualAudioIpc } from './ipc/spiritual-audio-ipc'
 import { registerBackupIpc } from './ipc/backup-ipc'
 import { BackupService } from './services/backup-service'
+import { SmartInsightsService } from './services/smart-insights-service'
+import { registerInsightsIpc } from './ipc/insights-ipc'
 
 let mainWindow: BrowserWindow | null = null
 let quranDatabase: QuranDatabase | null = null
@@ -429,6 +431,19 @@ if (!hasSingleInstanceLock) {
       },
     })
     registerBackupIpc(backupService)
+
+    const insightsService = new SmartInsightsService(
+      () => {
+        if (!userDatabase) throw new Error('User database is unavailable')
+        return userDatabase
+      },
+      async () => {
+        await reminderService?.rescheduleTask()
+        trayService?.refresh()
+        broadcastStatusChanged()
+      },
+    )
+    registerInsightsIpc(insightsService)
 
     focusModeService = new FocusModeService(() => mainWindow)
     registerFocusModeIpc(focusModeService)

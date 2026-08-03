@@ -7,6 +7,9 @@ import type {
   ReadingSession,
   Statistics,
   ReaderState,
+  ApplySuggestionInput,
+  SmartSuggestion,
+  SmartSummary,
   WirdSettings,
 } from '@/lib/wird-types'
 import { audioManager } from '@/lib/audio-manager'
@@ -22,6 +25,7 @@ const defaultSettings: WirdSettings = {
   preSessionWidgetEnabled: true,
   spiritualAudioEnabled: true,
   spiritualMessagesEnabled: true,
+  smartSuggestionsEnabled: true,
   spiritualContentMode: 'all',
   closeBehavior: 'tray',
 }
@@ -44,6 +48,8 @@ export function useWird() {
   const [plan, setPlan] = useState<ReadingPlan | null>(null)
   const [sessions, setSessions] = useState<ReadingSession[]>([])
   const [statistics, setStatistics] = useState<Statistics | null>(null)
+  const [smartSummary, setSmartSummary] = useState<SmartSummary | null>(null)
+  const [smartSuggestion, setSmartSuggestion] = useState<SmartSuggestion | null>(null)
   const [settings, setSettings] = useState<WirdSettings>(defaultSettings)
   const [activeSession, setActiveSession] = useState<ReadingSession | null>(null)
   const [reminderStatus, setReminderStatus] = useState<ReminderStatus>({
@@ -78,16 +84,22 @@ export function useWird() {
       applyTheme(nextSettings.theme)
       setReminderStatus(nextReminderStatus)
       if (nextPlan) {
-        const [nextSessions, nextStatistics] = await Promise.all([
+        const [nextSessions, nextStatistics, nextSummary, nextSuggestion] = await Promise.all([
           window.wird.session.getToday(),
           window.wird.statistics.get(),
+          window.wird.insights.getSummary(),
+          window.wird.insights.getSuggestion(),
         ])
         setSessions(nextSessions)
         setStatistics(nextStatistics)
+        setSmartSummary(nextSummary)
+        setSmartSuggestion(nextSuggestion)
         if (!preserveActiveSession && !activeSessionRef.current) setActiveSession(null)
       } else {
         setSessions([])
         setStatistics(null)
+        setSmartSummary(null)
+        setSmartSuggestion(null)
         activeSessionRef.current = null
         setActiveSession(null)
       }
@@ -180,6 +192,13 @@ export function useWird() {
       setSettings(next)
       applyTheme(next.theme)
       if (!next.spiritualAudioEnabled) await audioManager.stop()
+      if (change.smartSuggestionsEnabled !== undefined) {
+        setSmartSuggestion(
+          next.smartSuggestionsEnabled
+            ? await window.wird.insights.getSuggestion()
+            : null,
+        )
+      }
     },
     [applyTheme, settings],
   )
@@ -339,11 +358,33 @@ export function useWird() {
   const createBackup = useCallback(async () => window.wird?.backup.create(), [])
   const restoreBackup = useCallback(async () => window.wird?.backup.restore(), [])
 
+  const applySmartSuggestion = useCallback(async (input: ApplySuggestionInput) => {
+    if (!window.wird) return
+    await window.wird.insights.applySuggestion(input)
+    await refresh(false)
+    toast.success('تم تحديث خطة وردك وإعادة جدولة الجلسات القادمة.')
+  }, [refresh])
+
+  const snoozeSmartSuggestion = useCallback(async (id: number) => {
+    if (!window.wird) return
+    await window.wird.insights.snoozeSuggestion(id)
+    setSmartSuggestion(null)
+    toast.success('سنذكّرك بهذا الاقتراح لاحقًا.')
+  }, [])
+
+  const dismissSmartSuggestion = useCallback(async (id: number) => {
+    if (!window.wird) return
+    await window.wird.insights.dismissSuggestion(id)
+    setSmartSuggestion(null)
+  }, [])
+
   return {
     ready,
     plan,
     sessions,
     statistics,
+    smartSummary,
+    smartSuggestion,
     settings,
     activeSession,
     reminderStatus,
@@ -362,5 +403,8 @@ export function useWird() {
     setCloseBehavior,
     createBackup,
     restoreBackup,
+    applySmartSuggestion,
+    snoozeSmartSuggestion,
+    dismissSmartSuggestion,
   }
 }

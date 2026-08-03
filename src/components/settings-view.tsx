@@ -230,6 +230,31 @@ export function SettingsView({
       <OrnamentDivider className="my-6" />
 
       <div className="mb-3 flex items-center gap-2 font-semibold text-foreground">
+        <Sparkles className="h-5 w-5 text-primary" />
+        الملخص والاقتراحات الذكية
+      </div>
+      <div className="elevated-panel rounded-2xl border border-border bg-card px-6">
+        <Row
+          title="اقتراح تحسينات على خطة الورد بناءً على جلساتي"
+          description="يتم التحليل محليًا على جهازك، ولا تُرسل بيانات قراءتك إلى أي جهة."
+        >
+          <Button
+            variant={settings.smartSuggestionsEnabled ? 'default' : 'secondary'}
+            onClick={() => {
+              const enabled = !settings.smartSuggestionsEnabled
+              void Promise.resolve(onUpdateSettings({ smartSuggestionsEnabled: enabled })).then(() => {
+                if (!enabled) toast.success('تم إيقاف اقتراحات تعديل الخطة. سيبقى ملخص قراءتك متاحًا.')
+              })
+            }}
+          >
+            {settings.smartSuggestionsEnabled ? 'مفعّلة' : 'متوقفة'}
+          </Button>
+        </Row>
+      </div>
+
+      <OrnamentDivider className="my-6" />
+
+      <div className="mb-3 flex items-center gap-2 font-semibold text-foreground">
         <Bell className="h-5 w-5 text-primary" />
         التشغيل والتذكيرات
       </div>

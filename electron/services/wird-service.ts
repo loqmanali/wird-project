@@ -29,6 +29,7 @@ export type SettingsInput = Partial<{
   preSessionWidgetEnabled: boolean
   spiritualAudioEnabled: boolean
   spiritualMessagesEnabled: boolean
+  smartSuggestionsEnabled: boolean
   spiritualContentMode: 'all' | 'verse_dua' | 'hadith' | 'encouragement'
   closeBehavior: 'tray' | 'quit'
 }>
@@ -913,6 +914,7 @@ export class WirdService {
       preSessionWidgetEnabled: Boolean(row.pre_session_widget_enabled),
       spiritualAudioEnabled: Boolean(row.spiritual_audio_enabled),
       spiritualMessagesEnabled: Boolean(row.spiritual_messages_enabled),
+      smartSuggestionsEnabled: Boolean(row.smart_suggestions_enabled),
       spiritualContentMode: (
         ['verse_dua', 'hadith', 'encouragement'].includes(
           String(row.spiritual_content_mode),
@@ -969,6 +971,10 @@ export class WirdService {
       input.spiritualMessagesEnabled === undefined
         ? current.spiritualMessagesEnabled
         : Boolean(input.spiritualMessagesEnabled)
+    const smartSuggestionsEnabled =
+      input.smartSuggestionsEnabled === undefined
+        ? current.smartSuggestionsEnabled
+        : Boolean(input.smartSuggestionsEnabled)
     const spiritualContentMode =
       input.spiritualContentMode === undefined
         ? current.spiritualContentMode
@@ -990,7 +996,7 @@ export class WirdService {
         `UPDATE settings SET
           theme = ?, quran_font_size = ?, mushaf_zoom = ?, show_ayah_numbers = ?, last_opened_page = ?,
           startup_enabled = ?, notifications_enabled = ?, pre_session_widget_enabled = ?,
-          spiritual_audio_enabled = ?, spiritual_messages_enabled = ?, spiritual_content_mode = ?,
+          spiritual_audio_enabled = ?, spiritual_messages_enabled = ?, smart_suggestions_enabled = ?, spiritual_content_mode = ?,
           close_behavior = ?
          WHERE id = 1`,
       )
@@ -1005,6 +1011,7 @@ export class WirdService {
         preSessionWidgetEnabled ? 1 : 0,
         spiritualAudioEnabled ? 1 : 0,
         spiritualMessagesEnabled ? 1 : 0,
+        smartSuggestionsEnabled ? 1 : 0,
         spiritualContentMode,
         closeBehavior,
       )

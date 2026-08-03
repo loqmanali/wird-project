@@ -131,6 +131,10 @@ test('creates a valid archive with user.db, manifest, hash, and healthy SQLite c
     assert.equal(prepared.validation.applicationId, WIRD_APPLICATION_ID)
     assert.equal(prepared.validation.schemaVersion, WIRD_SCHEMA_VERSION)
     assert.equal(prepared.manifest.sha256, sha256File(prepared.databasePath))
+    const archived = new DatabaseSync(prepared.databasePath, { readOnly: true })
+    assert.ok(archived.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name='smart_suggestions'").get())
+    assert.equal((archived.prepare('SELECT smart_suggestions_enabled AS enabled FROM settings WHERE id=1').get() as { enabled: number }).enabled, 1)
+    archived.close()
   } finally {
     fs.rmSync(directory, { recursive: true, force: true })
   }
@@ -283,6 +287,8 @@ test('restores valid data, migrates an older schema, creates rollback, and runs 
       (current.database.prepare('SELECT current_page AS page FROM reading_progress').get() as { page: number }).page,
       3,
     )
+    assert.ok(current.database.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name='smart_suggestions'").get())
+    assert.equal((current.database.prepare('SELECT smart_suggestions_enabled AS enabled FROM settings WHERE id=1').get() as { enabled: number }).enabled, 1)
     current.close()
   } finally {
     fs.rmSync(directory, { recursive: true, force: true })

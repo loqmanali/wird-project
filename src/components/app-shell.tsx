@@ -108,6 +108,11 @@ export function AppShell({ wird }: { wird: ReturnType<typeof useWird> }) {
             statistics={wird.statistics}
             onRead={() => setView('reader')}
             onStart={wird.startSession}
+            smartSummary={wird.smartSummary}
+            smartSuggestion={wird.activeSession ? null : wird.smartSuggestion}
+            onApplySuggestion={wird.applySmartSuggestion}
+            onSnoozeSuggestion={wird.snoozeSmartSuggestion}
+            onDismissSuggestion={wird.dismissSmartSuggestion}
           />
         )}
         {view === 'reader' && (

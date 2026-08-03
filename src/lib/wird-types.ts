@@ -133,6 +133,7 @@ export type WirdSettings = {
   preSessionWidgetEnabled: boolean
   spiritualAudioEnabled: boolean
   spiritualMessagesEnabled: boolean
+  smartSuggestionsEnabled: boolean
   spiritualContentMode: 'all' | 'verse_dua' | 'hadith' | 'encouragement'
   closeBehavior: 'tray' | 'quit'
 }
@@ -140,7 +141,46 @@ export type WirdSettings = {
 export type BackupActionResult =
   | { status: 'cancelled' }
   | { status: 'success'; title: string; message: string }
-  | { status: 'error'; title: string; message: string }
+    | { status: 'error'; title: string; message: string }
+
+export type InsightPeriod = 'morning' | 'afternoon' | 'evening' | 'night'
+
+export type SmartSummary = {
+  windowDays: 14
+  scheduledSessions: number
+  completedSessions: number
+  completionRate: number
+  totalActiveSeconds: number
+  medianCompletedSeconds: number
+  postponedSessions: number
+  endedEarlySessions: number
+  bestPeriod: InsightPeriod | null
+  enoughDataForSuggestion: boolean
+  insufficientDataMessage: string | null
+}
+
+export type SmartSuggestionChange =
+  | { type: 'change_session_time'; sessionOrder: number; currentTime: string; suggestedTime: string; durationMinutes: number }
+  | { type: 'decrease_duration' | 'increase_duration'; sessionOrder: number; startTime: string; currentDuration: number; suggestedDuration: number }
+  | { type: 'reduce_daily_sessions'; currentCount: number; suggestedCount: number; keepSessionOrders: number[]; preferredSessionOrder: number }
+
+export type SmartSuggestion = {
+  id: number
+  type: SmartSuggestionChange['type']
+  status: 'pending' | 'snoozed'
+  evidence: Record<string, number | string | number[]>
+  suggestedChange: SmartSuggestionChange
+  generatedAtUtc: string
+  snoozedUntilUtc: string | null
+  expiresAtUtc: string
+}
+
+export type ApplySuggestionInput = {
+  suggestionId: number
+  startTime?: string
+  durationMinutes?: number
+  keepSessionOrders?: number[]
+}
 
 export type SpiritualOccasion =
   | 'app_open'
@@ -182,6 +222,13 @@ export type Statistics = {
 }
 
 export type WirdApi = {
+  insights: {
+    getSummary: () => Promise<SmartSummary | null>
+    getSuggestion: () => Promise<SmartSuggestion | null>
+    applySuggestion: (input: ApplySuggestionInput) => Promise<{ success: true }>
+    snoozeSuggestion: (id: number) => Promise<{ success: true }>
+    dismissSuggestion: (id: number) => Promise<{ success: true }>
+  }
   backup: {
     create: () => Promise<BackupActionResult>
     restore: () => Promise<BackupActionResult>
