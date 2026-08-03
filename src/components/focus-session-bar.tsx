@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { CheckCircle2, Clock3, LogOut, MoreVertical, Pause } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { toArabicDigits } from '@/components/ornaments'
@@ -18,25 +18,31 @@ export function FocusSessionBar({ sessionNumber, startTime, duration, page, time
   early: boolean
 }) {
   const [menuOpen, setMenuOpen] = useState(false)
-  const [expanded, setExpanded] = useState(true)
+  const [expanded, setExpanded] = useState(false)
+  const barRef = useRef<HTMLDivElement | null>(null)
 
   useEffect(() => {
-    if (menuOpen) {
-      setExpanded(true)
-      return
-    }
-    const timer = window.setTimeout(() => setExpanded(false), 5000)
-    return () => window.clearTimeout(timer)
+    if (menuOpen) setExpanded(true)
   }, [menuOpen])
+
+  useEffect(() => {
+    if (!expanded) return
+    const closeOnOutsidePress = (event: PointerEvent) => {
+      if (event.target instanceof Node && !barRef.current?.contains(event.target)) {
+        setExpanded(false)
+        setMenuOpen(false)
+      }
+    }
+    document.addEventListener('pointerdown', closeOnOutsidePress, true)
+    return () => document.removeEventListener('pointerdown', closeOnOutsidePress, true)
+  }, [expanded])
 
   return (
     <div
+      ref={barRef}
       className={expanded || menuOpen ? 'focus-session-bar is-expanded' : 'focus-session-bar'}
       role="region"
       aria-label="بيانات جلسة الورد"
-      onMouseEnter={() => setExpanded(true)}
-      onMouseLeave={() => { if (!menuOpen) setExpanded(false) }}
-      onFocusCapture={() => setExpanded(true)}
     >
       <div className="focus-session-identity">
         <strong>جلسة الورد {toArabicDigits(sessionNumber)}</strong>

@@ -731,3 +731,141 @@
     width: calc(100% - .5rem) !important;
   }
 }
+
+/* Compact reading chrome: the Mushaf owns the screen, controls stay quiet. */
+.reader-workspace .reading-toolbar,
+.reader-workspace.focus-mode .reading-toolbar {
+  inset-block-start: .6rem !important;
+  max-width: 72rem !important;
+  min-height: 3.55rem !important;
+  padding: .35rem .65rem !important;
+  border-radius: 1.15rem !important;
+}
+
+.reader-workspace .reading-toolbar .mushaf-toolbar-surah-icon {
+  width: 2.25rem !important;
+  height: 2.25rem !important;
+}
+
+.reader-workspace .reading-toolbar .mushaf-toolbar-meta small {
+  line-height: 1.2;
+}
+
+.reader-workspace .mushaf-stage,
+.reader-workspace.focus-mode .mushaf-stage {
+  padding-block-start: 5rem !important;
+}
+
+.reader-workspace .focus-session-bar {
+  position: absolute !important;
+  inset: auto auto 1.25rem 1.25rem !important;
+  z-index: 34;
+  display: flex !important;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  width: 8.5rem !important;
+  max-width: 8.5rem !important;
+  height: 8.5rem;
+  min-height: 8.5rem;
+  gap: .2rem !important;
+  margin: 0 !important;
+  padding: .65rem !important;
+  border: 1px solid color-mix(in srgb, var(--primary) 32%, var(--border)) !important;
+  border-radius: 999px !important;
+  background: color-mix(in srgb, var(--card) 95%, transparent) !important;
+  box-shadow: 0 14px 36px rgb(20 45 35 / .16), var(--surface-inset) !important;
+  overflow: hidden;
+  backdrop-filter: blur(14px);
+  transition: width 180ms ease, max-width 180ms ease, height 180ms ease, border-radius 180ms ease;
+}
+
+.reader-workspace .focus-session-bar:not(.is-expanded) .focus-session-identity,
+.reader-workspace .focus-session-bar:not(.is-expanded) .focus-session-actions {
+  display: none !important;
+}
+
+.reader-workspace .focus-session-bar .focus-timer {
+  display: flex !important;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  gap: .12rem;
+  padding: 0 !important;
+  cursor: pointer;
+}
+
+.reader-workspace .focus-session-bar .focus-timer-ring {
+  width: 2.25rem !important;
+  height: 2.25rem !important;
+}
+
+.reader-workspace .focus-session-bar .focus-timer > span:not(.focus-timer-ring) {
+  font-size: .72rem !important;
+  color: var(--muted-foreground);
+}
+
+.reader-workspace .focus-session-bar .focus-timer b {
+  font-size: 1.55rem !important;
+  line-height: 1.1;
+  letter-spacing: .025em;
+  color: var(--foreground);
+}
+
+.reader-workspace .focus-session-bar .focus-timer.is-overtime b {
+  color: var(--gold-foreground);
+}
+
+.reader-workspace .focus-session-bar.is-expanded {
+  display: grid !important;
+  grid-template-columns: minmax(9rem, 1fr) auto auto;
+  align-items: center;
+  width: min(34rem, calc(100% - 2rem)) !important;
+  max-width: 34rem !important;
+  height: auto;
+  min-height: 6rem;
+  padding: .75rem .9rem !important;
+  border-radius: 1.25rem !important;
+  overflow: visible;
+}
+
+.reader-workspace .focus-session-bar.is-expanded .focus-session-identity,
+.reader-workspace .focus-session-bar.is-expanded .focus-session-actions {
+  display: flex !important;
+}
+
+.reader-workspace .focus-session-bar.is-expanded .focus-timer {
+  width: 6.5rem;
+}
+
+.reader-workspace .focus-session-bar.is-expanded .focus-timer b {
+  font-size: 1.2rem !important;
+}
+
+@media (max-width: 700px) {
+  .reader-workspace .reading-toolbar,
+  .reader-workspace.focus-mode .reading-toolbar {
+    min-height: 3.35rem !important;
+    padding: .3rem .4rem !important;
+  }
+
+  .reader-workspace .focus-session-bar {
+    inset: auto auto .75rem .75rem !important;
+    width: 7.5rem !important;
+    max-width: 7.5rem !important;
+    height: 7.5rem;
+    min-height: 7.5rem;
+  }
+
+  .reader-workspace .focus-session-bar.is-expanded {
+    grid-template-columns: 1fr;
+    width: calc(100% - 1.5rem) !important;
+    max-width: none !important;
+  }
+
+  .reader-workspace .focus-session-bar.is-expanded .focus-session-identity,
+  .reader-workspace .focus-session-bar.is-expanded .focus-session-actions {
+    width: 100%;
+  }
+}
