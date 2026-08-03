@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import {
   Bell,
+  BookOpenText,
   DatabaseBackup,
   Download,
   Eye,
@@ -447,6 +448,31 @@ export function SettingsView({
               className="mt-3 inline-flex text-sm font-medium text-primary underline-offset-4 hover:underline"
             >
               فتح صفحة المورد الرسمية
+            </a>
+          </div>
+        </div>
+      </div>
+
+      <div className="mt-4 rounded-2xl border border-border bg-card p-5">
+        <div className="flex items-start gap-3">
+          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">
+            <BookOpenText className="h-5 w-5" />
+          </span>
+          <div>
+            <h3 className="font-semibold text-foreground">حول البرنامج — مصادر التفاسير</h3>
+            <p className="mt-1 text-sm leading-7 text-muted-foreground">
+              قواعد التفاسير المحلية مأخوذة من مكتبة QUL المطوّرة من Tarteel، وتشمل: تفسير السعدي، والتفسير الميسر، وتفسير ابن كثير، وتفسير الطبري، وتفسير القرطبي.
+            </p>
+            <p className="mt-2 text-xs leading-6 text-muted-foreground">
+              تُعرض النصوص من ملفات المصدر المحلية دون تعديل محتواها، ولا يشملها ترخيص كود وِرد.
+            </p>
+            <a
+              href="https://qul.tarteel.ai/resources"
+              target="_blank"
+              rel="noreferrer"
+              className="mt-3 inline-flex text-sm font-medium text-primary underline-offset-4 hover:underline"
+            >
+              فتح مكتبة QUL الرسمية
             </a>
           </div>
         </div>

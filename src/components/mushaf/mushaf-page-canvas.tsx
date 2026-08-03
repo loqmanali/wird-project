@@ -5,15 +5,17 @@ import type { MushafPageLayout } from '@/lib/wird-types'
 import { MushafLine } from './mushaf-line'
 import { loadMushafPageFont, preloadMushafPageFonts } from './mushaf-page-font'
 
-export function MushafPageCanvas({ layout, selectedVerseKey, actionVerseKey, bookmarkedVerseKeys, startVerseKey, startGlobal, verseGlobals, onSelect }: {
+export function MushafPageCanvas({ layout, selectedVerseKey, actionVerseKey, tafsirVerseKey, bookmarkedVerseKeys, startVerseKey, startGlobal, verseGlobals, onSelect, onContextSelect }: {
   layout: MushafPageLayout
   selectedVerseKey: string | null
   actionVerseKey: string | null
+  tafsirVerseKey: string | null
   bookmarkedVerseKeys: Set<string>
   startVerseKey: string | null
   startGlobal: number | null
   verseGlobals: Map<string, number>
   onSelect: (verseKey: string, anchor: DOMRect) => void
+  onContextSelect: (verseKey: string) => void
 }) {
   const [fontState, setFontState] = useState<'loading' | 'ready' | 'error'>('loading')
   useEffect(() => {
@@ -57,11 +59,13 @@ export function MushafPageCanvas({ layout, selectedVerseKey, actionVerseKey, boo
             line={line}
             selectedVerseKey={selectedVerseKey}
             actionVerseKey={actionVerseKey}
+            tafsirVerseKey={tafsirVerseKey}
             bookmarkedVerseKeys={bookmarkedVerseKeys}
             startVerseKey={startVerseKey}
             startGlobal={startGlobal}
             verseGlobals={verseGlobals}
             onSelect={onSelect}
+            onContextSelect={onContextSelect}
           />
         ))}
       </div>

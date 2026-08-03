@@ -23,6 +23,8 @@ import { registerBackupIpc } from './ipc/backup-ipc'
 import { BackupService } from './services/backup-service'
 import { SmartInsightsService } from './services/smart-insights-service'
 import { registerInsightsIpc } from './ipc/insights-ipc'
+import { TafsirService, resolveTafsirDirectory } from './services/tafsir-service'
+import { registerTafsirIpc } from './ipc/tafsir-ipc'
 
 let mainWindow: BrowserWindow | null = null
 let quranDatabase: QuranDatabase | null = null
@@ -37,6 +39,7 @@ let focusModeService: FocusModeService | null = null
 let preSessionWidgetService: PreSessionWidgetService | null = null
 let pendingFocusPreview = false
 let spiritualAudioService: SpiritualAudioService | null = null
+let tafsirService: TafsirService | null = null
 let coreIpcReady = false
 let showMainAfterInitialization = false
 let pendingPreSessionId: number | null = null
@@ -111,6 +114,14 @@ function getMushafLayoutDatabasePath(): string {
   return app.isPackaged
     ? path.join(process.resourcesPath, 'mushaf-layout.db')
     : path.join(app.getAppPath(), 'resources', 'mushaf-layout.db')
+}
+
+function getTafsirDirectoryPath(): string {
+  return resolveTafsirDirectory({
+    isPackaged: app.isPackaged,
+    resourcesPath: process.resourcesPath,
+    appPath: app.getAppPath(),
+  })
 }
 
 function getTrayIconPath(): string {
@@ -358,6 +369,13 @@ if (!hasSingleInstanceLock) {
     mushafLayoutDatabase = new MushafLayoutDatabase(getMushafLayoutDatabasePath())
     userDatabase = new UserDatabase(getUserDatabasePath())
     wirdService = new WirdService(quranDatabase, userDatabase)
+    tafsirService = new TafsirService(
+      getTafsirDirectoryPath(),
+      quranDatabase,
+      () => wirdService?.getSettings().selectedTafsirId ?? 'saadi',
+      (tafsirId) => { wirdService?.updateSettings({ selectedTafsirId: tafsirId }) },
+    )
+    registerTafsirIpc(tafsirService)
     spiritualAudioService = new SpiritualAudioService(wirdService)
     registerSpiritualAudioIpc(spiritualAudioService)
     const taskScheduler = new WindowsTaskScheduler()
@@ -522,12 +540,14 @@ if (!hasSingleInstanceLock) {
     trayService?.destroy()
     quranDatabase?.close()
     mushafLayoutDatabase?.close()
+    tafsirService?.close()
     userDatabase?.close()
     reminderService = null
     trayService = null
     wirdService = null
     quranDatabase = null
     mushafLayoutDatabase = null
+    tafsirService = null
     userDatabase = null
     focusModeService = null
     preSessionWidgetService = null

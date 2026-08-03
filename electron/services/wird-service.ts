@@ -30,6 +30,7 @@ export type SettingsInput = Partial<{
   spiritualAudioEnabled: boolean
   spiritualMessagesEnabled: boolean
   smartSuggestionsEnabled: boolean
+  selectedTafsirId: 'saadi' | 'muyassar' | 'ibn-kathir' | 'tabari' | 'qurtubi'
   spiritualContentMode: 'all' | 'verse_dua' | 'hadith' | 'encouragement'
   closeBehavior: 'tray' | 'quit'
 }>
@@ -915,6 +916,11 @@ export class WirdService {
       spiritualAudioEnabled: Boolean(row.spiritual_audio_enabled),
       spiritualMessagesEnabled: Boolean(row.spiritual_messages_enabled),
       smartSuggestionsEnabled: Boolean(row.smart_suggestions_enabled),
+      selectedTafsirId: (
+        ['saadi', 'muyassar', 'ibn-kathir', 'tabari', 'qurtubi'].includes(String(row.selected_tafsir_id))
+          ? String(row.selected_tafsir_id)
+          : 'saadi'
+      ) as 'saadi' | 'muyassar' | 'ibn-kathir' | 'tabari' | 'qurtubi',
       spiritualContentMode: (
         ['verse_dua', 'hadith', 'encouragement'].includes(
           String(row.spiritual_content_mode),
@@ -975,6 +981,12 @@ export class WirdService {
       input.smartSuggestionsEnabled === undefined
         ? current.smartSuggestionsEnabled
         : Boolean(input.smartSuggestionsEnabled)
+    const selectedTafsirId =
+      input.selectedTafsirId === undefined
+        ? current.selectedTafsirId
+        : ['saadi', 'muyassar', 'ibn-kathir', 'tabari', 'qurtubi'].includes(input.selectedTafsirId)
+          ? input.selectedTafsirId
+          : (() => { throw new Error('Invalid tafsir id') })()
     const spiritualContentMode =
       input.spiritualContentMode === undefined
         ? current.spiritualContentMode
@@ -996,7 +1008,7 @@ export class WirdService {
         `UPDATE settings SET
           theme = ?, quran_font_size = ?, mushaf_zoom = ?, show_ayah_numbers = ?, last_opened_page = ?,
           startup_enabled = ?, notifications_enabled = ?, pre_session_widget_enabled = ?,
-          spiritual_audio_enabled = ?, spiritual_messages_enabled = ?, smart_suggestions_enabled = ?, spiritual_content_mode = ?,
+          spiritual_audio_enabled = ?, spiritual_messages_enabled = ?, smart_suggestions_enabled = ?, selected_tafsir_id = ?, spiritual_content_mode = ?,
           close_behavior = ?
          WHERE id = 1`,
       )
@@ -1012,6 +1024,7 @@ export class WirdService {
         spiritualAudioEnabled ? 1 : 0,
         spiritualMessagesEnabled ? 1 : 0,
         smartSuggestionsEnabled ? 1 : 0,
+        selectedTafsirId,
         spiritualContentMode,
         closeBehavior,
       )

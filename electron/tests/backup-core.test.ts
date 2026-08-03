@@ -64,7 +64,7 @@ function seedUserData(database: UserDatabase, theme: 'light' | 'dark'): void {
       session_id, page, selected_global_ayah, scroll_position, updated_at
     ) VALUES (1, 3, 17, 120, ?)`,
   ).run('2026-01-01T00:00:00.000Z')
-  db.prepare('UPDATE settings SET theme = ?, mushaf_zoom = 130 WHERE id = 1').run(theme)
+  db.prepare("UPDATE settings SET theme = ?, mushaf_zoom = 130, selected_tafsir_id = 'qurtubi' WHERE id = 1").run(theme)
 }
 
 function expectBackupError(code: BackupValidationError['code'], action: () => unknown): void {
@@ -134,6 +134,7 @@ test('creates a valid archive with user.db, manifest, hash, and healthy SQLite c
     const archived = new DatabaseSync(prepared.databasePath, { readOnly: true })
     assert.ok(archived.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name='smart_suggestions'").get())
     assert.equal((archived.prepare('SELECT smart_suggestions_enabled AS enabled FROM settings WHERE id=1').get() as { enabled: number }).enabled, 1)
+    assert.equal((archived.prepare('SELECT selected_tafsir_id AS id FROM settings WHERE id=1').get() as { id: string }).id, 'qurtubi')
     archived.close()
   } finally {
     fs.rmSync(directory, { recursive: true, force: true })
@@ -289,6 +290,7 @@ test('restores valid data, migrates an older schema, creates rollback, and runs 
     )
     assert.ok(current.database.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name='smart_suggestions'").get())
     assert.equal((current.database.prepare('SELECT smart_suggestions_enabled AS enabled FROM settings WHERE id=1').get() as { enabled: number }).enabled, 1)
+    assert.equal((current.database.prepare('SELECT selected_tafsir_id AS id FROM settings WHERE id=1').get() as { id: string }).id, 'qurtubi')
     current.close()
   } finally {
     fs.rmSync(directory, { recursive: true, force: true })

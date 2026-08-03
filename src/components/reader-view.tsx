@@ -8,6 +8,7 @@ import { SpiritualCard } from '@/components/spiritual-card'
 import { LeaveSessionDialog } from '@/components/leave-session-dialog'
 import { PostponeSessionDialog } from '@/components/postpone-session-dialog'
 import { SessionExpiredDialog } from '@/components/session-expired-dialog'
+import { TafsirPanel } from '@/components/tafsir-panel'
 import { MushafSpread } from '@/components/mushaf/mushaf-spread'
 import { ReadingNavigation } from '@/components/mushaf/reading-navigation'
 import { ReadingToolbar } from '@/components/mushaf/reading-toolbar'
@@ -129,6 +130,9 @@ export function ReaderView({
   const quranCacheRef = useRef<Map<number, QuranAyah[]>>(new Map())
   const [selectedGlobal, setSelectedGlobal] = useState<number | null>(null)
   const [actionGlobal, setActionGlobal] = useState<number | null>(null)
+  const [tafsirOpen, setTafsirOpen] = useState(false)
+  const [tafsirAyah, setTafsirAyah] = useState<QuranAyah | null>(null)
+  const [tafsirAvailable, setTafsirAvailable] = useState(false)
   const [actionAnchor, setActionAnchor] = useState<{ x: number; y: number; above: boolean } | null>(null)
   const [bookmarks, setBookmarks] = useState<ReaderBookmark[]>(loadReaderBookmarks)
   const [loading, setLoading] = useState(true)
@@ -204,6 +208,7 @@ export function ReaderView({
   )
   const selectedVerseKey = selectedAyah ? `${selectedAyah.surahNumber}:${selectedAyah.ayahNumber}` : null
   const actionVerseKey = actionAyah ? `${actionAyah.surahNumber}:${actionAyah.ayahNumber}` : null
+  const tafsirVerseKey = tafsirAyah ? `${tafsirAyah.surahNumber}:${tafsirAyah.ayahNumber}` : null
   const bookmarkedVerseKeys = useMemo(
     () => new Set(bookmarks.map(bookmarkVerseKey)),
     [bookmarks],
@@ -266,6 +271,17 @@ export function ReaderView({
   useEffect(() => {
     void loadSpread(page)
   }, [loadSpread, page])
+
+  useEffect(() => {
+    if (!window.wird) return
+    let cancelled = false
+    void window.wird.tafsir.list().then((definitions) => {
+      if (!cancelled) setTafsirAvailable(definitions.some((definition) => definition.availability === 'available'))
+    }).catch(() => {
+      if (!cancelled) setTafsirAvailable(false)
+    })
+    return () => { cancelled = true }
+  }, [])
 
   useEffect(() => {
     setMushafZoom(settings.mushafZoom)
@@ -498,6 +514,11 @@ export function ReaderView({
         target.closest('input, textarea, select, [contenteditable="true"], [role="textbox"], [role="combobox"], [role="spinbutton"]')
       ) return
 
+      if (tafsirOpen) {
+        if (event.key === 'Escape') setTafsirOpen(false)
+        return
+      }
+
       if (event.key === 'ArrowLeft' || event.key === 'PageDown') {
         event.preventDefault()
         goNext()
@@ -509,13 +530,38 @@ export function ReaderView({
     }
     window.addEventListener('keydown', onKeyDown)
     return () => window.removeEventListener('keydown', onKeyDown)
-  }, [goNext, goPrevious])
+  }, [goNext, goPrevious, tafsirOpen])
 
   const readerState = (): ReaderState => ({
     page,
     selectedGlobalAyah: selectedGlobal,
     scrollPosition: window.scrollY,
   })
+
+  function openTafsirForAyah(ayah: QuranAyah) {
+    setActionGlobal(null)
+    setActionAnchor(null)
+    setTafsirAyah(ayah)
+    setTafsirOpen(true)
+  }
+
+  async function openTafsirFromToolbar() {
+    if (!tafsirAvailable) {
+      toast.error('ملفات التفاسير غير متوفرة داخل التطبيق.')
+      return
+    }
+    const localAyah = selectedAyah ?? actionAyah
+    if (localAyah) {
+      openTafsirForAyah(localAyah)
+      return
+    }
+    const fallback = await window.wird?.quran.getAyah(plan.progress.currentSurah, plan.progress.currentAyah)
+    if (fallback) {
+      openTafsirForAyah(fallback)
+      return
+    }
+    if (currentPageAyahs[0]) openTafsirForAyah(currentPageAyahs[0])
+  }
 
   async function start() {
     if (!availableSession || startingSession) return
@@ -803,6 +849,8 @@ export function ReaderView({
             })
           }
         }}
+        tafsirAvailable={tafsirAvailable}
+        onOpenTafsir={() => { void openTafsirFromToolbar() }}
       />
       {selectionRequired && activeSession && (
         <section role="alert" className="completion-selection-banner">
@@ -862,6 +910,7 @@ export function ReaderView({
           loading={loading}
           selectedVerseKey={selectedVerseKey}
           actionVerseKey={actionVerseKey}
+          tafsirVerseKey={tafsirOpen ? tafsirVerseKey : null}
           bookmarkedVerseKeys={bookmarkedVerseKeys}
           startVerseKey={startVerseKey}
           startGlobal={startGlobal}
@@ -873,6 +922,7 @@ export function ReaderView({
                 candidate.surahNumber === surahNumber && candidate.ayahNumber === ayahNumber,
             )
             if (!ayah || (startGlobal !== null && ayah.globalNumber < startGlobal)) return
+            if (tafsirOpen) setTafsirAyah(ayah)
             if (selectionRequired && activeSession) {
               setSelectedGlobal(ayah.globalNumber)
               setSelectionRequired(false)
@@ -911,12 +961,29 @@ export function ReaderView({
               above,
             })
           }}
+          onContextSelect={(verseKey) => {
+            const [surahNumber, ayahNumber] = verseKey.split(':').map(Number)
+            const ayah = allLoadedAyahs.find(
+              (candidate) => candidate.surahNumber === surahNumber && candidate.ayahNumber === ayahNumber,
+            )
+            if (ayah) openTafsirForAyah(ayah)
+          }}
           maxWidth={spreadMaxWidth * (mushafZoom / 100)}
           fontScale={qcfFontScale}
           singlePage={!showTwoPages}
         />
         <ReadingNavigation page={page} canGoNext={canGoNext} onPrevious={goPrevious} onNext={goNext} />
       </div>
+
+      <TafsirPanel
+        open={tafsirOpen}
+        ayah={tafsirAyah}
+        onClose={() => setTafsirOpen(false)}
+        onNavigate={(nextAyah) => {
+          setTafsirAyah(nextAyah)
+          setPage(nextAyah.page)
+        }}
+      />
 
       {confirming && selectedAyah && (
         <DialogPortal>

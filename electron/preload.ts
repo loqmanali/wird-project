@@ -12,6 +12,12 @@ contextBridge.exposeInMainWorld('wirdDesktop', {
 })
 
 contextBridge.exposeInMainWorld('wird', {
+  tafsir: {
+    list: () => invokeWhenReady('wird:tafsir:list'),
+    get: (input: unknown) => invokeWhenReady('wird:tafsir:get', input),
+    getSelected: () => invokeWhenReady('wird:tafsir:get-selected'),
+    setSelected: (tafsirId: string) => invokeWhenReady('wird:tafsir:set-selected', tafsirId),
+  },
   insights: {
     getSummary: () => invokeWhenReady('wird:insights:get-summary'),
     getSuggestion: () => invokeWhenReady('wird:insights:get-suggestion'),

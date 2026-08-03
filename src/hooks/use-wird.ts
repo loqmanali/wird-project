@@ -26,6 +26,7 @@ const defaultSettings: WirdSettings = {
   spiritualAudioEnabled: true,
   spiritualMessagesEnabled: true,
   smartSuggestionsEnabled: true,
+  selectedTafsirId: 'saadi',
   spiritualContentMode: 'all',
   closeBehavior: 'tray',
 }

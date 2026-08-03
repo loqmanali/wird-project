@@ -134,8 +134,37 @@ export type WirdSettings = {
   spiritualAudioEnabled: boolean
   spiritualMessagesEnabled: boolean
   smartSuggestionsEnabled: boolean
+  selectedTafsirId: TafsirId
   spiritualContentMode: 'all' | 'verse_dua' | 'hadith' | 'encouragement'
   closeBehavior: 'tray' | 'quit'
+}
+
+export type TafsirId = 'saadi' | 'muyassar' | 'ibn-kathir' | 'tabari' | 'qurtubi'
+
+export type TafsirDefinition = {
+  id: TafsirId
+  displayName: string
+  shortName: string
+  description: string
+  order: number
+  isDefault: boolean
+  language: 'ar'
+  sourceName: 'QUL by Tarteel'
+  sourceUrl: string
+  author: string
+  availability: 'available' | 'missing'
+}
+
+export type TafsirResult = {
+  tafsirId: TafsirId
+  tafsirName: string
+  requestedAyahKey: string
+  sourceAyahKey: string
+  coveredAyahKeys: string[]
+  isGrouped: boolean
+  textHtml: string
+  textPlain: string
+  sourceName: 'QUL by Tarteel'
 }
 
 export type BackupActionResult =
@@ -222,6 +251,12 @@ export type Statistics = {
 }
 
 export type WirdApi = {
+  tafsir: {
+    list: () => Promise<TafsirDefinition[]>
+    get: (input: { tafsirId: TafsirId; ayahKey: string }) => Promise<TafsirResult | null>
+    getSelected: () => Promise<TafsirId | null>
+    setSelected: (tafsirId: TafsirId) => Promise<TafsirId>
+  }
   insights: {
     getSummary: () => Promise<SmartSummary | null>
     getSuggestion: () => Promise<SmartSuggestion | null>

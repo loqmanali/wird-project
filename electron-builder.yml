@@ -18,6 +18,10 @@ extraResources:
     to: quran.db
   - from: resources/mushaf-layout.db
     to: mushaf-layout.db
+  - from: resources/tafsir
+    to: tafsir
+    filter:
+      - "*.db"
 
 asar: true
 electronDist: node_modules/electron/dist

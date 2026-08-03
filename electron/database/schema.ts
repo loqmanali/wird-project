@@ -78,6 +78,7 @@ export const USER_DATABASE_SCHEMA = `
     spiritual_audio_enabled INTEGER NOT NULL DEFAULT 1 CHECK (spiritual_audio_enabled IN (0, 1)),
     spiritual_messages_enabled INTEGER NOT NULL DEFAULT 1 CHECK (spiritual_messages_enabled IN (0, 1)),
     smart_suggestions_enabled INTEGER NOT NULL DEFAULT 1 CHECK (smart_suggestions_enabled IN (0, 1)),
+    selected_tafsir_id TEXT NOT NULL DEFAULT 'saadi' CHECK (selected_tafsir_id IN ('saadi', 'muyassar', 'ibn-kathir', 'tabari', 'qurtubi')),
     spiritual_content_mode TEXT NOT NULL DEFAULT 'all' CHECK (spiritual_content_mode IN ('all', 'verse_dua', 'hadith', 'encouragement')),
     close_behavior TEXT NOT NULL DEFAULT 'tray' CHECK (close_behavior IN ('tray', 'quit'))
   );

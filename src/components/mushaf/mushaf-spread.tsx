@@ -4,17 +4,19 @@ import { MushafCenterBinding } from './mushaf-center-binding'
 import { MushafPageCanvas } from './mushaf-page-canvas'
 import type { MushafPageLayout } from '@/lib/wird-types'
 
-export function MushafSpread({ currentPage, layouts, loading, selectedVerseKey, actionVerseKey, bookmarkedVerseKeys, startVerseKey, startGlobal, verseGlobals, onSelect, maxWidth, fontScale = 1, singlePage = false }: {
+export function MushafSpread({ currentPage, layouts, loading, selectedVerseKey, actionVerseKey, tafsirVerseKey, bookmarkedVerseKeys, startVerseKey, startGlobal, verseGlobals, onSelect, onContextSelect, maxWidth, fontScale = 1, singlePage = false }: {
   currentPage: number
   layouts: Map<number, MushafPageLayout>
   loading: boolean
   selectedVerseKey: string | null
   actionVerseKey: string | null
+  tafsirVerseKey: string | null
   bookmarkedVerseKeys: Set<string>
   startVerseKey: string | null
   startGlobal: number | null
   verseGlobals: Map<string, number>
   onSelect: (verseKey: string, anchor: DOMRect) => void
+  onContextSelect: (verseKey: string) => void
   maxWidth?: number
   fontScale?: number
   singlePage?: boolean
@@ -31,11 +33,13 @@ export function MushafSpread({ currentPage, layouts, loading, selectedVerseKey, 
       layout={layout}
       selectedVerseKey={selectedVerseKey}
       actionVerseKey={actionVerseKey}
+      tafsirVerseKey={tafsirVerseKey}
       bookmarkedVerseKeys={bookmarkedVerseKeys}
       startVerseKey={startVerseKey}
       startGlobal={startGlobal}
       verseGlobals={verseGlobals}
       onSelect={onSelect}
+      onContextSelect={onContextSelect}
     />
   )
   return (

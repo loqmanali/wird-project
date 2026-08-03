@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react'
 import {
   Bookmark as BookmarkIcon,
+  BookMarked,
   BookOpenText,
   ChevronLeft,
   ChevronRight,
@@ -42,6 +43,8 @@ export function ReadingToolbar({
   onToggleTheme,
   onGoToPage,
   onGoToAyah,
+  tafsirAvailable,
+  onOpenTafsir,
 }: {
   page: number
   theme: 'light' | 'dark'
@@ -61,6 +64,8 @@ export function ReadingToolbar({
   onToggleTheme: () => void
   onGoToPage: (page: number) => void
   onGoToAyah: (surah: number, ayah: number) => Promise<void>
+  tafsirAvailable: boolean
+  onOpenTafsir: () => void
 }) {
   const [pagePickerOpen, setPagePickerOpen] = useState(false)
   const [quickOpen, setQuickOpen] = useState(false)
@@ -173,6 +178,19 @@ export function ReadingToolbar({
         >
           <BookmarkIcon /> العلامات
           {bookmarks.length > 0 && <span className="toolbar-count">{bookmarks.length}</span>}
+        </Button>
+        <Button
+          className="toolbar-feature-button"
+          size="sm"
+          variant="ghost"
+          disabled={!tafsirAvailable}
+          title={tafsirAvailable ? 'فتح تفسير الآية المحددة' : 'ملفات التفاسير غير متوفرة'}
+          onClick={() => {
+            closePopovers()
+            onOpenTafsir()
+          }}
+        >
+          <BookMarked /> التفسير
         </Button>
         <div className="toolbar-group" aria-label="تكبير صفحة المصحف">
           <Button title="تكبير المصحف (Ctrl++)" size="icon-sm" variant="ghost" aria-label="تكبير صفحة المصحف" disabled={zoom >= 160} onClick={() => onZoomChange(10)}><Plus /></Button>
