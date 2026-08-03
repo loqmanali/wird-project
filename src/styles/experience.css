@@ -2231,10 +2231,8 @@
 }
 
 .verse-bookmark-button {
-  grid-area: action;
-  width: fit-content;
+  width: 100%;
   height: 2.05rem;
-  justify-self: start;
   gap: .35rem;
   padding-inline: .65rem;
   border-color: color-mix(in srgb, var(--primary) 32%, var(--border));
@@ -2243,6 +2241,35 @@
 }
 
 .verse-bookmark-button svg {
+  width: .85rem;
+}
+
+.verse-action-actions {
+  grid-area: action;
+  display: grid;
+  width: 100%;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: .45rem;
+}
+
+.verse-action-actions:has(> :only-child) {
+  grid-template-columns: auto;
+  justify-content: start;
+}
+
+.verse-action-actions:has(> :only-child) .verse-bookmark-button {
+  width: fit-content;
+}
+
+.verse-complete-button {
+  width: 100%;
+  height: 2.05rem;
+  gap: .35rem;
+  padding-inline: .55rem;
+  font-size: .65rem;
+}
+
+.verse-complete-button svg {
   width: .85rem;
 }
 

@@ -547,6 +547,15 @@ export function ReaderView({
     setActionAnchor(null)
   }
 
+  function completeAtActionAyah() {
+    if (!activeSession || !actionAyah) return
+    setSelectedGlobal(actionAyah.globalNumber)
+    setActionGlobal(null)
+    setActionAnchor(null)
+    setSelectionRequired(false)
+    setConfirming(true)
+  }
+
   async function complete() {
     if (!selectedGlobal) {
       setConfirming(false)
@@ -781,10 +790,18 @@ export function ReaderView({
             <strong>سورة {actionAyah.surahName} · الآية {toArabicDigits(actionAyah.ayahNumber)}</strong>
             <span>الصفحة {toArabicDigits(actionAyah.page)} · الجزء {toArabicDigits(actionAyah.juz)}</span>
           </div>
-          <Button className="verse-bookmark-button" variant="outline" onClick={toggleActionBookmark}>
-            {actionVerseKey && bookmarkedVerseKeys.has(actionVerseKey) ? <Trash2 /> : <BookmarkPlus />}
-            {actionVerseKey && bookmarkedVerseKeys.has(actionVerseKey) ? 'إزالة العلامة' : 'إضافة علامة'}
-          </Button>
+          <div className="verse-action-actions">
+            <Button className="verse-bookmark-button" variant="outline" onClick={toggleActionBookmark}>
+              {actionVerseKey && bookmarkedVerseKeys.has(actionVerseKey) ? <Trash2 /> : <BookmarkPlus />}
+              {actionVerseKey && bookmarkedVerseKeys.has(actionVerseKey) ? 'إزالة العلامة' : 'إضافة علامة'}
+            </Button>
+            {activeSession && (
+              <Button className="verse-complete-button" onClick={completeAtActionAyah}>
+                <CheckCircle2 />
+                إنهاء الجلسة عند هذه الآية
+              </Button>
+            )}
+          </div>
           <Button size="icon-sm" variant="ghost" aria-label="إغلاق إجراءات الآية" onClick={() => { setActionGlobal(null); setActionAnchor(null) }}>
             <X />
           </Button>

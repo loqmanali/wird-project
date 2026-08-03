@@ -43,7 +43,11 @@
   }
 
   .verse-bookmark-button {
-    width: fit-content;
+    width: 100%;
+  }
+
+  .verse-action-actions {
+    grid-template-columns: 1fr;
   }
 
   .mushaf-page {
