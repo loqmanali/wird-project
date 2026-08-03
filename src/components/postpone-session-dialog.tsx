@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Clock3, X } from 'lucide-react'
 import { Button } from '@/components/ui/button'
+import { DialogPortal } from '@/components/dialog-portal'
 import { toArabicDigits } from '@/components/ornaments'
 
 export function PostponeSessionDialog({
@@ -46,6 +47,7 @@ export function PostponeSessionDialog({
   }
 
   return (
+    <DialogPortal>
     <div
       className="dialog-backdrop postpone-dialog-backdrop"
       onMouseDown={(event) => {
@@ -110,5 +112,6 @@ export function PostponeSessionDialog({
         </div>
       </section>
     </div>
+    </DialogPortal>
   )
 }

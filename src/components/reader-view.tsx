@@ -2,6 +2,7 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } fr
 import { Bookmark, BookmarkPlus, BookOpenCheck, CheckCircle2, Clock3, Layers3, MapPin, Sparkles, Trash2, X } from 'lucide-react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
+import { DialogPortal } from '@/components/dialog-portal'
 import { FocusSessionBar } from '@/components/focus-session-bar'
 import { SpiritualCard } from '@/components/spiritual-card'
 import { LeaveSessionDialog } from '@/components/leave-session-dialog'
@@ -633,12 +634,14 @@ export function ReaderView({
       onMouseMove={revealReadingTools}
     >
       {ritualCountdown && (
-        <div className="reading-ritual" aria-live="assertive">
-          <img src="./icon-with-background.svg" alt="" />
-          <span>استعن بالله وابدأ</span>
-          {ritualMessage && <SpiritualCard compact message={ritualMessage} />}
-          <strong>{toArabicDigits(ritualCountdown)}</strong>
-        </div>
+        <DialogPortal>
+          <div className="reading-ritual" aria-live="assertive">
+            <img src="./icon-with-background.svg" alt="" />
+            <span>استعن بالله وابدأ</span>
+            {ritualMessage && <SpiritualCard compact message={ritualMessage} />}
+            <strong>{toArabicDigits(ritualCountdown)}</strong>
+          </div>
+        </DialogPortal>
       )}
       {activeSession && (
         <FocusSessionBar
@@ -874,29 +877,32 @@ export function ReaderView({
       </div>
 
       {confirming && selectedAyah && (
-        <div className="dialog-backdrop"><div className="session-dialog text-center" role="dialog" aria-modal="true">
-          <p>وصلت إلى:</p><p className="mt-1 font-semibold">سورة {selectedAyah.surahName} — الآية {toArabicDigits(selectedAyah.ayahNumber)}</p><p className="text-sm text-muted-foreground">الصفحة {toArabicDigits(selectedAyah.page)}</p>
-          <div className="early-completion-details">
-            <p><span>الوقت الفعلي</span><strong dir="ltr">{formatTime(activeElapsedSeconds)}</strong></p>
-            <p><span>الوقت المخطط</span><strong>{toArabicDigits(activeSession?.durationMinutes ?? 0)} دقيقة</strong></p>
-            <p><span>نسبة الإنجاز</span><strong>{toArabicDigits(completionPercent)}%</strong></p>
-          </div>
-          {!timeExpired && <p className="early-completion-warning">سيتم تسجيل الوقت الفعلي، ولن تُحسب الجلسة مكتملة.</p>}
-          <div className="mt-4 flex justify-center gap-2"><Button variant="outline" onClick={() => setConfirming(false)}>العودة للقراءة</Button><Button onClick={() => void complete()}>{timeExpired ? 'حفظ وإنهاء' : 'تأكيد الإنهاء المبكر'}</Button></div>
-        </div></div>
+        <DialogPortal>
+          <div className="dialog-backdrop"><div className="session-dialog text-center" role="dialog" aria-modal="true">
+            <p>وصلت إلى:</p><p className="mt-1 font-semibold">سورة {selectedAyah.surahName} — الآية {toArabicDigits(selectedAyah.ayahNumber)}</p><p className="text-sm text-muted-foreground">الصفحة {toArabicDigits(selectedAyah.page)}</p>
+            <div className="early-completion-details">
+              <p><span>الوقت الفعلي</span><strong dir="ltr">{formatTime(activeElapsedSeconds)}</strong></p>
+              <p><span>الوقت المخطط</span><strong>{toArabicDigits(activeSession?.durationMinutes ?? 0)} دقيقة</strong></p>
+              <p><span>نسبة الإنجاز</span><strong>{toArabicDigits(completionPercent)}%</strong></p>
+            </div>
+            {!timeExpired && <p className="early-completion-warning">سيتم تسجيل الوقت الفعلي، ولن تُحسب الجلسة مكتملة.</p>}
+            <div className="mt-4 flex justify-center gap-2"><Button variant="outline" onClick={() => setConfirming(false)}>العودة للقراءة</Button><Button onClick={() => void complete()}>{timeExpired ? 'حفظ وإنهاء' : 'تأكيد الإنهاء المبكر'}</Button></div>
+          </div></div>
+        </DialogPortal>
       )}
       {reachedEnd && <p className="mt-5 rounded-2xl bg-gold/10 p-5 text-center font-semibold">تقبّل الله، لقد وصلت إلى نهاية القرآن الكريم.</p>}
       {completionSummary && (
-        <div className="dialog-backdrop completion-backdrop">
-          <section
-            className={cn(
-              'session-dialog completion-dialog',
-              completionSummary.isLastDailySession && 'is-day-closing',
-            )}
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="completion-title"
-          >
+        <DialogPortal>
+          <div className="dialog-backdrop completion-backdrop">
+            <section
+              className={cn(
+                'session-dialog completion-dialog',
+                completionSummary.isLastDailySession && 'is-day-closing',
+              )}
+              role="dialog"
+              aria-modal="true"
+              aria-labelledby="completion-title"
+            >
             <span className="completion-mark"><CheckCircle2 /></span>
             <span className="completion-eyebrow"><Sparkles /> {completionSummary.isLastDailySession ? 'ختام وِرد اليوم' : 'تقبّل الله طاعتك'}</span>
             <h2 id="completion-title">{completionSummary.isLastDailySession ? 'تمّ وِردك لهذا اليوم' : completionSummary.completed ? 'أتممت وردك بنجاح' : 'تم حفظ قراءتك الفعلية'}</h2>
@@ -916,9 +922,10 @@ export function ReaderView({
             )}
             {completionSummary.nextPage && <p className="completion-next">موعدك القادم يبدأ من الصفحة {toArabicDigits(completionSummary.nextPage)}</p>}
             {completionSummary.spiritualMessage && <SpiritualCard compact message={completionSummary.spiritualMessage} />}
-            <Button size="lg" onClick={() => setCompletionSummary(null)}>العودة إلى المصحف</Button>
-          </section>
-        </div>
+              <Button size="lg" onClick={() => setCompletionSummary(null)}>العودة إلى المصحف</Button>
+            </section>
+          </div>
+        </DialogPortal>
       )}
       <LeaveSessionDialog early={!timeExpired} open={leaveDialog} onReturn={() => setLeaveDialog(false)} onSaveAndLeave={() => void saveAndLeave()} onComplete={() => { setLeaveDialog(false); requestCompletion() }} />
       <SessionExpiredDialog open={timeExpired && !continueAfterTime && !expiredAcknowledged && !confirming} onContinue={() => { setContinueAfterTime(true); setExpiredAcknowledged(true) }} onComplete={() => { setExpiredAcknowledged(true); requestCompletion() }} />
