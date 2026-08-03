@@ -781,16 +781,17 @@
     inset 0 .08em color-mix(in srgb, var(--gold) 82%, transparent);
 }
 
-.qcf-word.is-action-target:not(.is-selected) {
+.qcf-word.is-action-target {
   outline: 0;
-  color: color-mix(in srgb, var(--primary) 88%, currentColor);
-  background: color-mix(in srgb, var(--primary) 17%, transparent);
-  box-shadow: none;
+  color: color-mix(in srgb, #a66d08 90%, currentColor);
+  background: color-mix(in srgb, var(--gold) 18%, transparent);
+  box-shadow: inset 0 -.09em color-mix(in srgb, var(--gold) 78%, transparent);
 }
 
-.dark .qcf-word.is-action-target:not(.is-selected) {
-  color: color-mix(in srgb, var(--primary) 92%, white 8%);
-  background: color-mix(in srgb, var(--primary) 18%, transparent);
+.dark .qcf-word.is-action-target {
+  color: var(--gold);
+  background: color-mix(in srgb, var(--gold) 15%, transparent);
+  box-shadow: inset 0 -.09em color-mix(in srgb, var(--gold) 72%, transparent);
 }
 
 .qcf-word.is-session-start {

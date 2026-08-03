@@ -39,7 +39,7 @@
   }
 
   .verse-action-card {
-    width: min(21rem, calc(100vw - 1rem));
+    width: min(18rem, calc(100vw - 1rem));
   }
 
   .verse-bookmark-button {

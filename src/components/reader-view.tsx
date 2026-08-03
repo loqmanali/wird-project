@@ -829,19 +829,18 @@ export function ReaderView({
         >
           <span className="verse-action-icon"><Bookmark aria-hidden="true" /></span>
           <div className="verse-action-copy">
-            <small>الآية المحددة</small>
             <strong>سورة {actionAyah.surahName} · الآية {toArabicDigits(actionAyah.ayahNumber)}</strong>
             <span>الصفحة {toArabicDigits(actionAyah.page)} · الجزء {toArabicDigits(actionAyah.juz)}</span>
           </div>
           <div className="verse-action-actions">
             <Button className="verse-bookmark-button" variant="outline" onClick={toggleActionBookmark}>
               {actionVerseKey && bookmarkedVerseKeys.has(actionVerseKey) ? <Trash2 /> : <BookmarkPlus />}
-              {actionVerseKey && bookmarkedVerseKeys.has(actionVerseKey) ? 'إزالة العلامة' : 'إضافة علامة'}
+              {actionVerseKey && bookmarkedVerseKeys.has(actionVerseKey) ? 'حذف العلامة' : 'حفظ علامة'}
             </Button>
             {activeSession && (
               <Button className="verse-complete-button" onClick={completeAtActionAyah}>
                 <CheckCircle2 />
-                إنهاء الجلسة عند هذه الآية
+                إنهاء هنا
               </Button>
             )}
           </div>
@@ -898,13 +897,13 @@ export function ReaderView({
                   bottom: Math.max(...verseRects.map((rect) => rect.bottom)),
                 }
               : anchor
-            const cardHalfWidth = Math.min(176, Math.max(130, (window.innerWidth - 24) / 2))
+            const cardHalfWidth = Math.min(144, Math.max(112, (window.innerWidth - 20) / 2))
             const anchorX = (targetRect.left + targetRect.right) / 2
             const x = Math.max(cardHalfWidth + 12, Math.min(window.innerWidth - cardHalfWidth - 12, anchorX))
             const spaceBelow = window.innerHeight - targetRect.bottom
             const spaceAbove = targetRect.top
             const above = spaceBelow < 150 && spaceAbove > spaceBelow
-            const gap = 22
+            const gap = 12
             setActionGlobal(ayah.globalNumber)
             setActionAnchor({
               x,
