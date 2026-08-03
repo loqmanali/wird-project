@@ -56,7 +56,10 @@ export function AppShell({ wird }: { wird: ReturnType<typeof useWird> }) {
       <aside className="app-side-rail">
         <button className="side-rail-brand" type="button" onClick={() => setView('home')} aria-label="وِرد">
           <img src="./icon-logo-white-gold.svg" alt="" />
-          <b>ورد</b>
+          <div>
+            <b>وِرد</b>
+            <small>رفيقك مع القرآن</small>
+          </div>
         </button>
 
         <nav className="side-rail-nav" aria-label="التنقل الرئيسي">
@@ -79,16 +82,18 @@ export function AppShell({ wird }: { wird: ReturnType<typeof useWird> }) {
         </nav>
 
         <div className="side-rail-actions">
-          <button type="button" onClick={() => void wird.toggleTheme()} aria-label="تبديل المظهر">
+          <button className="side-rail-item side-rail-action" type="button" onClick={() => void wird.toggleTheme()} aria-label="تبديل المظهر">
             {wird.settings.theme === 'dark' ? <Sun /> : <Moon />}
+            <span>{wird.settings.theme === 'dark' ? 'المظهر النهاري' : 'المظهر الليلي'}</span>
           </button>
           <button
             type="button"
             onClick={() => setView('settings')}
-            className={cn(view === 'settings' && 'is-active')}
+            className={cn('side-rail-item side-rail-action', view === 'settings' && 'is-active')}
             aria-label="الإعدادات"
           >
             <Settings2 />
+            <span>الإعدادات</span>
           </button>
         </div>
       </aside>
