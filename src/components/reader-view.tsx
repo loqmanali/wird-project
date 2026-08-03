@@ -89,6 +89,7 @@ function formatSessionCountdown(milliseconds: number): string {
 const MIN_MUSHAF_ZOOM = 70
 const MAX_MUSHAF_ZOOM = 160
 const DEFAULT_MUSHAF_ZOOM = 100
+const SINGLE_PAGE_ZOOM_THRESHOLD = 120
 
 function clampMushafZoom(value: number): number {
   return Math.max(MIN_MUSHAF_ZOOM, Math.min(MAX_MUSHAF_ZOOM, value))
@@ -186,8 +187,9 @@ export function ReaderView({
     return scheduled.find((session) => session.scheduledTime >= currentTime) ?? scheduled.at(-1)
   }, [reminderStatus, requestedSessionId, sessions])
 
-  const step = isWide ? 2 : 1
-  const canGoNext = isWide ? page < 603 : page < 604
+  const showTwoPages = isWide && mushafZoom <= SINGLE_PAGE_ZOOM_THRESHOLD
+  const step = showTwoPages ? 2 : 1
+  const canGoNext = showTwoPages ? page < 603 : page < 604
   const startGlobal = activeSession?.startGlobalAyah ?? null
   const allLoadedAyahs = useMemo(() => [...quranPages.values()].flat(), [quranPages])
   const selectedAyah = allLoadedAyahs.find((ayah) => ayah.globalNumber === selectedGlobal)
@@ -660,7 +662,8 @@ export function ReaderView({
     ? Math.min(100, Math.round((activeElapsedSeconds / plannedSeconds) * 100))
     : 0
   const availablePageHeight = Math.max(340, viewportHeight - mushafStageTop - 52)
-  const spreadMaxWidth = availablePageHeight * (isWide ? 4 / 3 : 2 / 3) + (isWide ? 20 : 0)
+  const spreadMaxWidth =
+    availablePageHeight * (showTwoPages ? 4 / 3 : 2 / 3) + (showTwoPages ? 20 : 0)
   const qcfFontScale = Math.max(.84, Math.min(1.22, 1 + (settings.quranFontSize - 28) * .015))
 
   return (
@@ -851,7 +854,7 @@ export function ReaderView({
         ref={mushafStageRef}
         className="mushaf-stage"
         style={{
-          '--mushaf-stage-max-width': `${spreadMaxWidth * Math.min(1, mushafZoom / 100)}px`,
+          '--mushaf-stage-max-width': `${spreadMaxWidth * (mushafZoom / 100)}px`,
         } as React.CSSProperties}
       >
         <MushafSpread
@@ -911,6 +914,7 @@ export function ReaderView({
           }}
           maxWidth={spreadMaxWidth * (mushafZoom / 100)}
           fontScale={qcfFontScale}
+          singlePage={!showTwoPages}
         />
         <ReadingNavigation page={page} canGoNext={canGoNext} onPrevious={goPrevious} onNext={goNext} />
       </div>

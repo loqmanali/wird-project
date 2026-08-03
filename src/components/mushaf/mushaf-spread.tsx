@@ -4,7 +4,7 @@ import { MushafCenterBinding } from './mushaf-center-binding'
 import { MushafPageCanvas } from './mushaf-page-canvas'
 import type { MushafPageLayout } from '@/lib/wird-types'
 
-export function MushafSpread({ currentPage, layouts, loading, selectedVerseKey, actionVerseKey, bookmarkedVerseKeys, startVerseKey, startGlobal, verseGlobals, onSelect, maxWidth, fontScale = 1 }: {
+export function MushafSpread({ currentPage, layouts, loading, selectedVerseKey, actionVerseKey, bookmarkedVerseKeys, startVerseKey, startGlobal, verseGlobals, onSelect, maxWidth, fontScale = 1, singlePage = false }: {
   currentPage: number
   layouts: Map<number, MushafPageLayout>
   loading: boolean
@@ -17,6 +17,7 @@ export function MushafSpread({ currentPage, layouts, loading, selectedVerseKey, 
   onSelect: (verseKey: string, anchor: DOMRect) => void
   maxWidth?: number
   fontScale?: number
+  singlePage?: boolean
 }) {
   const right = layouts.get(currentPage)
   const left = currentPage < 604 ? layouts.get(currentPage + 1) : null
@@ -40,7 +41,7 @@ export function MushafSpread({ currentPage, layouts, loading, selectedVerseKey, 
   return (
     <section
       key={currentPage}
-      className="mushaf-spread qcf-spread"
+      className={`mushaf-spread qcf-spread${singlePage || !left ? ' is-single-page' : ''}`}
       dir="rtl"
       aria-label="مصحف المدينة"
       style={{
@@ -49,7 +50,7 @@ export function MushafSpread({ currentPage, layouts, loading, selectedVerseKey, 
       } as CSSProperties}
     >
       {page(right)}
-      {left && <><MushafCenterBinding /><div className="mushaf-left-page">{page(left)}</div></>}
+      {!singlePage && left && <><MushafCenterBinding /><div className="mushaf-left-page">{page(left)}</div></>}
     </section>
   )
 }
