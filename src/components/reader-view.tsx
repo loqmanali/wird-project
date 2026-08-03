@@ -5,6 +5,7 @@ import { Button } from '@/components/ui/button'
 import { FocusSessionBar } from '@/components/focus-session-bar'
 import { SpiritualCard } from '@/components/spiritual-card'
 import { LeaveSessionDialog } from '@/components/leave-session-dialog'
+import { PostponeSessionDialog } from '@/components/postpone-session-dialog'
 import { SessionExpiredDialog } from '@/components/session-expired-dialog'
 import { MushafSpread } from '@/components/mushaf/mushaf-spread'
 import { ReadingNavigation } from '@/components/mushaf/reading-navigation'
@@ -316,6 +317,12 @@ export function ReaderView({
   }, [activeSession, plan.progress.currentPage])
 
   useEffect(() => {
+    if (!activeSession && availableSession?.status === 'scheduled') return
+    setShowPostpone(false)
+    setCustomPostpone('')
+  }, [activeSession, availableSession?.id, availableSession?.status])
+
+  useEffect(() => {
     const restore = pendingRestoreRef.current
     if (!restore || !layouts.has(restore.page)) return
     window.requestAnimationFrame(() => {
@@ -420,6 +427,11 @@ export function ReaderView({
     source.addEventListener('ended', () => void context.close())
   }, [pageSoundEnabled])
 
+  const closePostpone = useCallback(() => {
+    setShowPostpone(false)
+    setCustomPostpone('')
+  }, [])
+
   const goPrevious = useCallback(() => {
     if (page <= 1) return
     playPageSound()
@@ -469,6 +481,8 @@ export function ReaderView({
 
   async function start() {
     if (!availableSession || startingSession) return
+    setShowPostpone(false)
+    setCustomPostpone('')
     setStartingSession(true)
     try {
       if (availableSession.status === 'scheduled') {
@@ -679,15 +693,18 @@ export function ReaderView({
         </section>
       )}
 
-      {showPostpone && availableSession && (
-        <div className="postpone-panel mb-5 rounded-2xl border border-gold/30 bg-gold/10 p-5 text-center">
-          <h3 className="mb-3 font-semibold">تأجيل الجلسة</h3>
-          <div className="flex flex-wrap justify-center gap-2">
-            {[10, 15, 30, 60].map((minutes) => <Button key={minutes} variant="outline" onClick={() => void onPostpone(availableSession.id, new Date(Date.now() + minutes * 60_000).toISOString()).then(() => setShowPostpone(false)).catch(() => undefined)}>{toArabicDigits(minutes)} دقيقة</Button>)}
-          </div>
-          <div className="mx-auto mt-3 flex max-w-md gap-2"><input type="datetime-local" value={customPostpone} onChange={(event) => setCustomPostpone(event.target.value)} className="h-10 min-w-0 flex-1 rounded-lg border border-input bg-background px-3" /><Button disabled={!customPostpone} onClick={() => void onPostpone(availableSession.id, new Date(customPostpone).toISOString()).then(() => setShowPostpone(false)).catch(() => undefined)}>اختيار</Button></div>
-        </div>
-      )}
+      <PostponeSessionDialog
+        open={showPostpone && Boolean(availableSession && availableSession.status === 'scheduled')}
+        customTime={customPostpone}
+        onCustomTimeChange={setCustomPostpone}
+        onClose={closePostpone}
+        onPostpone={async (until) => {
+          if (!availableSession || availableSession.status !== 'scheduled') return
+          await onPostpone(availableSession.id, until)
+          setShowPostpone(false)
+          setCustomPostpone('')
+        }}
+      />
 
       <ReadingToolbar
         page={page}

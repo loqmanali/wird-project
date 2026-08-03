@@ -133,6 +133,60 @@
   margin-top: 1.4rem;
 }
 
+.postpone-dialog-backdrop {
+  z-index: 80;
+}
+
+.postpone-dialog {
+  position: relative;
+  width: min(100%, 34rem);
+  text-align: center;
+}
+
+.postpone-dialog .dialog-icon {
+  margin-inline: auto;
+}
+
+.postpone-dialog-close {
+  position: absolute;
+  inset-block-start: .75rem;
+  inset-inline-end: .75rem;
+}
+
+.postpone-dialog-options {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: .55rem;
+  margin-top: 1.35rem;
+}
+
+.postpone-dialog-custom {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: .55rem;
+  margin-top: .8rem;
+}
+
+.postpone-dialog-custom input {
+  min-width: 0;
+  height: 2.5rem;
+  border: 1px solid var(--input);
+  border-radius: .65rem;
+  padding-inline: .75rem;
+  background: var(--background);
+  color: var(--foreground);
+}
+
+.postpone-dialog-custom input:focus-visible {
+  outline: 3px solid color-mix(in srgb, var(--ring) 45%, transparent);
+  outline-offset: 1px;
+}
+
+.postpone-dialog-actions {
+  justify-content: center;
+  margin-top: .9rem;
+}
+
 @media (max-width: 760px) {
   .reader-layout.focus-mode {
     padding-top: 10.25rem;
@@ -154,5 +208,13 @@
 
   .session-dialog-actions {
     flex-direction: column;
+  }
+
+  .postpone-dialog-options {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .postpone-dialog-custom {
+    grid-template-columns: 1fr;
   }
 }
