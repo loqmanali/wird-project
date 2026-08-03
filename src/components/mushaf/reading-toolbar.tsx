@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useState } from 'react'
 import {
   Bookmark as BookmarkIcon,
   BookMarked,
@@ -68,7 +68,6 @@ export function ReadingToolbar({
   tafsirAvailable: boolean
   onOpenTafsir: () => void
 }) {
-  const [pagePickerOpen, setPagePickerOpen] = useState(false)
   const [quickOpen, setQuickOpen] = useState(false)
   const [bookmarksOpen, setBookmarksOpen] = useState(false)
   const [moreOpen, setMoreOpen] = useState(false)
@@ -77,18 +76,9 @@ export function ReadingToolbar({
   const [jumpPage, setJumpPage] = useState(page)
   const [jumpJuz, setJumpJuz] = useState(juz ?? 1)
 
-  const nearbyPages = useMemo(
-    () =>
-      Array.from(
-        { length: 9 },
-        (_, index) => Math.max(1, Math.min(604, page - 4 + index)),
-      ).filter((value, index, values) => values.indexOf(value) === index),
-    [page],
-  )
   const selectedSurah = SURAHS[jumpSurah - 1]
 
   function closePopovers() {
-    setPagePickerOpen(false)
     setQuickOpen(false)
     setBookmarksOpen(false)
     setMoreOpen(false)
@@ -102,14 +92,11 @@ export function ReadingToolbar({
 
   return (
     <div className="reading-toolbar" aria-label="أدوات القراءة">
-      <div className="mushaf-toolbar-meta">
+      <div className="mushaf-toolbar-meta" title={surahAyahCount ? `${surahAyahCount} آية` : undefined}>
         <span className="mushaf-toolbar-surah-icon"><BookOpenText /></span>
         <div>
           <strong>{surahName}</strong>
-          <small>
-            {surahAyahCount ? `${surahAyahCount} آية` : 'عدد الآيات غير متاح'}
-            {juz ? ` · الجزء ${juz}` : ''}
-          </small>
+          <small>{juz ? `الجزء ${juz}` : 'موضع القراءة الحالي'}</small>
         </div>
       </div>
 
@@ -119,88 +106,21 @@ export function ReadingToolbar({
           className="page-number-button"
           variant="secondary"
           onClick={() => {
-            setPagePickerOpen((open) => !open)
-            setQuickOpen(false)
+            setQuickOpen((open) => !open)
             setBookmarksOpen(false)
+            setMoreOpen(false)
           }}
-          aria-expanded={pagePickerOpen}
-          aria-label="اختيار رقم الصفحة"
+          aria-expanded={quickOpen}
+          aria-label="فتح الانتقال السريع"
         >
           <small>صفحة</small><b>{page}</b>
         </Button>
         <Button title="الصفحة التالية" size="icon-sm" variant="ghost" disabled={page >= 604} aria-label="الصفحة التالية" onClick={() => onGoToPage(page + 1)}><ChevronLeft /></Button>
-        {pagePickerOpen && (
-          <div className="page-picker" role="dialog" aria-label="اختيار الصفحة">
-            <div className="page-picker-grid">
-              {nearbyPages.map((number) => (
-                <Button
-                  key={number}
-                  size="sm"
-                  variant={number === page ? 'default' : 'ghost'}
-                  onClick={() => {
-                    onGoToPage(number)
-                    closePopovers()
-                  }}
-                >
-                  {number}
-                </Button>
-              ))}
-            </div>
-            <div className="page-picker-edges">
-              <Button size="sm" variant="outline" onClick={() => { onGoToPage(1); closePopovers() }}>البداية</Button>
-              <Button size="sm" variant="outline" onClick={() => { onGoToPage(604); closePopovers() }}>النهاية</Button>
-            </div>
-          </div>
-        )}
       </div>
 
       <div className="reading-toolbar-actions">
         <Button
-          className="toolbar-more-trigger"
-          size="icon-sm"
-          variant="ghost"
-          aria-label="المزيد من أدوات القراءة"
-          aria-expanded={moreOpen}
-          onClick={() => {
-            setMoreOpen((open) => !open)
-            setQuickOpen(false)
-            setBookmarksOpen(false)
-            setPagePickerOpen(false)
-          }}
-        >
-          <MoreHorizontal />
-        </Button>
-        <div className={moreOpen ? 'toolbar-secondary-actions is-open' : 'toolbar-secondary-actions'}>
-        <Button
-          className="toolbar-feature-button"
-          size="sm"
-          variant="ghost"
-          aria-expanded={quickOpen}
-          onClick={() => {
-            setQuickOpen((open) => !open)
-            setBookmarksOpen(false)
-            setPagePickerOpen(false)
-          }}
-        >
-          <Compass /> انتقال سريع
-        </Button>
-        <Button
-          className="toolbar-feature-button"
-          size="sm"
-          variant="ghost"
-          aria-expanded={bookmarksOpen}
-          onClick={() => {
-            setBookmarksOpen((open) => !open)
-            setQuickOpen(false)
-            setPagePickerOpen(false)
-          }}
-        >
-          <BookmarkIcon /> العلامات
-          {bookmarks.length > 0 && <span className="toolbar-count">{bookmarks.length}</span>}
-        </Button>
-        </div>
-        <Button
-          className="toolbar-feature-button"
+          className="toolbar-feature-button toolbar-tafsir-button"
           size="sm"
           variant="ghost"
           disabled={!tafsirAvailable}
@@ -212,12 +132,53 @@ export function ReadingToolbar({
         >
           <BookMarked /> التفسير
         </Button>
-        <div className="toolbar-group" aria-label="تكبير صفحة المصحف">
-          <Button title="تكبير المصحف (Ctrl++)" size="icon-sm" variant="ghost" aria-label="تكبير صفحة المصحف" disabled={zoom >= 160} onClick={() => onZoomChange(10)}><Plus /></Button>
-          <span className="toolbar-zoom-value" aria-live="polite">{toArabicDigits(zoom)}%</span>
-          <Button title="تصغير المصحف (Ctrl+-)" size="icon-sm" variant="ghost" aria-label="تصغير صفحة المصحف" disabled={zoom <= 80} onClick={() => onZoomChange(-10)}><Minus /></Button>
-          <Button title="الحجم الافتراضي (Ctrl+0)" size="icon-sm" variant="ghost" aria-label="إعادة حجم المصحف الافتراضي" disabled={zoom === 100} onClick={onZoomReset}><RotateCcw /></Button>
-          <Button title="تبديل المظهر" size="icon-sm" variant="ghost" aria-label="تبديل المظهر" onClick={onToggleTheme}>{theme === 'dark' ? <Sun /> : <Moon />}</Button>
+        <Button
+          className="toolbar-feature-button"
+          size="sm"
+          variant="ghost"
+          aria-expanded={bookmarksOpen}
+          onClick={() => {
+            setBookmarksOpen((open) => !open)
+            setQuickOpen(false)
+            setMoreOpen(false)
+          }}
+        >
+          <BookmarkIcon /> العلامات
+          {bookmarks.length > 0 && <span className="toolbar-count">{bookmarks.length}</span>}
+        </Button>
+        <Button
+          className="toolbar-more-trigger"
+          size="icon-sm"
+          variant="ghost"
+          aria-label="المزيد من أدوات القراءة"
+          aria-expanded={moreOpen}
+          onClick={() => {
+            setMoreOpen((open) => !open)
+            setQuickOpen(false)
+            setBookmarksOpen(false)
+          }}
+        >
+          <MoreHorizontal />
+        </Button>
+        <div className={moreOpen ? 'toolbar-secondary-actions is-open' : 'toolbar-secondary-actions'}>
+          <Button
+            className="toolbar-feature-button"
+            size="sm"
+            variant="ghost"
+            onClick={() => {
+              setQuickOpen(true)
+              setMoreOpen(false)
+            }}
+          >
+            <Compass /> انتقال سريع
+          </Button>
+          <div className="toolbar-group" aria-label="تكبير صفحة المصحف">
+            <Button title="تكبير المصحف (Ctrl++)" size="icon-sm" variant="ghost" aria-label="تكبير صفحة المصحف" disabled={zoom >= 160} onClick={() => onZoomChange(10)}><Plus /></Button>
+            <span className="toolbar-zoom-value" aria-live="polite">{toArabicDigits(zoom)}%</span>
+            <Button title="تصغير المصحف (Ctrl+-)" size="icon-sm" variant="ghost" aria-label="تصغير صفحة المصحف" disabled={zoom <= 80} onClick={() => onZoomChange(-10)}><Minus /></Button>
+            <Button title="الحجم الافتراضي (Ctrl+0)" size="icon-sm" variant="ghost" aria-label="إعادة حجم المصحف الافتراضي" disabled={zoom === 100} onClick={onZoomReset}><RotateCcw /></Button>
+            <Button title="تبديل المظهر" size="icon-sm" variant="ghost" aria-label="تبديل المظهر" onClick={onToggleTheme}>{theme === 'dark' ? <Sun /> : <Moon />}</Button>
+          </div>
         </div>
       </div>
 

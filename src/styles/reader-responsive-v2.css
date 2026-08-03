@@ -74,6 +74,8 @@
   min-width: 0;
   min-height: 4.25rem;
   margin-inline: auto !important;
+  container-name: reader-toolbar;
+  container-type: inline-size;
   padding: .55rem .8rem !important;
   flex-wrap: nowrap !important;
   transition: opacity 180ms ease, transform 180ms ease, box-shadow 180ms ease;
@@ -570,6 +572,41 @@
   }
 }
 
+.side-rail-brand {
+  min-height: 5.15rem !important;
+  justify-content: center !important;
+  padding: .35rem .45rem !important;
+}
+
+.side-rail-brand > img.side-rail-full-logo {
+  display: block;
+  width: 8.65rem !important;
+  height: 4.15rem !important;
+  max-width: 100%;
+  object-fit: contain;
+  filter: drop-shadow(0 8px 16px rgb(0 0 0 / .18));
+}
+
+.side-rail-brand > img.side-rail-compact-logo {
+  display: none;
+  width: 2.85rem !important;
+  height: 2.85rem !important;
+  object-fit: contain;
+}
+
+.app-shell.is-sidebar-collapsed .side-rail-brand {
+  min-height: 4.6rem !important;
+  padding-inline: 0 !important;
+}
+
+.app-shell.is-sidebar-collapsed .side-rail-brand > img.side-rail-full-logo {
+  display: none;
+}
+
+.app-shell.is-sidebar-collapsed .side-rail-brand > img.side-rail-compact-logo {
+  display: block;
+}
+
 /* Corrective reader geometry: physical right rail, bottom session orb, and
    navigation controls that remain visible outside the page text. */
 .reader-workspace .session-status-strip {
@@ -729,6 +766,298 @@
   .reader-workspace .reading-navigation,
   .reader-workspace.focus-mode .reading-navigation {
     width: calc(100% - .5rem) !important;
+  }
+}
+
+/* User-controlled desktop rail. Reader keeps the same right breathing room as other pages. */
+.side-rail-collapse {
+  display: grid;
+  place-items: center;
+  position: absolute;
+  top: 6.15rem;
+  left: -.98rem;
+  z-index: 3;
+  width: 2.2rem;
+  height: 2.2rem;
+  border: 1px solid color-mix(in srgb, var(--sidebar-primary) 34%, var(--sidebar-border));
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--sidebar) 92%, white 8%);
+  color: var(--sidebar-primary);
+  box-shadow: 0 7px 18px rgb(8 28 21 / .22);
+  transition: transform 160ms ease, background-color 160ms ease, box-shadow 160ms ease;
+}
+
+.side-rail-collapse:hover {
+  transform: translateX(-.08rem);
+  background: var(--sidebar-accent);
+}
+
+.side-rail-collapse svg {
+  width: 1.28rem;
+  height: 1.28rem;
+}
+
+.app-shell {
+  transition: grid-template-columns 240ms cubic-bezier(.2, .8, .2, 1);
+}
+
+.app-shell > .app-side-rail {
+  transition:
+    width 240ms cubic-bezier(.2, .8, .2, 1),
+    padding 240ms cubic-bezier(.2, .8, .2, 1),
+    transform 220ms cubic-bezier(.2, .8, .2, 1);
+}
+
+.app-shell > .app-content {
+  transition: padding 240ms cubic-bezier(.2, .8, .2, 1);
+}
+
+.side-rail-brand div,
+.side-rail-item span {
+  display: block;
+  max-width: 10rem;
+  overflow: hidden;
+  opacity: 1;
+  transform: translateX(0);
+  white-space: nowrap;
+  transition:
+    max-width 180ms cubic-bezier(.2, .8, .2, 1),
+    opacity 130ms ease,
+    transform 180ms cubic-bezier(.2, .8, .2, 1);
+}
+
+.app-shell.is-sidebar-collapsed {
+  --ui-rail-width: 4.75rem;
+}
+
+.app-shell.is-sidebar-collapsed > .app-side-rail {
+  width: 4.75rem !important;
+  align-items: center;
+  padding-inline: .45rem !important;
+}
+
+.app-shell.is-sidebar-collapsed .side-rail-brand div,
+.app-shell.is-sidebar-collapsed .side-rail-item span {
+  display: block !important;
+  max-width: 0 !important;
+  opacity: 0;
+  transform: translateX(.35rem);
+  pointer-events: none;
+}
+
+.app-shell.is-sidebar-collapsed .side-rail-brand,
+.app-shell.is-sidebar-collapsed .side-rail-item {
+  justify-content: center !important;
+  width: 100%;
+  padding-inline: .35rem !important;
+}
+
+@media (min-width: 1280px) {
+  .app-shell.is-reader-view {
+    --reader-sidebar-width: 13.25rem;
+    grid-template: "workspace sidebar" minmax(100dvh, auto) / minmax(0, 1fr) calc(var(--reader-sidebar-width) + .75rem);
+  }
+
+  .app-shell.is-reader-view.is-sidebar-collapsed {
+    --reader-sidebar-width: 4.75rem;
+  }
+
+  .app-shell.is-reader-view > .app-side-rail {
+    justify-self: start;
+  }
+
+  .app-shell.is-reader-view:not(.is-sidebar-collapsed) .side-rail-brand div,
+  .app-shell.is-reader-view:not(.is-sidebar-collapsed) .side-rail-item span {
+    display: block !important;
+    max-width: 10rem !important;
+    opacity: 1;
+    transform: translateX(0);
+  }
+
+  .app-shell.is-reader-view:not(.is-sidebar-collapsed) > .app-side-rail {
+    align-items: stretch;
+    padding-inline: .85rem !important;
+  }
+
+  .app-shell.is-reader-view:not(.is-sidebar-collapsed) .side-rail-brand,
+  .app-shell.is-reader-view:not(.is-sidebar-collapsed) .side-rail-item {
+    justify-content: flex-start !important;
+  }
+
+  .app-shell.is-sidebar-collapsed:not(.is-reader-view) > .app-content {
+    padding-right: 6.25rem !important;
+  }
+}
+
+@media (max-width: 1279px) {
+  .side-rail-collapse {
+    display: none !important;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .app-shell,
+  .app-shell > .app-side-rail,
+  .app-shell > .app-content,
+  .side-rail-brand div,
+  .side-rail-item span,
+  .side-rail-collapse {
+    transition-duration: 1ms !important;
+  }
+}
+
+/* Three floating islands: context, page navigation, and essential actions. */
+.reader-workspace .reading-toolbar,
+.reader-workspace.focus-mode .reading-toolbar {
+  inset-inline: 0 !important;
+  display: grid !important;
+  grid-template-columns: minmax(11rem, 1fr) auto minmax(11rem, 1fr);
+  gap: .55rem !important;
+  width: min(calc(100% - var(--reader-edge-gap) - var(--reader-edge-gap)), var(--reader-mushaf-width)) !important;
+  max-width: none !important;
+  min-height: 3.35rem !important;
+  margin-inline: auto !important;
+  padding: 0 !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  backdrop-filter: none !important;
+}
+
+.reader-workspace .mushaf-stage,
+.reader-workspace.focus-mode .mushaf-stage {
+  padding-block-start: 6.25rem !important;
+}
+
+.reader-workspace .reading-toolbar .mushaf-toolbar-meta,
+.reader-workspace .reading-toolbar .page-stepper,
+.reader-workspace .reading-toolbar .reading-toolbar-actions {
+  position: relative;
+  min-height: 3.35rem;
+  border: 1px solid color-mix(in srgb, var(--border) 88%, transparent);
+  border-radius: 1.05rem;
+  background: color-mix(in srgb, var(--card) 94%, transparent);
+  box-shadow: 0 7px 22px rgb(22 43 35 / .08), var(--surface-inset);
+  backdrop-filter: blur(14px);
+}
+
+.reader-workspace .reading-toolbar .mushaf-toolbar-meta {
+  justify-self: stretch;
+  padding: .35rem .55rem;
+}
+
+.reader-workspace .reading-toolbar .page-stepper {
+  align-self: center;
+  padding: .25rem .35rem;
+  background: color-mix(in srgb, var(--card) 88%, var(--secondary) 12%);
+}
+
+.reader-workspace .reading-toolbar .reading-toolbar-actions {
+  justify-self: stretch;
+  justify-content: flex-start !important;
+  padding: .3rem .4rem;
+}
+
+.reader-workspace .reading-toolbar .page-number-button {
+  min-width: 5.25rem;
+  border: 1px solid color-mix(in srgb, var(--primary) 20%, var(--border));
+  background: color-mix(in srgb, var(--primary) 7%, var(--card));
+}
+
+.reader-workspace .reading-toolbar .toolbar-more-trigger {
+  display: inline-flex !important;
+}
+
+.reader-workspace .reading-toolbar .toolbar-secondary-actions {
+  display: none !important;
+  position: absolute;
+  inset: calc(100% + .45rem) auto auto 0;
+  z-index: 12;
+  min-width: 15rem;
+  padding: .5rem;
+  border: 1px solid var(--border);
+  border-radius: 1rem;
+  background: var(--popover);
+  box-shadow: 0 14px 38px rgb(20 38 32 / .16);
+}
+
+.reader-workspace .reading-toolbar .toolbar-secondary-actions.is-open {
+  display: grid !important;
+  gap: .35rem;
+}
+
+.reader-workspace .reading-toolbar .toolbar-secondary-actions .toolbar-feature-button {
+  justify-content: flex-start;
+  width: 100%;
+  font-size: .78rem !important;
+  gap: .45rem !important;
+}
+
+.reader-workspace .reading-toolbar .toolbar-secondary-actions .toolbar-group {
+  display: flex;
+  justify-content: center;
+  width: 100%;
+  padding-block-start: .35rem;
+  border-top: 1px solid var(--border);
+}
+
+.reader-workspace .reading-toolbar .toolbar-feature-button {
+  white-space: nowrap;
+}
+
+@media (min-width: 1100px) {
+  .reader-workspace .reading-toolbar-actions > .toolbar-feature-button {
+    gap: .35rem !important;
+    padding-inline: .55rem;
+    font-size: .76rem !important;
+  }
+}
+
+@media (max-width: 899px) {
+  .reader-workspace .reading-toolbar,
+  .reader-workspace.focus-mode .reading-toolbar {
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: .4rem !important;
+  }
+
+  .reader-workspace .reading-toolbar .page-stepper {
+    justify-self: center;
+  }
+
+  .reader-workspace .reading-toolbar .reading-toolbar-actions {
+    justify-self: start;
+  }
+}
+
+@container reader-toolbar (min-width: 1050px) {
+  .reader-workspace .reading-toolbar .toolbar-more-trigger {
+    display: none !important;
+  }
+
+  .reader-workspace .reading-toolbar .toolbar-secondary-actions,
+  .reader-workspace .reading-toolbar .toolbar-secondary-actions.is-open {
+    position: static;
+    display: flex !important;
+    align-items: center;
+    min-width: 0;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
+  }
+
+  .reader-workspace .reading-toolbar .toolbar-secondary-actions .toolbar-feature-button {
+    width: auto;
+    padding-inline: .45rem;
+  }
+
+  .reader-workspace .reading-toolbar .toolbar-secondary-actions .toolbar-group {
+    width: auto;
+    padding: 0 .25rem 0 0;
+    border-top: 0;
+    border-inline-start: 1px solid var(--border);
   }
 }
 
@@ -918,5 +1247,18 @@
   .reader-workspace .focus-session-bar.is-expanded .focus-session-identity,
   .reader-workspace .focus-session-bar.is-expanded .focus-session-actions {
     width: 100%;
+  }
+}
+
+/* Keep a clear visual breathing space between the floating islands and paper. */
+.reader-workspace .mushaf-stage,
+.reader-workspace.focus-mode .mushaf-stage {
+  padding-block-start: 7rem !important;
+}
+
+@media (max-width: 700px) {
+  .reader-workspace .mushaf-stage,
+  .reader-workspace.focus-mode .mushaf-stage {
+    padding-block-start: 6rem !important;
   }
 }

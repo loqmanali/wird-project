@@ -732,6 +732,9 @@ export function ReaderView({
   return (
     <div
       className={cn('reader-layout reader-workspace mushaf-shell', activeSession && 'focus-mode', toolsVisible && 'tools-visible', tafsirOpen && 'has-tafsir', selectionRequired && 'selection-mode')}
+      style={{
+        '--reader-mushaf-width': readerLayout.width + 'px',
+      } as React.CSSProperties}
       onMouseMove={revealReadingTools}
     >
       {ritualCountdown && (

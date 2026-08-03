@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { BarChart3, BookOpen, Home, Menu, Moon, Settings2, Sun, X } from 'lucide-react'
+import { BarChart3, BookOpen, Home, Menu, Moon, PanelRightClose, PanelRightOpen, Settings2, Sun, X } from 'lucide-react'
 import { SetupWizard } from '@/components/setup-wizard'
 import { ReaderView } from '@/components/reader-view'
 import { StatsView } from '@/components/stats-view'
@@ -21,6 +21,9 @@ export function AppShell({ wird }: { wird: ReturnType<typeof useWird> }) {
   const [view, setView] = useState<View>('home')
   const [editing, setEditing] = useState(false)
   const [readerNavOpen, setReaderNavOpen] = useState(false)
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(
+    () => localStorage.getItem('wird:sidebar-collapsed') === 'true',
+  )
 
   const changeView = (next: View) => {
     setView(next)
@@ -44,6 +47,10 @@ export function AppShell({ wird }: { wird: ReturnType<typeof useWird> }) {
     return () => window.removeEventListener('keydown', close)
   }, [readerNavOpen])
 
+  useEffect(() => {
+    localStorage.setItem('wird:sidebar-collapsed', String(sidebarCollapsed))
+  }, [sidebarCollapsed])
+
   if (!wird.plan) return null
 
   if (editing) {
@@ -66,17 +73,24 @@ export function AppShell({ wird }: { wird: ReturnType<typeof useWird> }) {
         'app-shell min-h-screen bg-background pb-24 md:pb-0',
         view === 'reader' && 'is-reader-view',
         readerNavOpen && 'is-reader-nav-open',
+        sidebarCollapsed && 'is-sidebar-collapsed',
         wird.activeSession && 'is-focusing',
         !wird.activeSession && wird.requestedSessionId !== null && 'is-pre-session-preview',
       )}
     >
       <aside className="app-side-rail">
+        <button
+          className="side-rail-collapse"
+          type="button"
+          onClick={() => setSidebarCollapsed((collapsed) => !collapsed)}
+          aria-label={sidebarCollapsed ? 'توسيع القائمة الجانبية' : 'تصغير القائمة الجانبية'}
+          title={sidebarCollapsed ? 'توسيع القائمة' : 'تصغير القائمة'}
+        >
+          {sidebarCollapsed ? <PanelRightOpen /> : <PanelRightClose />}
+        </button>
         <button className="side-rail-brand" type="button" onClick={() => changeView('home')} aria-label="وِرد">
-          <img src="./icon-logo-white-gold.svg" alt="" />
-          <div>
-            <b>وِرد</b>
-            <small>رفيقك مع القرآن</small>
-          </div>
+          <img className="side-rail-full-logo" src="./side-logo-white-gold.svg" alt="وِرد — رفيقك مع القرآن" />
+          <img className="side-rail-compact-logo" src="./icon-logo-white-gold.svg" alt="" />
         </button>
 
         <nav className="side-rail-nav" aria-label="التنقل الرئيسي">
