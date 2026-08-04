@@ -9,6 +9,7 @@
 @import './splash-screen.css';
 @import './refinement.css';
 @import './reader-responsive-v2.css';
+@import './app-pages.css';
 
 @font-face {
   font-family: 'Wird Numerals';

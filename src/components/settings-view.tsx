@@ -2,6 +2,7 @@ import { useState } from 'react'
 import {
   Bell,
   BookOpenText,
+  ChevronLeft,
   DatabaseBackup,
   Download,
   Eye,
@@ -58,6 +59,8 @@ export function SettingsView({
   onTestNotification,
   onCreateBackup,
   onRestoreBackup,
+  onOpenBackup,
+  onOpenAbout,
   onEditPlan,
   onReset,
 }: {
@@ -70,6 +73,8 @@ export function SettingsView({
   onTestNotification: () => void | Promise<void>
   onCreateBackup: () => Promise<BackupActionResult | undefined>
   onRestoreBackup: () => Promise<BackupActionResult | undefined>
+  onOpenBackup: () => void
+  onOpenAbout: () => void
   onEditPlan: () => void
   onReset: () => void | Promise<void>
 }) {
@@ -124,6 +129,21 @@ export function SettingsView({
           <Pencil className="h-4 w-4" />
           تعديل الخطة
         </Button>
+      </div>
+
+      <OrnamentDivider className="my-6" />
+
+      <div className="settings-subpages-grid">
+        <button type="button" onClick={onOpenBackup}>
+          <span><DatabaseBackup /></span>
+          <div><strong>البيانات والنسخ الاحتياطي</strong><small>إنشاء نسخة آمنة أو استعادة بيانات وِرد</small></div>
+          <ChevronLeft />
+        </button>
+        <button type="button" onClick={onOpenAbout}>
+          <span><Info /></span>
+          <div><strong>عن وِرد</strong><small>فكرة المشروع والخصوصية والمصادر والإصدار</small></div>
+          <ChevronLeft />
+        </button>
       </div>
 
       <OrnamentDivider className="my-6" />
@@ -419,6 +439,8 @@ export function SettingsView({
         </Row>
       </div>
 
+      {false && (
+      <>
       <OrnamentDivider className="my-6" />
 
       <div className="mb-3 flex items-center gap-2 font-semibold text-foreground">
@@ -532,6 +554,8 @@ export function SettingsView({
       <p className="mt-4 text-center text-xs text-muted-foreground">
         نص القرآن الكريم: Tanzil Project — Uthmani 1.1
       </p>
+      </>
+      )}
     </div>
   )
 }

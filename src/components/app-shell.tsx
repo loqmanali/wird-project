@@ -1,18 +1,22 @@
 import { useEffect, useState } from 'react'
-import { BarChart3, BookOpen, Home, Menu, Moon, PanelRightClose, PanelRightOpen, Settings2, Sun, X } from 'lucide-react'
+import { BarChart3, BookOpen, CalendarDays, Home, Menu, Moon, PanelRightClose, PanelRightOpen, Settings2, Sun, X } from 'lucide-react'
 import { SetupWizard } from '@/components/setup-wizard'
 import { ReaderView } from '@/components/reader-view'
 import { StatsView } from '@/components/stats-view'
 import { SettingsView } from '@/components/settings-view'
 import { HomeView } from '@/components/home-view'
+import { SessionsView } from '@/components/sessions-view'
+import { DataBackupView } from '@/components/data-backup-view'
+import { AboutView } from '@/components/about-view'
 import { cn } from '@/lib/utils'
 import type { useWird } from '@/hooks/use-wird'
 
-type View = 'home' | 'reader' | 'stats' | 'settings'
+type View = 'home' | 'reader' | 'sessions' | 'stats' | 'settings' | 'backup' | 'about'
 
 const navigation = [
   { id: 'home' as const, label: 'الرئيسية', icon: Home },
   { id: 'reader' as const, label: 'المصحف', icon: BookOpen },
+  { id: 'sessions' as const, label: 'الجلسات', icon: CalendarDays },
   { id: 'stats' as const, label: 'الإحصائيات', icon: BarChart3 },
   { id: 'settings' as const, label: 'الإعدادات', icon: Settings2 },
 ]
@@ -94,7 +98,7 @@ export function AppShell({ wird }: { wird: ReturnType<typeof useWird> }) {
         </button>
 
         <nav className="side-rail-nav" aria-label="التنقل الرئيسي">
-          {navigation.slice(0, 3).map((item) => {
+          {navigation.slice(0, 4).map((item) => {
             const Icon = item.icon
             return (
               <button
@@ -187,6 +191,16 @@ export function AppShell({ wird }: { wird: ReturnType<typeof useWird> }) {
             onUpdateSettings={wird.updateSettings}
           />
         )}
+        {view === 'sessions' && (
+          <SessionsView
+            sessions={wird.sessions}
+            activeSession={wird.activeSession}
+            reminderStatus={wird.reminderStatus}
+            onStart={wird.startSession}
+            onPostpone={wird.postponeSession}
+            onOpenReader={() => changeView('reader')}
+          />
+        )}
         {view === 'stats' && <StatsView statistics={wird.statistics} />}
         {view === 'settings' && (
           <SettingsView
@@ -199,10 +213,20 @@ export function AppShell({ wird }: { wird: ReturnType<typeof useWird> }) {
             onTestNotification={wird.testNotification}
             onCreateBackup={wird.createBackup}
             onRestoreBackup={wird.restoreBackup}
+            onOpenBackup={() => changeView('backup')}
+            onOpenAbout={() => changeView('about')}
             onEditPlan={() => setEditing(true)}
             onReset={wird.resetPlan}
           />
         )}
+        {view === 'backup' && (
+          <DataBackupView
+            onBack={() => changeView('settings')}
+            onCreateBackup={wird.createBackup}
+            onRestoreBackup={wird.restoreBackup}
+          />
+        )}
+        {view === 'about' && <AboutView onBack={() => changeView('settings')} />}
       </main>
 
       <nav className="mobile-nav">
