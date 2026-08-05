@@ -151,3 +151,14 @@
   .backup-action-card button { margin-top: 1rem; }
   .about-hero { min-height: auto; padding: 1.5rem; }
 }
+
+@media (max-width: 800px) {
+  .mobile-nav {
+    justify-content: flex-start;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  .mobile-nav::-webkit-scrollbar { display: none; }
+  .mobile-nav button { flex: 0 0 4.6rem; }
+}

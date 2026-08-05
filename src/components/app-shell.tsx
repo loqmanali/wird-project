@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { BarChart3, BookOpen, CalendarDays, Home, Menu, Moon, PanelRightClose, PanelRightOpen, Settings2, Sun, X } from 'lucide-react'
+import { BarChart3, BookOpen, CalendarDays, DatabaseBackup, Home, Info, Menu, Moon, PanelRightClose, PanelRightOpen, Settings2, Sun, X } from 'lucide-react'
 import { SetupWizard } from '@/components/setup-wizard'
 import { ReaderView } from '@/components/reader-view'
 import { StatsView } from '@/components/stats-view'
@@ -18,6 +18,8 @@ const navigation = [
   { id: 'reader' as const, label: 'المصحف', icon: BookOpen },
   { id: 'sessions' as const, label: 'الجلسات', icon: CalendarDays },
   { id: 'stats' as const, label: 'الإحصائيات', icon: BarChart3 },
+  { id: 'backup' as const, label: 'النسخ الاحتياطي', icon: DatabaseBackup },
+  { id: 'about' as const, label: 'عن وِرد', icon: Info },
   { id: 'settings' as const, label: 'الإعدادات', icon: Settings2 },
 ]
 
@@ -98,7 +100,7 @@ export function AppShell({ wird }: { wird: ReturnType<typeof useWird> }) {
         </button>
 
         <nav className="side-rail-nav" aria-label="التنقل الرئيسي">
-          {navigation.slice(0, 4).map((item) => {
+          {navigation.slice(0, 6).map((item) => {
             const Icon = item.icon
             return (
               <button
@@ -213,8 +215,6 @@ export function AppShell({ wird }: { wird: ReturnType<typeof useWird> }) {
             onTestNotification={wird.testNotification}
             onCreateBackup={wird.createBackup}
             onRestoreBackup={wird.restoreBackup}
-            onOpenBackup={() => changeView('backup')}
-            onOpenAbout={() => changeView('about')}
             onEditPlan={() => setEditing(true)}
             onReset={wird.resetPlan}
           />
