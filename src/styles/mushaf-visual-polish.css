@@ -89,7 +89,7 @@
 }
 
 .dark .reader-workspace .mushaf-stage {
-  background: #202621;
+  background: var(--background);
 }
 
 .dark .reader-workspace .mushaf-spread {
