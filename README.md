@@ -45,19 +45,15 @@
 
 <img src="./artifacts/readme/splash-screen-1.1.0.png" alt="شاشة بداية وِرد 1.1.0" width="920" />
 
-### الواجهة الرئيسية
+### جولة داخل وِرد
 
-<img src="./artifacts/readme/home.png" alt="الواجهة الرئيسية لتطبيق وِرد" width="920" />
+| الواجهة الرئيسية | المصحف | الجلسات |
+|:---:|:---:|:---:|
+| <img src="./artifacts/readme/home.png" alt="الواجهة الرئيسية لتطبيق وِرد" width="310" /> | <img src="./artifacts/readme/reader.png" alt="قارئ المصحف في تطبيق وِرد" width="310" /> | <img src="./artifacts/readme/sessions.png" alt="صفحة جلسات الورد" width="310" /> |
 
-### المصحف
-
-<img src="./artifacts/readme/reader.png" alt="قارئ المصحف في تطبيق وِرد" width="920" />
-
-### الإعدادات وإعداد الجلسات
-
-| صفحة الإعدادات | صفحة إعداد وإضافة الجلسات |
-|---|---|
-| <img src="./artifacts/readme/settings.png" alt="صفحة إعدادات تطبيق وِرد" width="520" /> | <img src="./artifacts/readme/session-setup.png" alt="صفحة إعداد جلسات الورد" width="520" /> |
+| إدارة خطة الورد | النسخ الاحتياطي | عن وِرد |
+|:---:|:---:|:---:|
+| <img src="./artifacts/readme/session-setup.png" alt="صفحة إدارة خطة الورد" width="310" /> | <img src="./artifacts/readme/backup.png" alt="صفحة النسخ الاحتياطي والاستعادة" width="310" /> | <img src="./artifacts/readme/about.png" alt="صفحة عن وِرد" width="310" /> |
 
 </div>
 
