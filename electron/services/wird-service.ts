@@ -8,6 +8,20 @@ export type ReadingTimeInput = {
   durationMinutes: number
 }
 
+export type SessionPlanItemInput = {
+  id?: number
+  name: string
+  startTime: string
+  durationMinutes: number
+  repeatDays: number[]
+  isEnabled: boolean
+}
+
+export type SessionPlanInput = {
+  sessions: SessionPlanItemInput[]
+  progressGlobalAyah?: number
+}
+
 export type PlanInput = {
   startType: 'quran' | 'page' | 'ayah'
   startSurah?: number
@@ -60,6 +74,43 @@ function assertTime(value: unknown): string {
     throw new Error('Invalid session time')
   }
   return value
+}
+
+function assertSessionName(value: unknown): string {
+  if (typeof value !== 'string') throw new Error('Invalid session name')
+  const name = value.trim()
+  if (name.length < 1 || name.length > 60) throw new Error('Invalid session name')
+  return name
+}
+
+function timeMinutes(value: string): number {
+  const [hour, minute] = value.split(':').map(Number)
+  return hour * 60 + minute
+}
+
+function sessionsConflict(sessions: SessionPlanItemInput[]): boolean {
+  const intervals = sessions
+    .filter((session) => session.isEnabled)
+    .flatMap((session, sessionIndex) =>
+      session.repeatDays.map((day) => {
+        const start = day * 1_440 + timeMinutes(session.startTime)
+        return { sessionIndex, start, end: start + session.durationMinutes }
+      }),
+    )
+  const week = 7 * 1_440
+  const expanded = intervals.flatMap((interval) => [
+    interval,
+    { ...interval, start: interval.start - week, end: interval.end - week },
+    { ...interval, start: interval.start + week, end: interval.end + week },
+  ])
+  return intervals.some((first) =>
+    expanded.some(
+      (second) =>
+        first.sessionIndex !== second.sessionIndex &&
+        first.start < second.end &&
+        second.start < first.end,
+    ),
+  )
 }
 
 export class WirdService {
@@ -258,8 +309,10 @@ export class WirdService {
     if (!plan) return null
     const times = this.userDb
       .prepare(
-        `SELECT session_order AS sessionOrder, start_time AS startTime,
-                duration_minutes AS durationMinutes
+        `SELECT id, session_order AS sessionOrder, name,
+                start_time AS startTime, duration_minutes AS durationMinutes,
+                repeat_days AS repeatDays, is_enabled AS isEnabled,
+                disabled_at_utc AS disabledAtUtc
          FROM reading_times WHERE plan_id = ? ORDER BY session_order`,
       )
       .all(Number(plan.id))
@@ -282,8 +335,209 @@ export class WirdService {
       repeatDays: JSON.parse(String(plan.repeat_days)) as number[],
       createdAt: plan.created_at,
       updatedAt: plan.updated_at,
-      times,
+      times: (times as Array<Record<string, unknown>>).map((time) => ({
+        ...time,
+        name: String(time.name ?? `جلسة الورد ${time.sessionOrder}`),
+        repeatDays: time.repeatDays
+          ? JSON.parse(String(time.repeatDays)) as number[]
+          : JSON.parse(String(plan.repeat_days)) as number[],
+        isEnabled: Boolean(time.isEnabled),
+      })),
       progress,
+    }
+  }
+
+  getSessionPlan() {
+    const plan = this.getPlan()
+    if (!plan) return null
+    const sessions = (plan.times as Array<Record<string, unknown>>).map((time) => ({
+      id: Number(time.id),
+      sessionOrder: Number(time.sessionOrder),
+      name: String(time.name),
+      startTime: String(time.startTime),
+      durationMinutes: Number(time.durationMinutes),
+      repeatDays: time.repeatDays as number[],
+      isEnabled: Boolean(time.isEnabled),
+      disabledAtUtc: time.disabledAtUtc ? String(time.disabledAtUtc) : null,
+      nextOccurrence: Boolean(time.isEnabled)
+        ? this.nextSessionPlanOccurrence(String(time.startTime), time.repeatDays as number[])
+        : null,
+    }))
+    return { planId: plan.id, progress: plan.progress, sessions }
+  }
+
+  private nextSessionPlanOccurrence(startTime: string, repeatDays: number[]): string | null {
+    const [hour, minute] = startTime.split(':').map(Number)
+    const now = new Date()
+    for (let offset = 0; offset <= 8; offset += 1) {
+      const candidate = new Date(now)
+      candidate.setDate(now.getDate() + offset)
+      candidate.setHours(hour, minute, 0, 0)
+      if (repeatDays.includes(candidate.getDay()) && candidate.getTime() > now.getTime()) {
+        return candidate.toISOString()
+      }
+    }
+    return null
+  }
+
+  private validateSessionPlan(rawInput: SessionPlanInput): SessionPlanInput {
+    if (!rawInput || !Array.isArray(rawInput.sessions)) throw new Error('Invalid session plan')
+    if (rawInput.sessions.length < 1) throw new Error('At least one session is required')
+    if (rawInput.sessions.length > 5) throw new Error('Session plan limit exceeded')
+    const ids = new Set<number>()
+    const sessions = rawInput.sessions.map((session) => {
+      const id = session.id === undefined
+        ? undefined
+        : assertInteger(session.id, 1, Number.MAX_SAFE_INTEGER, 'session plan id')
+      if (id !== undefined) {
+        if (ids.has(id)) throw new Error('Duplicate session plan id')
+        ids.add(id)
+      }
+      if (!Array.isArray(session.repeatDays)) throw new Error('Invalid repeat days')
+      const repeatDays = [...new Set(session.repeatDays.map((day) => assertInteger(day, 0, 6, 'day')))].sort()
+      if (repeatDays.length === 0) throw new Error('At least one repeat day is required')
+      return {
+        id,
+        name: assertSessionName(session.name),
+        startTime: assertTime(session.startTime),
+        durationMinutes: assertInteger(session.durationMinutes, 5, 120, 'duration'),
+        repeatDays,
+        isEnabled: session.isEnabled === true,
+      }
+    })
+    if (!sessions.some((session) => session.isEnabled)) {
+      throw new Error('At least one enabled session is required')
+    }
+    if (sessionsConflict(sessions)) throw new Error('Session schedule conflict')
+    const progressGlobalAyah = rawInput.progressGlobalAyah === undefined
+      ? undefined
+      : assertInteger(rawInput.progressGlobalAyah, 1, 6236, 'progress ayah')
+    return { sessions, progressGlobalAyah }
+  }
+
+  async applySessionPlan(
+    rawInput: SessionPlanInput,
+    reschedule: () => void | Promise<void>,
+  ) {
+    const input = this.validateSessionPlan(rawInput)
+    const plan = this.getPlan()
+    if (!plan) throw new Error('Reading plan not found')
+    const existingIds = new Set(
+      (plan.times as Array<Record<string, unknown>>).map((time) => Number(time.id)),
+    )
+    for (const session of input.sessions) {
+      if (session.id !== undefined && !existingIds.has(session.id)) {
+        throw new Error('Session plan item not found')
+      }
+    }
+    const currentIds = new Set(input.sessions.flatMap((session) => session.id ?? []))
+    const removedIds = [...existingIds].filter((id) => !currentIds.has(id))
+    const activeSession = this.userDb
+      .prepare("SELECT reading_time_id AS readingTimeId FROM reading_sessions WHERE status IN ('in_progress','paused') LIMIT 1")
+      .get() as { readingTimeId?: number } | undefined
+    if (activeSession?.readingTimeId && removedIds.includes(Number(activeSession.readingTimeId))) {
+      throw new Error('Active session plan item cannot be removed')
+    }
+
+    const today = dateKey()
+    this.userDb.exec('BEGIN IMMEDIATE')
+    try {
+      this.userDb.prepare(
+        `DELETE FROM reading_sessions
+         WHERE plan_id = ? AND status = 'scheduled' AND scheduled_date >= ?`,
+      ).run(plan.id, today)
+
+      if (removedIds.length > 0) {
+        const remove = this.userDb.prepare('DELETE FROM reading_times WHERE id = ? AND plan_id = ?')
+        for (const id of removedIds) remove.run(id, plan.id)
+      }
+
+      const update = this.userDb.prepare(
+        `UPDATE reading_times SET session_order = ?, name = ?, start_time = ?,
+          duration_minutes = ?, repeat_days = ?, is_enabled = ?, disabled_at_utc = ?
+         WHERE id = ? AND plan_id = ?`,
+      )
+      const insert = this.userDb.prepare(
+        `INSERT INTO reading_times (
+          plan_id, session_order, name, start_time, duration_minutes,
+          repeat_days, is_enabled, disabled_at_utc
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+      )
+      for (const [index, session] of input.sessions.entries()) {
+        const disabledAt = session.isEnabled ? null : isoNow()
+        if (session.id !== undefined) {
+          update.run(
+            index + 1,
+            session.name,
+            session.startTime,
+            session.durationMinutes,
+            JSON.stringify(session.repeatDays),
+            session.isEnabled ? 1 : 0,
+            disabledAt,
+            session.id,
+            plan.id,
+          )
+        } else {
+          insert.run(
+            plan.id,
+            index + 1,
+            session.name,
+            session.startTime,
+            session.durationMinutes,
+            JSON.stringify(session.repeatDays),
+            session.isEnabled ? 1 : 0,
+            disabledAt,
+          )
+        }
+      }
+
+      const allDays = [...new Set(input.sessions.flatMap((session) => session.repeatDays))].sort()
+      this.userDb.prepare(
+        `UPDATE reading_plan SET sessions_per_day = ?, repeat_mode = ?, repeat_days = ?, updated_at = ?
+         WHERE id = ?`,
+      ).run(
+        input.sessions.length,
+        allDays.length === 7 ? 'daily' : 'custom',
+        JSON.stringify(allDays),
+        isoNow(),
+        plan.id,
+      )
+
+      if (input.progressGlobalAyah !== undefined) {
+        const ayah = this.quran.getAyahByGlobal(input.progressGlobalAyah)
+        if (!ayah) throw new Error('Progress ayah not found')
+        this.userDb.prepare(
+          `UPDATE reading_progress SET current_surah = ?, current_ayah = ?, current_page = ?,
+            current_global_ayah = ?, updated_at = ? WHERE plan_id = ?`,
+        ).run(
+          ayah.surahNumber,
+          ayah.ayahNumber,
+          ayah.page,
+          ayah.globalNumber,
+          isoNow(),
+          plan.id,
+        )
+      }
+
+      this.userDb.prepare(
+        `UPDATE smart_suggestions SET status = 'expired'
+         WHERE plan_id = ? AND status IN ('pending', 'snoozed')`,
+      ).run(plan.id)
+      const updated = this.getPlan()
+      if (!updated) throw new Error('Updated plan not found')
+      const now = new Date()
+      for (let offset = 0; offset < 8; offset += 1) {
+        const date = new Date(now)
+        date.setDate(now.getDate() + offset)
+        this.ensureSessionsForDate(updated, date, true)
+      }
+      await reschedule()
+      this.userDb.exec('COMMIT')
+      return this.getSessionPlan()
+    } catch (error) {
+      this.userDb.exec('ROLLBACK')
+      try { await reschedule() } catch { /* Keep the original scheduling error. */ }
+      throw error
     }
   }
 
@@ -307,23 +561,54 @@ export class WirdService {
   private ensureSessionsForDate(
     plan: NonNullable<ReturnType<WirdService['getPlan']>>,
     date: Date,
+    skipPastToday = false,
   ) {
     if (!this.isPlanActiveToday(plan, date)) return
     const scheduledDate = dateKey(date)
     const insert = this.userDb.prepare(
       `INSERT OR IGNORE INTO reading_sessions (
-        plan_id, scheduled_date, scheduled_time, session_order, duration_minutes, status
-      ) VALUES (?, ?, ?, ?, ?, 'scheduled')`,
+        plan_id, reading_time_id, scheduled_date, scheduled_time,
+        session_order, duration_minutes, status
+      ) VALUES (?, ?, ?, ?, ?, ?, 'scheduled')`,
     )
     for (const time of plan.times as Array<Record<string, unknown>>) {
+      const repeatDays = time.repeatDays as number[]
+      if (!Boolean(time.isEnabled) || !repeatDays.includes(date.getDay())) continue
+      if (skipPastToday && scheduledDate === dateKey()) {
+        const scheduledAt = new Date(`${scheduledDate}T${String(time.startTime)}:00`)
+        if (scheduledAt.getTime() <= Date.now()) continue
+      }
       insert.run(
         plan.id,
+        Number(time.id),
         scheduledDate,
         String(time.startTime),
         Number(time.sessionOrder),
         Number(time.durationMinutes),
       )
     }
+  }
+
+  getSessionHistory(limitValue: unknown = 200) {
+    const plan = this.getPlan()
+    if (!plan) return []
+    const limit = assertInteger(limitValue, 1, 500, 'history limit')
+    return this.userDb.prepare(
+      `SELECT id, plan_id AS planId, reading_time_id AS readingTimeId,
+              scheduled_date AS scheduledDate, scheduled_time AS scheduledTime,
+              session_order AS sessionOrder, duration_minutes AS durationMinutes,
+              postponed_until AS postponedUntil, started_at AS startedAt,
+              active_started_at AS activeStartedAt, paused_at AS pausedAt,
+              active_seconds AS activeSeconds, completed_at AS completedAt,
+              start_surah AS startSurah, start_ayah AS startAyah,
+              start_page AS startPage, start_global_ayah AS startGlobalAyah,
+              end_surah AS endSurah, end_ayah AS endAyah,
+              end_page AS endPage, end_global_ayah AS endGlobalAyah, status
+       FROM reading_sessions
+       WHERE plan_id = ? AND status IN ('completed', 'ended_early', 'skipped')
+       ORDER BY scheduled_date DESC, scheduled_time DESC, id DESC
+       LIMIT ?`,
+    ).all(plan.id, limit)
   }
 
   ensureUpcomingSessions(days = 8): void {

@@ -8,10 +8,11 @@ import { HomeView } from '@/components/home-view'
 import { SessionsView } from '@/components/sessions-view'
 import { DataBackupView } from '@/components/data-backup-view'
 import { AboutView } from '@/components/about-view'
+import { PlanManagementView } from '@/components/plan-management-view'
 import { cn } from '@/lib/utils'
 import type { useWird } from '@/hooks/use-wird'
 
-type View = 'home' | 'reader' | 'sessions' | 'stats' | 'settings' | 'backup' | 'about'
+type View = 'home' | 'reader' | 'sessions' | 'plan-management' | 'stats' | 'settings' | 'backup' | 'about'
 
 const navigation = [
   { id: 'home' as const, label: 'الرئيسية', icon: Home },
@@ -196,11 +197,20 @@ export function AppShell({ wird }: { wird: ReturnType<typeof useWird> }) {
         {view === 'sessions' && (
           <SessionsView
             sessions={wird.sessions}
+            history={wird.sessionHistory}
             activeSession={wird.activeSession}
             reminderStatus={wird.reminderStatus}
             onStart={wird.startSession}
             onPostpone={wird.postponeSession}
             onOpenReader={() => changeView('reader')}
+            onManagePlan={() => changeView('plan-management')}
+          />
+        )}
+        {view === 'plan-management' && wird.sessionPlan && (
+          <PlanManagementView
+            snapshot={wird.sessionPlan}
+            onBack={() => changeView('sessions')}
+            onSave={wird.applySessionPlan}
           />
         )}
         {view === 'stats' && <StatsView statistics={wird.statistics} />}

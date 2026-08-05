@@ -9,9 +9,41 @@ export type SessionStatus =
   | 'skipped'
 
 export type ReadingTime = {
+  id?: number
   sessionOrder: number
+  name?: string
   startTime: string
   durationMinutes: number
+  repeatDays?: number[]
+  isEnabled?: boolean
+  disabledAtUtc?: string | null
+}
+
+export type SessionPlanItem = {
+  id: number
+  sessionOrder: number
+  name: string
+  startTime: string
+  durationMinutes: number
+  repeatDays: number[]
+  isEnabled: boolean
+  disabledAtUtc: string | null
+  nextOccurrence: string | null
+}
+
+export type SessionPlanItemInput = Omit<SessionPlanItem, 'id' | 'sessionOrder' | 'disabledAtUtc' | 'nextOccurrence'> & {
+  id?: number
+}
+
+export type SessionPlanInput = {
+  sessions: SessionPlanItemInput[]
+  progressGlobalAyah?: number
+}
+
+export type SessionPlanSnapshot = {
+  planId: number
+  progress: ReadingProgress
+  sessions: SessionPlanItem[]
 }
 
 export type PlanInput = {
@@ -297,8 +329,13 @@ export type WirdApi = {
     save: (plan: PlanInput) => Promise<ReadingPlan>
     reset: () => Promise<{ success: true }>
   }
+  sessionPlan: {
+    get: () => Promise<SessionPlanSnapshot | null>
+    apply: (input: SessionPlanInput) => Promise<SessionPlanSnapshot>
+  }
   session: {
     getToday: () => Promise<ReadingSession[]>
+    getHistory: (limit?: number) => Promise<ReadingSession[]>
     start: (sessionId: number) => Promise<ReadingSession>
     pause: (sessionId: number) => Promise<ReadingSession>
     complete: (

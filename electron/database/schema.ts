@@ -20,8 +20,12 @@ export const USER_DATABASE_SCHEMA = `
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     plan_id INTEGER NOT NULL,
     session_order INTEGER NOT NULL,
+    name TEXT,
     start_time TEXT NOT NULL,
     duration_minutes INTEGER NOT NULL CHECK (duration_minutes > 0),
+    repeat_days TEXT,
+    is_enabled INTEGER NOT NULL DEFAULT 1 CHECK (is_enabled IN (0, 1)),
+    disabled_at_utc TEXT,
     FOREIGN KEY (plan_id) REFERENCES reading_plan(id) ON DELETE CASCADE,
     UNIQUE (plan_id, session_order)
   );
@@ -39,6 +43,7 @@ export const USER_DATABASE_SCHEMA = `
   CREATE TABLE IF NOT EXISTS reading_sessions (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     plan_id INTEGER NOT NULL,
+    reading_time_id INTEGER,
     scheduled_date TEXT NOT NULL,
     scheduled_time TEXT NOT NULL,
     session_order INTEGER,

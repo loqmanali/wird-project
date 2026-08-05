@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { CalendarDays, CheckCircle2, Clock3, History, PauseCircle, Play, TimerReset } from 'lucide-react'
+import { CalendarDays, CheckCircle2, Clock3, History, PauseCircle, Play, Settings2, TimerReset } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { PostponeSessionDialog } from '@/components/postpone-session-dialog'
 import { toArabicDigits } from '@/components/ornaments'
@@ -43,18 +43,22 @@ const statusCopy: Record<ReadingSession['status'], { label: string; className: s
 
 export function SessionsView({
   sessions,
+  history,
   activeSession,
   reminderStatus,
   onStart,
   onPostpone,
   onOpenReader,
+  onManagePlan,
 }: {
   sessions: ReadingSession[]
+  history: ReadingSession[]
   activeSession: ReadingSession | null
   reminderStatus: ReminderStatus
   onStart: (sessionId: number) => Promise<ReadingSession | null>
   onPostpone: (sessionId: number, until: string) => Promise<void>
   onOpenReader: () => void
+  onManagePlan: () => void
 }) {
   const [filter, setFilter] = useState<SessionFilter>('today')
   const [startingId, setStartingId] = useState<number | null>(null)
@@ -63,8 +67,11 @@ export function SessionsView({
   const today = localDateKey()
 
   const ordered = useMemo(
-    () => [...sessions].sort((first, second) => sessionDate(first).getTime() - sessionDate(second).getTime()),
-    [sessions],
+    () => {
+      const byId = new Map([...history, ...sessions].map((session) => [session.id, session]))
+      return [...byId.values()].sort((first, second) => sessionDate(first).getTime() - sessionDate(second).getTime())
+    },
+    [history, sessions],
   )
   const visible = ordered.filter((session) => {
     if (filter === 'all') return true
@@ -74,6 +81,7 @@ export function SessionsView({
   })
   const todaySessions = ordered.filter((session) => session.scheduledDate === today || localDateKey(sessionDate(session)) === today)
   const completedToday = todaySessions.filter((session) => session.status === 'completed').length
+  const remainingToday = todaySessions.filter((session) => ['scheduled', 'in_progress', 'paused'].includes(session.status)).length
   const activeMinutes = Math.floor(todaySessions.reduce((total, session) => total + session.activeSeconds, 0) / 60)
   const highlighted = activeSession ?? reminderStatus.dueSession ?? reminderStatus.nextSession
 
@@ -95,11 +103,13 @@ export function SessionsView({
           <h2>الجلسات</h2>
           <p>تابع جلسات وردك ومواعيد القراءة من مكان واحد</p>
         </div>
+        <Button className="sessions-manage-button" onClick={onManagePlan}><Settings2 />إدارة خطة الورد</Button>
       </header>
 
       <section className="sessions-summary-grid" aria-label="ملخص جلسات اليوم">
         <article><CalendarDays /><span>جلسات اليوم</span><strong>{toArabicDigits(todaySessions.length)}</strong></article>
         <article><CheckCircle2 /><span>المكتملة</span><strong>{toArabicDigits(completedToday)}</strong></article>
+        <article><TimerReset /><span>المتبقية</span><strong>{toArabicDigits(remainingToday)}</strong></article>
         <article><Clock3 /><span>وقت القراءة</span><strong>{toArabicDigits(activeMinutes)} <small>دقيقة</small></strong></article>
       </section>
 

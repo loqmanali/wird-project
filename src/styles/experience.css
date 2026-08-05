@@ -2468,7 +2468,8 @@
 .settings-view,
 .sessions-view,
 .data-backup-view,
-.about-view {
+.about-view,
+.plan-management-view {
   animation: app-view-enter 360ms var(--motion-ease) both;
   transform-origin: top center;
 }
@@ -2570,6 +2571,7 @@
   .sessions-view,
   .data-backup-view,
   .about-view,
+  .plan-management-view,
   .reader-tool-panel {
     animation: none;
   }

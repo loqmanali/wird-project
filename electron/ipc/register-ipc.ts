@@ -1,9 +1,9 @@
 import { ipcMain } from 'electron'
-import { WirdService, type PlanInput, type SettingsInput } from '../services/wird-service'
+import { WirdService, type PlanInput, type SessionPlanInput, type SettingsInput } from '../services/wird-service'
 
 export function registerWirdIpc(
   service: WirdService,
-  onScheduleChanged?: () => void,
+  onScheduleChanged?: () => void | Promise<void>,
   onSessionStarted?: (sessionId: number) => void,
   onSettingsUpdated?: (settings: ReturnType<WirdService['getSettings']>) => void,
 ): void {
@@ -29,7 +29,17 @@ export function registerWirdIpc(
     return result
   })
 
+  ipcMain.handle('wird:session-plan:get', () => service.getSessionPlan())
+  ipcMain.handle('wird:session-plan:apply', async (_event, input: SessionPlanInput) =>
+    service.applySessionPlan(input, async () => {
+      await onScheduleChanged?.()
+    }),
+  )
+
   ipcMain.handle('wird:session:get-today', () => service.getTodaySessions())
+  ipcMain.handle('wird:session:get-history', (_event, limit: unknown) =>
+    service.getSessionHistory(limit),
+  )
   ipcMain.handle('wird:session:start', (_event, sessionId: unknown) => {
     const session = service.startSession(sessionId)
     onSessionStarted?.(Number(session.id))

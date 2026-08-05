@@ -1,5 +1,5 @@
 export const WIRD_APPLICATION_ID = 0x57495244 // ASCII: WIRD
-export const WIRD_SCHEMA_VERSION = 4
+export const WIRD_SCHEMA_VERSION = 5
 
 export const WIRD_REQUIRED_TABLES = [
   'reading_plan',

@@ -10,6 +10,8 @@ import type {
   ApplySuggestionInput,
   SmartSuggestion,
   SmartSummary,
+  SessionPlanInput,
+  SessionPlanSnapshot,
   WirdSettings,
 } from '@/lib/wird-types'
 import { audioManager } from '@/lib/audio-manager'
@@ -42,6 +44,13 @@ function actionError(caught: unknown, fallback: string): string {
     'End position cannot precede the session start': 'آخر آية يجب ألا تسبق آية بداية الجلسة.',
     'Only scheduled sessions can be postponed': 'يمكن تأجيل الجلسات التي لم تبدأ فقط.',
     'Postponement time must be in the future': 'اختر وقت تأجيل في المستقبل.',
+    'Session schedule conflict': 'يتعارض هذا الموعد مع جلسة أخرى في الخطة. اختر وقتًا مختلفًا.',
+    'Session plan limit exceeded': 'يمكنك إنشاء حتى 5 جلسات في خطة الورد.',
+    'At least one session is required': 'يجب أن تحتوي خطة الورد على جلسة واحدة على الأقل.',
+    'At least one enabled session is required': 'يجب أن تبقى جلسة واحدة نشطة على الأقل.',
+    'Active session plan item cannot be removed': 'لا يمكن حذف موعد جلسة جارية أو متوقفة أثناء القراءة.',
+    'Invalid duration': 'مدة الجلسة يجب أن تكون بين 5 و120 دقيقة.',
+    'At least one repeat day is required': 'اختر يومًا واحدًا على الأقل لتكرار الجلسة.',
   }
   return translations[message] ?? message
 }
@@ -50,6 +59,8 @@ export function useWird() {
   const [ready, setReady] = useState(false)
   const [plan, setPlan] = useState<ReadingPlan | null>(null)
   const [sessions, setSessions] = useState<ReadingSession[]>([])
+  const [sessionHistory, setSessionHistory] = useState<ReadingSession[]>([])
+  const [sessionPlan, setSessionPlan] = useState<SessionPlanSnapshot | null>(null)
   const [statistics, setStatistics] = useState<Statistics | null>(null)
   const [smartSummary, setSmartSummary] = useState<SmartSummary | null>(null)
   const [smartSuggestion, setSmartSuggestion] = useState<SmartSuggestion | null>(null)
@@ -87,19 +98,25 @@ export function useWird() {
       applyTheme(nextSettings.theme)
       setReminderStatus(nextReminderStatus)
       if (nextPlan) {
-        const [nextSessions, nextStatistics, nextSummary, nextSuggestion] = await Promise.all([
+        const [nextSessions, nextHistory, nextSessionPlan, nextStatistics, nextSummary, nextSuggestion] = await Promise.all([
           window.wird.session.getToday(),
+          window.wird.session.getHistory(),
+          window.wird.sessionPlan.get(),
           window.wird.statistics.get(),
           window.wird.insights.getSummary(),
           window.wird.insights.getSuggestion(),
         ])
         setSessions(nextSessions)
+        setSessionHistory(nextHistory)
+        setSessionPlan(nextSessionPlan)
         setStatistics(nextStatistics)
         setSmartSummary(nextSummary)
         setSmartSuggestion(nextSuggestion)
         if (!preserveActiveSession && !activeSessionRef.current) setActiveSession(null)
       } else {
         setSessions([])
+        setSessionHistory([])
+        setSessionPlan(null)
         setStatistics(null)
         setSmartSummary(null)
         setSmartSuggestion(null)
@@ -336,6 +353,22 @@ export function useWird() {
     [refresh],
   )
 
+  const applySessionPlan = useCallback(async (input: SessionPlanInput) => {
+    if (!window.wird) return null
+    try {
+      const saved = await window.wird.sessionPlan.apply(input)
+      setSessionPlan(saved)
+      await refresh(false)
+      toast.success('تم تحديث خطة الورد وإعادة جدولة الجلسات القادمة.')
+      return saved
+    } catch (caught) {
+      const message = actionError(caught, 'تعذر تحديث خطة الورد')
+      setError(message)
+      toast.error('لم يتم حفظ التغييرات', { description: message })
+      throw caught
+    }
+  }, [refresh])
+
   const testNotification = useCallback(async () => {
     await window.wird?.reminders.testNotification()
   }, [])
@@ -385,6 +418,8 @@ export function useWird() {
     ready,
     plan,
     sessions,
+    sessionHistory,
+    sessionPlan,
     statistics,
     smartSummary,
     smartSuggestion,
@@ -401,6 +436,7 @@ export function useWird() {
     saveSessionProgress,
     completeSession,
     postponeSession,
+    applySessionPlan,
     testNotification,
     setStartupEnabled,
     setCloseBehavior,

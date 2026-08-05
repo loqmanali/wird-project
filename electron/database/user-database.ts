@@ -171,6 +171,51 @@ export class UserDatabase {
         'ALTER TABLE reading_sessions ADD COLUMN active_seconds INTEGER NOT NULL DEFAULT 0',
       )
     }
+    if (!sessionColumns.has('reading_time_id')) {
+      this.database.exec('ALTER TABLE reading_sessions ADD COLUMN reading_time_id INTEGER')
+    }
+
+    const readingTimeColumns = new Set(
+      (
+        this.database.prepare('PRAGMA table_info(reading_times)').all() as Array<{
+          name: string
+        }>
+      ).map((column) => column.name),
+    )
+    if (!readingTimeColumns.has('name')) {
+      this.database.exec('ALTER TABLE reading_times ADD COLUMN name TEXT')
+    }
+    if (!readingTimeColumns.has('repeat_days')) {
+      this.database.exec('ALTER TABLE reading_times ADD COLUMN repeat_days TEXT')
+    }
+    if (!readingTimeColumns.has('is_enabled')) {
+      this.database.exec(
+        'ALTER TABLE reading_times ADD COLUMN is_enabled INTEGER NOT NULL DEFAULT 1',
+      )
+    }
+    if (!readingTimeColumns.has('disabled_at_utc')) {
+      this.database.exec('ALTER TABLE reading_times ADD COLUMN disabled_at_utc TEXT')
+    }
+    this.database.exec(`
+      UPDATE reading_times
+      SET name = 'جلسة الورد ' || session_order
+      WHERE name IS NULL OR trim(name) = '';
+
+      UPDATE reading_times
+      SET repeat_days = (
+        SELECT repeat_days FROM reading_plan WHERE reading_plan.id = reading_times.plan_id
+      )
+      WHERE repeat_days IS NULL;
+
+      UPDATE reading_sessions
+      SET reading_time_id = (
+        SELECT reading_times.id
+        FROM reading_times
+        WHERE reading_times.plan_id = reading_sessions.plan_id
+          AND reading_times.session_order = reading_sessions.session_order
+      )
+      WHERE reading_time_id IS NULL AND session_order IS NOT NULL;
+    `)
 
     const settingsColumns = new Set(
       (
@@ -257,7 +302,10 @@ export class UserDatabase {
 
       CREATE UNIQUE INDEX IF NOT EXISTS idx_sessions_logical
       ON reading_sessions(plan_id, scheduled_date, session_order)
-      WHERE session_order IS NOT NULL
+      WHERE session_order IS NOT NULL;
+
+      CREATE INDEX IF NOT EXISTS idx_sessions_reading_time
+      ON reading_sessions(reading_time_id, scheduled_date, status);
     `)
   }
 

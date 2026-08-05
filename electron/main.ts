@@ -392,8 +392,8 @@ if (!hasSingleInstanceLock) {
 
     registerWirdIpc(
       wirdService,
-      () => {
-        void reminderService?.rescheduleTask()
+      async () => {
+        await reminderService?.rescheduleTask()
         broadcastStatusChanged()
       },
       (sessionId) => {

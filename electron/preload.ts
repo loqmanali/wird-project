@@ -57,8 +57,13 @@ contextBridge.exposeInMainWorld('wird', {
     save: (plan: unknown) => invokeWhenReady('wird:plan:save', plan),
     reset: () => invokeWhenReady('wird:plan:reset'),
   },
+  sessionPlan: {
+    get: () => invokeWhenReady('wird:session-plan:get'),
+    apply: (input: unknown) => invokeWhenReady('wird:session-plan:apply', input),
+  },
   session: {
     getToday: () => invokeWhenReady('wird:session:get-today'),
+    getHistory: (limit = 200) => invokeWhenReady('wird:session:get-history', limit),
     start: (sessionId: number) => invokeWhenReady('wird:session:start', sessionId),
     pause: (sessionId: number) => invokeWhenReady('wird:session:pause', sessionId),
     complete: (sessionId: number, globalNumber: number) =>

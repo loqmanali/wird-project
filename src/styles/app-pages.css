@@ -1,6 +1,7 @@
 .sessions-view,
 .data-backup-view,
 .about-view { direction: rtl; display: grid; gap: 1.35rem; margin-inline: auto; }
+.plan-management-view { direction: rtl; display: grid; gap: 1.15rem; margin-inline: auto; }
 
 .sessions-page-header,
 .subpage-header { display: flex; align-items: center; gap: 1rem; padding: 1.35rem 1.5rem; border: 1px solid var(--border); border-radius: 1.4rem; background: color-mix(in srgb, var(--card) 94%, transparent); box-shadow: 0 12px 32px rgb(35 43 39 / .06); }
@@ -13,8 +14,9 @@
 .sessions-page-header p,
 .subpage-header p { margin-top: .2rem; color: var(--muted-foreground); font-size: .88rem; }
 .subpage-header > button { margin-inline-start: auto; order: 3; }
+.sessions-manage-button { margin-inline-start: auto; }
 
-.sessions-summary-grid { display: grid; grid-template-columns: repeat(3, 1fr); overflow: hidden; border: 1px solid var(--border); border-radius: 1.25rem; background: var(--card); }
+.sessions-summary-grid { display: grid; grid-template-columns: repeat(4, 1fr); overflow: hidden; border: 1px solid var(--border); border-radius: 1.25rem; background: var(--card); }
 .sessions-summary-grid article { display: grid; min-height: 7.5rem; grid-template-columns: auto 1fr; align-content: center; gap: .25rem .75rem; padding: 1.25rem 1.5rem; border-inline-start: 1px solid var(--border); }
 .sessions-summary-grid article:first-child { border-inline-start: 0; }
 .sessions-summary-grid svg { grid-row: 1 / 3; width: 1.4rem; color: var(--primary); }
@@ -111,6 +113,58 @@
 .about-sources a svg { width: .8rem; }
 .about-quran-credit { padding-bottom: .5rem; color: var(--muted-foreground); font-size: .7rem; text-align: center; }
 
+.plan-progress-card { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 1rem; padding: 1.2rem 1.35rem; border: 1px solid color-mix(in srgb, var(--primary) 24%, var(--border)); border-radius: 1.25rem; background: color-mix(in srgb, var(--primary) 5%, var(--card)); }
+.plan-progress-card > span { display: grid; width: 3rem; height: 3rem; place-items: center; border-radius: 1rem; background: var(--card); color: var(--primary); }
+.plan-progress-card small { color: var(--primary); font-size: .7rem; font-weight: 700; }
+.plan-progress-card h3 { margin-top: .1rem; font-size: 1.05rem; font-weight: 700; }
+.plan-progress-card p { color: var(--muted-foreground); font-size: .75rem; }
+.plan-progress-card > label { grid-column: 2 / -1; display: grid; grid-template-columns: 8rem minmax(0, 14rem); align-items: center; gap: .75rem; padding-top: .9rem; border-top: 1px solid var(--border); font-size: .78rem; }
+.plan-management-toolbar { display: flex; align-items: center; justify-content: space-between; gap: 1rem; margin-top: .3rem; }
+.plan-management-toolbar h3 { font-size: 1.08rem; font-weight: 700; }
+.plan-management-toolbar p { color: var(--muted-foreground); font-size: .75rem; }
+.plan-session-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .85rem; }
+.plan-session-card { position: relative; display: grid; gap: .8rem; padding: 1.15rem; border: 1px solid var(--border); border-radius: 1.2rem; background: var(--card); box-shadow: 0 8px 24px rgb(35 43 39 / .04); transition: opacity .18s ease, border-color .18s ease, transform .18s ease; }
+.plan-session-card:hover { transform: translateY(-1px); border-color: color-mix(in srgb, var(--primary) 25%, var(--border)); }
+.plan-session-card.is-disabled { opacity: .68; background: color-mix(in srgb, var(--muted) 42%, var(--card)); }
+.plan-session-card > header { display: flex; align-items: center; gap: .7rem; }
+.plan-session-card > header > span { display: grid; width: 2.5rem; height: 2.5rem; flex: 0 0 auto; place-items: center; border-radius: .8rem; background: var(--primary); color: var(--primary-foreground); font-weight: 700; }
+.plan-session-card > header h3 { font-size: .95rem; font-weight: 700; }
+.plan-session-card > header small { color: var(--primary); font-size: .68rem; }
+.plan-session-card.is-disabled > header small { color: var(--muted-foreground); }
+.plan-session-time { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: .55rem; padding: .75rem .8rem; border-radius: .85rem; background: var(--secondary); }
+.plan-session-time svg,
+.plan-session-days svg { width: 1rem; color: var(--primary); }
+.plan-session-time strong { font-size: .9rem; }
+.plan-session-time span { color: var(--muted-foreground); font-size: .72rem; }
+.plan-session-days { display: flex; align-items: flex-start; gap: .55rem; min-height: 2rem; color: var(--muted-foreground); font-size: .75rem; line-height: 1.7; }
+.plan-session-next { padding-top: .7rem; border-top: 1px solid var(--border); color: var(--muted-foreground); font-size: .72rem; }
+.plan-session-actions { display: flex; flex-wrap: wrap; gap: .35rem; }
+.plan-session-actions button { flex: 1; }
+.plan-session-actions .plan-delete-button { flex: 0 0 auto; color: var(--destructive); }
+.plan-save-bar { position: sticky; z-index: 20; bottom: 1rem; display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: .85rem 1rem; border: 1px solid color-mix(in srgb, var(--primary) 24%, var(--border)); border-radius: 1.15rem; background: color-mix(in srgb, var(--card) 94%, transparent); box-shadow: 0 16px 42px rgb(25 44 36 / .13); backdrop-filter: blur(16px); }
+.plan-save-bar > div:first-child { display: grid; }
+.plan-save-bar strong { font-size: .82rem; }
+.plan-save-bar span { color: var(--muted-foreground); font-size: .68rem; }
+.plan-save-bar > div:last-child { display: flex; gap: .5rem; }
+.plan-editor-backdrop { z-index: 500; }
+.plan-editor-dialog { position: relative; width: min(92vw, 37rem); padding: 1.35rem; text-align: start; }
+.plan-editor-close { position: absolute; top: .75rem; inset-inline-start: .75rem; }
+.plan-editor-title { display: flex; align-items: center; gap: .8rem; padding-inline-end: 2rem; }
+.plan-editor-title > span { display: grid; width: 2.7rem; height: 2.7rem; place-items: center; border-radius: .85rem; background: color-mix(in srgb, var(--primary) 10%, var(--card)); color: var(--primary); }
+.plan-editor-title h2 { font-size: 1.05rem; font-weight: 700; }
+.plan-editor-title p { color: var(--muted-foreground); font-size: .72rem; }
+.plan-editor-fields { display: grid; grid-template-columns: 1fr 1fr; gap: .8rem; margin-top: 1.2rem; }
+.plan-editor-fields label { display: grid; gap: .4rem; color: var(--muted-foreground); font-size: .72rem; }
+.plan-editor-fields label > span { display: flex; align-items: center; gap: .3rem; }
+.plan-editor-fields label > span svg { width: .9rem; }
+.plan-editor-fields fieldset { grid-column: 1 / -1; padding: .85rem; border: 1px solid var(--border); border-radius: .95rem; }
+.plan-editor-fields legend { padding-inline: .4rem; color: var(--muted-foreground); font-size: .72rem; }
+.plan-weekdays { display: grid; grid-template-columns: repeat(7, 1fr); gap: .3rem; }
+.plan-weekdays button { display: grid; min-height: 2.6rem; place-items: center; padding: .25rem; border: 1px solid var(--border); border-radius: .65rem; color: var(--muted-foreground); font-size: .66rem; }
+.plan-weekdays button.is-selected { border-color: color-mix(in srgb, var(--primary) 35%, var(--border)); background: color-mix(in srgb, var(--primary) 10%, var(--card)); color: var(--primary); }
+.plan-weekdays svg { width: .75rem; height: .75rem; }
+.plan-form-error { margin-top: .75rem; padding: .65rem .75rem; border-radius: .7rem; background: color-mix(in srgb, var(--destructive) 10%, transparent); color: var(--destructive); font-size: .72rem; }
+
 @media (max-width: 800px) {
   .sessions-summary-grid,
   .about-values-grid { grid-template-columns: 1fr; }
@@ -122,12 +176,14 @@
   .session-list-actions { grid-column: 1 / -1; justify-content: end; }
   .about-hero { grid-template-columns: 1fr; text-align: center; }
   .about-hero img { width: 14rem; margin-inline: auto; }
+  .plan-session-grid { grid-template-columns: 1fr; }
 }
 
 @media (max-width: 560px) {
   .sessions-view,
   .data-backup-view,
   .about-view { gap: .85rem; padding-block: 1rem; }
+  .plan-management-view { gap: .85rem; padding-block: 1rem; }
   .sessions-page-header,
   .subpage-header { padding: 1rem; border-radius: 1.1rem; }
   .sessions-page-header h2,
@@ -150,6 +206,16 @@
   .backup-action-card { min-height: auto; }
   .backup-action-card button { margin-top: 1rem; }
   .about-hero { min-height: auto; padding: 1.5rem; }
+  .sessions-page-header { flex-wrap: wrap; }
+  .sessions-manage-button { width: 100%; margin-inline-start: 0; }
+  .plan-progress-card { grid-template-columns: auto 1fr; }
+  .plan-progress-card > button { grid-column: 1 / -1; }
+  .plan-progress-card > label { grid-column: 1 / -1; grid-template-columns: 1fr; }
+  .plan-management-toolbar { align-items: stretch; flex-direction: column; }
+  .plan-editor-fields { grid-template-columns: 1fr; }
+  .plan-weekdays { grid-template-columns: repeat(4, 1fr); }
+  .plan-save-bar { align-items: stretch; flex-direction: column; bottom: .5rem; }
+  .plan-save-bar > div:last-child { display: grid; grid-template-columns: 1fr 1fr; }
 }
 
 @media (max-width: 800px) {

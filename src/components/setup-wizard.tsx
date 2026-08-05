@@ -24,7 +24,7 @@ function getSessionTimeLabel(value: string) {
   return `${toArabicDigits(displayHour)}:${toArabicDigits(String(storedMinute).padStart(2, '0'))} ${periodLabel}`
 }
 
-function SessionTimePicker({
+export function SessionTimePicker({
   value,
   onChange,
 }: {
