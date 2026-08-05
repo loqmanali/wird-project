@@ -1,18 +1,20 @@
 import { Notification } from 'electron'
+import { sessionEffectiveDate } from '../shared/session-time'
 
-function formatClock(value: string): string {
-  const [hour, minute] = value.split(':').map(Number)
+function formatClock(value: Date): string {
   return new Intl.DateTimeFormat('ar-u-nu-latn', {
     hour: 'numeric',
     minute: '2-digit',
     hour12: true,
-  }).format(new Date(2000, 0, 1, hour, minute))
+  }).format(value)
 }
 
 export function showSessionNotification(
   session: {
     id: number
+    scheduledDate: string
     scheduledTime: string
+    postponedUntil?: string | null
     durationMinutes: number
   },
   onClick: (sessionId: number) => void,
@@ -20,7 +22,7 @@ export function showSessionNotification(
   if (!Notification.isSupported()) return null
   const notification = new Notification({
     title: 'حان وقت وردك',
-    body: `جلسة الساعة ${formatClock(session.scheduledTime)}\nالمدة: ${session.durationMinutes} دقيقة`,
+    body: `جلسة الساعة ${formatClock(sessionEffectiveDate(session))}\nالمدة: ${session.durationMinutes} دقيقة`,
     silent: false,
     timeoutType: 'never',
   })

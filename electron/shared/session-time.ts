@@ -4,6 +4,26 @@ export type LocalSessionTime = {
   postponedUntil?: string | null
 }
 
+export type LocalDateTimeParts = {
+  date: string
+  time: string
+}
+
+export function planClockTo24Hour(
+  hourValue: number,
+  minuteValue: number,
+  period: 'am' | 'pm',
+): string {
+  if (!Number.isInteger(hourValue) || hourValue < 1 || hourValue > 12) {
+    throw new Error('Invalid 12-hour clock hour')
+  }
+  if (!Number.isInteger(minuteValue) || minuteValue < 0 || minuteValue > 59) {
+    throw new Error('Invalid clock minute')
+  }
+  const hour = (hourValue % 12) + (period === 'pm' ? 12 : 0)
+  return `${String(hour).padStart(2, '0')}:${String(minuteValue).padStart(2, '0')}`
+}
+
 export function parseLocalDateTime(dateKey: string, timeKey: string): Date {
   const dateMatch = /^(\d{4})-(\d{2})-(\d{2})$/.exec(dateKey)
   const timeMatch = /^(\d{2}):(\d{2})$/.exec(timeKey)
@@ -19,6 +39,19 @@ export function parseLocalDateTime(dateKey: string, timeKey: string): Date {
     throw new Error('Invalid local session time')
   }
   return value
+}
+
+export function localSessionTimeToUtc(dateKey: string, timeKey: string): string {
+  return parseLocalDateTime(dateKey, timeKey).toISOString()
+}
+
+export function utcToLocalSessionTime(utcValue: string): LocalDateTimeParts {
+  const value = new Date(utcValue)
+  if (!Number.isFinite(value.getTime())) throw new Error('Invalid UTC session time')
+  return {
+    date: `${value.getFullYear()}-${String(value.getMonth() + 1).padStart(2, '0')}-${String(value.getDate()).padStart(2, '0')}`,
+    time: `${String(value.getHours()).padStart(2, '0')}:${String(value.getMinutes()).padStart(2, '0')}`,
+  }
 }
 
 export function sessionEffectiveDate(session: LocalSessionTime): Date {

@@ -2,6 +2,8 @@ import { QuranDatabase, type QuranAyah } from '../database/quran-database'
 import { UserDatabase } from '../database/user-database'
 import { sessionEffectiveDate } from '../shared/session-time'
 
+export const SESSION_NOTIFICATION_GRACE_MS = 5 * 60_000
+
 export type ReadingTimeInput = {
   sessionOrder: number
   startTime: string
@@ -757,7 +759,7 @@ export class WirdService {
     return this.getSession(sessionId)
   }
 
-  getReminderStatus() {
+  getReminderStatus(nowMs = Date.now()) {
     this.ensureUpcomingSessions()
     const sessions = (
       this.userDb
@@ -774,7 +776,7 @@ export class WirdService {
     })
     const due = sessions.find(
       (session) =>
-        session.status === 'scheduled' && this.sessionEffectiveTime(session) <= Date.now(),
+        session.status === 'scheduled' && this.sessionEffectiveTime(session) <= nowMs,
     )
     return {
       dueSession: due ?? null,
@@ -782,12 +784,14 @@ export class WirdService {
     }
   }
 
-  getNextScheduledSession() {
+  getNextScheduledSession(nowMs = Date.now()) {
     this.ensureUpcomingSessions()
     const rows = this.userDb
       .prepare(`SELECT id FROM reading_sessions WHERE status = 'scheduled'`)
       .all() as Array<{ id: number }>
-    const sessions = rows.map((row) => this.getSession(row.id) as Record<string, unknown>)
+    const sessions = rows
+      .map((row) => this.getSession(row.id) as Record<string, unknown>)
+      .filter((session) => this.sessionEffectiveTime(session) > nowMs)
     sessions.sort((first, second) => this.sessionEffectiveTime(first) - this.sessionEffectiveTime(second))
     return sessions[0] ?? null
   }
@@ -845,10 +849,12 @@ export class WirdService {
       .run(isoNow(), sessionId)
   }
 
-  getSessionNeedingNotification() {
-    const status = this.getReminderStatus()
+  getSessionNeedingNotification(nowMs = Date.now()) {
+    const status = this.getReminderStatus(nowMs)
     const due = status.dueSession as Record<string, unknown> | null
-    return due && !due.notificationShownAt ? due : null
+    if (!due || due.notificationShownAt) return null
+    const lateness = nowMs - this.sessionEffectiveTime(due)
+    return lateness >= 0 && lateness <= SESSION_NOTIFICATION_GRACE_MS ? due : null
   }
 
   markNotificationShown(sessionIdValue: unknown): void {

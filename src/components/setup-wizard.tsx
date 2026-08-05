@@ -11,6 +11,7 @@ import {
   type StartType,
 } from '@/lib/wird-types'
 import { cn } from '@/lib/utils'
+import { planClockTo24Hour } from '../../electron/shared/session-time'
 
 const defaultTimes = ['06:00', '13:00', '17:00', '20:00', '22:00']
 const durationOptions = [10, 15, 20, 30, 45, 60]
@@ -35,8 +36,7 @@ export function SessionTimePicker({
   const period = storedHour >= 12 ? 'pm' : 'am'
   const displayHour = storedHour % 12 || 12
   const update = (hour: number, minute: number, nextPeriod: 'am' | 'pm') => {
-    const hour24 = (hour % 12) + (nextPeriod === 'pm' ? 12 : 0)
-    onChange(`${String(hour24).padStart(2, '0')}:${String(minute).padStart(2, '0')}`)
+    onChange(planClockTo24Hour(hour, minute, nextPeriod))
   }
 
   return (

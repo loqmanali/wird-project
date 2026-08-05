@@ -7,6 +7,28 @@ const execFileAsync = promisify(execFile)
 export const WIRD_TASK_NAME = 'Wird Next Reading Session'
 export const WIRD_PRE_SESSION_TASK_NAME = 'Wird Pre Session Reminder'
 
+export function buildWindowsTaskCreateArguments(
+  taskName: string,
+  taskRun: string,
+  scheduledAt: Date,
+): string[] {
+  const { date, time } = formatWindowsTaskSchedule(scheduledAt)
+  return [
+    '/Create',
+    '/TN',
+    taskName,
+    '/TR',
+    taskRun,
+    '/SC',
+    'ONCE',
+    '/SD',
+    date,
+    '/ST',
+    time,
+    '/F',
+  ]
+}
+
 export class WindowsTaskScheduler {
   private readonly enabled =
     process.platform === 'win32' &&
@@ -65,25 +87,11 @@ export class WindowsTaskScheduler {
       return
     }
 
-    const { date, time } = formatWindowsTaskSchedule(scheduledAt)
     const taskRun = `"${process.execPath}" ${argument}`
 
     await execFileAsync(
       'schtasks.exe',
-      [
-        '/Create',
-        '/TN',
-        taskName,
-        '/TR',
-        taskRun,
-        '/SC',
-        'ONCE',
-        '/SD',
-        date,
-        '/ST',
-        time,
-        '/F',
-      ],
+      buildWindowsTaskCreateArguments(taskName, taskRun, scheduledAt),
       { windowsHide: true },
     )
   }

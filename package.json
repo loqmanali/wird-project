@@ -32,6 +32,7 @@
     "test:tafsir": "npm run build:electron && node --test electron/dist/tests/tafsir-service.test.js",
     "test:reader": "npm run build:electron && node --test electron/dist/tests/reader-responsive.test.js",
     "test:sessions": "npm run build:electron && node --test electron/dist/tests/session-plan-management.test.js",
+    "test:time": "npm run build:electron && node --test electron/dist/tests/session-time-regression.test.js",
     "quran:build": "node scripts/build-quran-db.js",
     "quran:verify": "node scripts/verify-quran-db.js",
     "mushaf:build": "node scripts/build-mushaf-layout.js",
