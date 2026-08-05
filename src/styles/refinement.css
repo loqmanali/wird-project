@@ -133,6 +133,7 @@ body {
   padding: 0 .45rem;
   border: 1px solid transparent;
   border-radius: 1rem;
+  color: color-mix(in srgb, var(--sidebar-foreground) 82%, transparent);
 }
 
 .side-rail-item svg {
@@ -148,8 +149,8 @@ body {
   background: transparent;
   color: inherit;
   box-shadow: none;
-  font-size: .76rem;
-  font-weight: 550;
+  font-size: .82rem;
+  font-weight: 650;
   opacity: 1;
 }
 
