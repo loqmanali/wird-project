@@ -25,6 +25,7 @@ import { SmartInsightsService } from './services/smart-insights-service'
 import { registerInsightsIpc } from './ipc/insights-ipc'
 import { TafsirService, resolveTafsirDirectory } from './services/tafsir-service'
 import { registerTafsirIpc } from './ipc/tafsir-ipc'
+import { applyMacApplicationMenu } from './menu/mac-application-menu'
 
 let mainWindow: BrowserWindow | null = null
 let quranDatabase: QuranDatabase | null = null
@@ -125,9 +126,11 @@ function getTafsirDirectoryPath(): string {
 }
 
 function getTrayIconPath(): string {
+  // macOS menu bar wants a monochrome template image; Windows keeps the colour icon.
+  const fileName = process.platform === 'darwin' ? 'trayTemplate.png' : 'favicon-32x32.png'
   return app.isPackaged
-    ? path.join(app.getAppPath(), 'dist', 'favicon-32x32.png')
-    : path.join(app.getAppPath(), 'public', 'favicon-32x32.png')
+    ? path.join(app.getAppPath(), 'dist', fileName)
+    : path.join(app.getAppPath(), 'public', fileName)
 }
 
 function commandLineSessionId(argv = process.argv): number | null {
@@ -152,6 +155,12 @@ function showMainWindow(): void {
   if (mainWindow.isMinimized()) mainWindow.restore()
   mainWindow.show()
   mainWindow.focus()
+}
+
+function attractAttention(): void {
+  // flashFrame is a no-op on macOS; the dock bounce is the platform equivalent.
+  if (process.platform === 'darwin') app.dock?.bounce('informational')
+  else mainWindow?.flashFrame(true)
 }
 
 function openPreSessionPreview(sessionId: number): void {
@@ -351,7 +360,7 @@ if (!hasSingleInstanceLock) {
     if (sessionId) openScheduledSession(sessionId)
     else {
       showMainWindow()
-      mainWindow?.flashFrame(true)
+      attractAttention()
       if (Notification.isSupported()) {
         new Notification({
           title: 'وِرد يعمل بالفعل',
@@ -364,6 +373,7 @@ if (!hasSingleInstanceLock) {
 
   app.whenReady().then(async () => {
     app.setAppUserModelId(appUserModelId)
+    applyMacApplicationMenu()
 
     quranDatabase = new QuranDatabase(getQuranDatabasePath())
     mushafLayoutDatabase = new MushafLayoutDatabase(getMushafLayoutDatabasePath())
@@ -504,13 +514,13 @@ if (!hasSingleInstanceLock) {
     if (showMainAfterInitialization) {
       showMainAfterInitialization = false
       showMainWindow()
-      mainWindow?.flashFrame(true)
+      attractAttention()
     }
 
     app.on('activate', () => {
-      if (BrowserWindow.getAllWindows().length === 0) {
-        void createMainWindow()
-      }
+      // The default close behaviour hides the window instead of destroying it, so the
+      // window count stays at one and the dock icon would otherwise do nothing.
+      showMainWindow()
     })
   }).catch((error) => {
     rejectCoreIpcReady?.(error)
