@@ -28,6 +28,24 @@ import { getSurah } from '@/lib/quran-data'
 import type { BackupActionResult, ReadingPlan, WirdSettings } from '@/lib/wird-types'
 import { audioManager } from '@/lib/audio-manager'
 
+const isMac = typeof window !== 'undefined' && window.wirdDesktop?.platform === 'darwin'
+
+// The fallback branch is the existing Windows copy verbatim, so nothing changes on
+// Windows or in a plain browser where wirdDesktop is absent.
+const platformCopy = isMac
+  ? {
+      startupTitle: 'تشغيل وِرد مع macOS',
+      notificationsDescription: 'عرض تذكير macOS عند حلول موعد الجلسة',
+      trayTitle: 'فتح وِرد من شريط القوائم',
+      trayDescription: 'أيقونة وِرد في شريط القوائم أعلى الشاشة',
+    }
+  : {
+      startupTitle: 'تشغيل وِرد مع Windows',
+      notificationsDescription: 'عرض تذكير Windows عند حلول موعد الجلسة',
+      trayTitle: 'فتح وِرد من Tray',
+      trayDescription: 'انقر مرتين على أيقونة وِرد بجانب ساعة Windows',
+    }
+
 function Row({
   title,
   description,
@@ -304,7 +322,7 @@ export function SettingsView({
       </div>
       <div className="elevated-panel divide-y divide-border rounded-2xl border border-border bg-card px-6">
         <Row
-          title="تشغيل وِرد مع Windows"
+          title={platformCopy.startupTitle}
           description="تشغيل التطبيق عند تسجيل الدخول"
         >
           <Button
@@ -318,7 +336,7 @@ export function SettingsView({
 
         <Row
           title="إشعارات الجلسات"
-          description="عرض تذكير Windows عند حلول موعد الجلسة"
+          description={platformCopy.notificationsDescription}
         >
           <Button
             variant={settings.notificationsEnabled ? 'default' : 'secondary'}
@@ -412,8 +430,8 @@ export function SettingsView({
         </Row>
 
         <Row
-          title="فتح وِرد من Tray"
-          description="انقر مرتين على أيقونة وِرد بجانب ساعة Windows"
+          title={platformCopy.trayTitle}
+          description={platformCopy.trayDescription}
         >
           <span className="text-xs text-muted-foreground">الأيقونة تعمل في الخلفية</span>
         </Row>
