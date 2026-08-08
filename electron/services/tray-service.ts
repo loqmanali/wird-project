@@ -16,6 +16,7 @@ export class TrayService {
   create(): void {
     if (this.tray) return
     const icon = nativeImage.createFromPath(this.iconPath)
+    if (process.platform === 'darwin') icon.setTemplateImage(true)
     this.tray = new Tray(icon)
     this.tray.setToolTip('وِرد')
     this.tray.on('double-click', this.showWindow)
