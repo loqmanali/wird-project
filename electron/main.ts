@@ -11,7 +11,7 @@ import { WirdService } from './services/wird-service'
 import { ReminderService } from './services/reminder-service'
 import { StartupService } from './services/startup-service'
 import { TrayService } from './services/tray-service'
-import { WindowsTaskScheduler } from './services/windows-task-scheduler'
+import { createSessionTaskScheduler } from './services/session-task-scheduler'
 import { FocusModeService } from './services/focus-mode-service'
 import { registerFocusModeIpc } from './ipc/focus-mode-ipc'
 import { registerMushafLayoutIpc } from './ipc/mushaf-layout-ipc'
@@ -378,7 +378,7 @@ if (!hasSingleInstanceLock) {
     registerTafsirIpc(tafsirService)
     spiritualAudioService = new SpiritualAudioService(wirdService)
     registerSpiritualAudioIpc(spiritualAudioService)
-    const taskScheduler = new WindowsTaskScheduler()
+    const taskScheduler = createSessionTaskScheduler()
     const startupService = new StartupService()
     reminderService = new ReminderService(
       wirdService,
