@@ -1,3 +1,15 @@
+import { app } from 'electron'
+import { execFile } from 'node:child_process'
+import fs from 'node:fs/promises'
+import os from 'node:os'
+import path from 'node:path'
+import { promisify } from 'node:util'
+// `import type` is load-bearing: session-task-scheduler imports the class below, so a
+// value import here would close a require() cycle at runtime.
+import type { SessionTaskScheduler } from './session-task-scheduler'
+
+const execFileAsync = promisify(execFile)
+
 export type MacLaunchAgentSuffix = 'session' | 'pre-session'
 
 export function macLaunchAgentLabel(isPackaged: boolean, suffix: MacLaunchAgentSuffix): string {
@@ -70,4 +82,98 @@ ${args}
 </dict>
 </plist>
 `
+}
+
+export class MacLaunchAgentScheduler implements SessionTaskScheduler {
+  private readonly enabled =
+    process.platform === 'darwin' &&
+    (app.isPackaged || process.env.WIRD_ENABLE_TASK_SCHEDULER === '1')
+
+  private label(suffix: MacLaunchAgentSuffix): string {
+    return macLaunchAgentLabel(app.isPackaged, suffix)
+  }
+
+  private plistPath(label: string): string {
+    return path.join(os.homedir(), 'Library', 'LaunchAgents', `${label}.plist`)
+  }
+
+  private domainTarget(label?: string): string {
+    const uid = process.getuid?.() ?? 0
+    return label ? `gui/${uid}/${label}` : `gui/${uid}`
+  }
+
+  private async bootout(label: string): Promise<void> {
+    try {
+      await execFileAsync('/bin/launchctl', ['bootout', this.domainTarget(label)])
+    } catch {
+      // Not currently loaded — nothing to unload.
+    }
+  }
+
+  private async removeNamed(label: string): Promise<void> {
+    if (!this.enabled) return
+    await this.bootout(label)
+    await fs.rm(this.plistPath(label), { force: true })
+  }
+
+  async remove(): Promise<void> {
+    await this.removeNamed(this.label('session'))
+  }
+
+  async removePreSession(): Promise<void> {
+    await this.removeNamed(this.label('pre-session'))
+  }
+
+  async schedule(sessionIdValue: number, scheduledAt: Date): Promise<void> {
+    await this.scheduleNamed(
+      sessionIdValue,
+      scheduledAt,
+      'session',
+      `--open-session=${sessionIdValue}`,
+    )
+  }
+
+  async schedulePreSession(sessionIdValue: number, scheduledAt: Date): Promise<void> {
+    await this.scheduleNamed(
+      sessionIdValue,
+      new Date(scheduledAt.getTime() - 60_000),
+      'pre-session',
+      `--pre-session=${sessionIdValue}`,
+    )
+  }
+
+  private async scheduleNamed(
+    sessionIdValue: number,
+    scheduledAt: Date,
+    suffix: MacLaunchAgentSuffix,
+    argument: string,
+  ): Promise<void> {
+    if (!this.enabled) return
+    if (!Number.isSafeInteger(sessionIdValue) || sessionIdValue < 1) {
+      throw new Error('Invalid scheduled session id')
+    }
+    const label = this.label(suffix)
+    if (!Number.isFinite(scheduledAt.getTime()) || scheduledAt.getTime() <= Date.now()) {
+      await this.removeNamed(label)
+      return
+    }
+
+    const contents = buildMacLaunchAgentPlist({
+      label,
+      programArguments: buildMacProgramArguments({
+        isPackaged: app.isPackaged,
+        bundlePath: path.resolve(app.getPath('exe'), '..', '..', '..'),
+        execPath: process.execPath,
+        appPath: app.getAppPath(),
+        argument,
+      }),
+      scheduledAt,
+    })
+
+    const plistPath = this.plistPath(label)
+    await fs.mkdir(path.dirname(plistPath), { recursive: true })
+    await fs.writeFile(plistPath, contents, 'utf8')
+    await this.bootout(label)
+    await execFileAsync('/bin/launchctl', ['bootstrap', this.domainTarget(), plistPath])
+  }
 }

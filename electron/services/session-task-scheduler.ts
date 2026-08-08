@@ -1,3 +1,4 @@
+import { MacLaunchAgentScheduler } from './mac-launch-agent-scheduler'
 import { WindowsTaskScheduler } from './windows-task-scheduler'
 
 export interface SessionTaskScheduler {
@@ -16,5 +17,6 @@ class NoopSessionTaskScheduler implements SessionTaskScheduler {
 
 export function createSessionTaskScheduler(): SessionTaskScheduler {
   if (process.platform === 'win32') return new WindowsTaskScheduler()
+  if (process.platform === 'darwin') return new MacLaunchAgentScheduler()
   return new NoopSessionTaskScheduler()
 }
