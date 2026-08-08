@@ -45,7 +45,7 @@
     "package:mushaf:verify": "node scripts/verify-packaged-mushaf.cjs release/win-unpacked",
     "release:win": "npm run verify && electron-builder --win nsis --x64",
     "package:mac": "npm run verify && electron-builder --mac --dir",
-    "release:mac": "npm run verify && electron-builder --mac dmg",
+    "release:mac": "npm run verify && electron-builder --mac",
     "preview": "vite preview"
   },
   "dependencies": {
