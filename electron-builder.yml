@@ -33,6 +33,33 @@ win:
       arch:
         - x64
 
+mac:
+  category: public.app-category.education
+  icon: public/android-chrome-512x512.png
+  # Unsigned distribution: '-' ad-hoc signs the whole bundle (app, helpers and the
+  # Electron Framework all get a coherent signature), with the hardened runtime off
+  # because ad-hoc + hardened runtime fails library validation. Set both back when a
+  # Developer ID is available.
+  #
+  # KNOWN OPEN ISSUE: the packaged bundle builds but does not launch on macOS 26
+  # (Darwin 25.x) with Electron 43 — it exits immediately with
+  # "codesign_util.cc: task_name_for_pid: (os/kern) failure (5)". Reproduced with
+  # identity null and '-', hardened runtime on and off, from the build dir and from
+  # ~/Applications, and with our app.asar removed entirely (Electron's own default
+  # app fails the same way), so it is not caused by application code. The pristine
+  # node_modules/electron/dist/Electron.app launches fine, so the trigger is
+  # electron-builder's repackage + re-sign. Proper Developer ID signing is the most
+  # likely fix. `npm run dev` on macOS is unaffected.
+  identity: '-'
+  hardenedRuntime: false
+  darkModeSupport: true
+  artifactName: Wird-${version}-${arch}.${ext}
+  target:
+    - target: dmg
+      arch:
+        - arm64
+        - x64
+
 nsis:
   oneClick: false
   perMachine: false
