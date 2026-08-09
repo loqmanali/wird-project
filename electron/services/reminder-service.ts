@@ -1,7 +1,7 @@
 import type { Notification } from 'electron'
 import { showSessionNotification, showTestNotification } from '../notifications/session-notification'
 import { WirdService } from './wird-service'
-import { WindowsTaskScheduler } from './windows-task-scheduler'
+import type { SessionTaskScheduler } from './session-task-scheduler'
 import { sessionEffectiveDate } from '../shared/session-time'
 
 type SessionRecord = {
@@ -22,7 +22,7 @@ export class ReminderService {
 
   constructor(
     private readonly wird: WirdService,
-    private readonly taskScheduler: WindowsTaskScheduler,
+    private readonly taskScheduler: SessionTaskScheduler,
     private readonly openSession: (sessionId: number) => void,
     private readonly onStatusChanged: () => void,
     private readonly onSessionNotification: (sessionId: number) => void,

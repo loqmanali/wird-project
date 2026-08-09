@@ -33,6 +33,7 @@
     "test:reader": "npm run build:electron && node --test electron/dist/tests/reader-responsive.test.js",
     "test:sessions": "npm run build:electron && node --test electron/dist/tests/session-plan-management.test.js",
     "test:time": "npm run build:electron && node --test electron/dist/tests/session-time-regression.test.js",
+    "test:mac-scheduler": "npm run build:electron && node --test electron/dist/tests/mac-launch-agent.test.js",
     "quran:build": "node scripts/build-quran-db.js",
     "quran:verify": "node scripts/verify-quran-db.js",
     "mushaf:build": "node scripts/build-mushaf-layout.js",
@@ -43,6 +44,8 @@
     "package:test": "npm run verify && electron-builder --win --x64 --dir && npm run package:mushaf:verify",
     "package:mushaf:verify": "node scripts/verify-packaged-mushaf.cjs release/win-unpacked",
     "release:win": "npm run verify && electron-builder --win nsis --x64",
+    "package:mac": "npm run verify && electron-builder --mac --dir",
+    "release:mac": "npm run verify && electron-builder --mac",
     "preview": "vite preview"
   },
   "dependencies": {

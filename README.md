@@ -7,7 +7,7 @@
 تطبيق سطح مكتب عربي يساعدك على بناء وِرد قرآني ثابت، تنظيم جلسات القراءة، متابعة التقدم، والقراءة من مصحف أنيق يعمل دون اتصال بالإنترنت.
 
 [![الإصدار](https://img.shields.io/badge/الإصدار-1.1.0-D7B646?style=for-the-badge)](https://github.com/abu-ayesh/wird-project/releases/latest)
-[![المنصة](https://img.shields.io/badge/المنصة-Windows-104F2A?style=for-the-badge&logo=windows11&logoColor=white)](https://github.com/abu-ayesh/wird-project)
+[![المنصة](https://img.shields.io/badge/المنصة-Windows%20%7C%20macOS-104F2A?style=for-the-badge)](https://github.com/abu-ayesh/wird-project)
 [![Electron](https://img.shields.io/badge/Electron-43-47848F?style=for-the-badge&logo=electron&logoColor=white)](https://www.electronjs.org/)
 [![React](https://img.shields.io/badge/React-19-149ECA?style=for-the-badge&logo=react&logoColor=white)](https://react.dev/)
 [![TypeScript](https://img.shields.io/badge/TypeScript-5.7-3178C6?style=for-the-badge&logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
@@ -251,6 +251,60 @@ npm run dev
 ```
 
 > تفعيل الخيار السابق قد ينشئ مهام مجدولة حقيقية على جهاز Windows. استخدمه في بيئة اختبار واعية فقط.
+
+### ملاحظات macOS
+
+- `npm run dev` يعمل على الماك بكامل المزايا: نافذة التطبيق، أيقونة في شريط القوائم أعلى الشاشة ينقلب لونها مع مظهر النظام، وقائمة تطبيق عربية.
+- التذكيرات على الماك تعتمد على `launchd` بدل Windows Task Scheduler، وتُنشأ في `~/Library/LaunchAgents` عند تثبيت التطبيق فقط.
+- `launchd` معطّل في وضع التطوير افتراضيًا حتى لا يُنشئ مهام حقيقية أثناء العمل. لتجربة التكامل يدويًا:
+
+```bash
+WIRD_ENABLE_TASK_SCHEDULER='1' npm run dev
+```
+
+> تفعيل الخيار السابق ينشئ LaunchAgents حقيقية على جهازك. استخدمه في بيئة اختبار واعية فقط. لإزالتها:
+>
+> ```bash
+> launchctl bootout "gui/$(id -u)/com.wird.desktop.dev.session" 2>/dev/null
+> launchctl bootout "gui/$(id -u)/com.wird.desktop.dev.pre-session" 2>/dev/null
+> rm -f ~/Library/LaunchAgents/com.wird.desktop.dev.*.plist
+> ```
+
+لبناء نسخة الماك:
+
+```bash
+npm run release:mac
+```
+
+- الحزمة لمعمارية Apple Silicon فقط حاليًا. سبب استثناء Intel وطريقة تفعيله موثّقان في تعليق كتلة `mac:` داخل `electron-builder.yml`.
+- الحزمة غير موقّعة بهوية مطوّر Apple. عند فتحها أول مرة بعد التحميل اضغط عليها بزر الفأرة الأيمن ثم اختر **Open** وأكّد، مرة واحدة فقط.
+- ملاحظة للمطورين: لا تُشغّل الثنائي داخل الحزمة مباشرة من طرفية فيها `ELECTRON_RUN_AS_NODE=1` (بعض المحررات وأدوات Electron تضبطها) — سيعمل التطبيق كـ Node وينتهي فورًا دون نافذة. استخدم `open` أو `env -u ELECTRON_RUN_AS_NODE`.
+
+#### إذا رفض التطبيق أن يعمل
+
+لأن الحزمة غير موقّعة بهوية مطوّر Apple، يضع macOS علامة حجر صحي (quarantine) على أي ملف يُحمَّل من الإنترنت، وقد يرفض فتح التطبيق برسالة مثل «التطبيق تالف ولا يمكن فتحه» أو «تعذّر التحقق من المطوّر».
+
+جرّب أولًا الطريقة الآمنة: كليك يمين على أيقونة التطبيق ← **Open** ← **Open** مرة أخرى للتأكيد. تكفي مرة واحدة فقط، وبعدها يُفتح التطبيق عاديًا.
+
+وإذا استمر الرفض، أزل علامة الحجر الصحي يدويًا. نفّذ الأمر المناسب لمكان التطبيق:
+
+```bash
+# التطبيق ما زال في مجلد التنزيلات
+xattr -dr com.apple.quarantine ~/Downloads/Wird.app
+
+# التطبيق بعد نقله إلى مجلد التطبيقات
+xattr -dr com.apple.quarantine "/Applications/Wird.app"
+```
+
+> استبدل المسار باسم الملف الفعلي عندك إن كان مختلفًا. لا تُنفّذ هذا الأمر إلا على حزمة حصلت عليها من مصدر تثق به: إزالة علامة الحجر الصحي تتخطّى فحص Gatekeeper.
+
+للتحقق من أن العلامة أُزيلت:
+
+```bash
+xattr -l "/Applications/Wird.app"
+```
+
+لا يجب أن يظهر `com.apple.quarantine` في الناتج.
 
 ## البناء والأوامر الأساسية
 

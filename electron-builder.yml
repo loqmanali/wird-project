@@ -33,6 +33,30 @@ win:
       arch:
         - x64
 
+mac:
+  category: public.app-category.education
+  icon: public/android-chrome-512x512.png
+  # Unsigned distribution. '-' ad-hoc signs the whole bundle so the app, its helpers
+  # and the Electron Framework share one coherent signature; `null` skips signing
+  # altogether and leaves Electron's own identifier on the bundle, which `spctl`
+  # reports as inconsistent. The hardened runtime must be off to go with an ad-hoc
+  # signature, otherwise library validation rejects the framework. Set both back when
+  # a Developer ID is available.
+  identity: '-'
+  hardenedRuntime: false
+  darkModeSupport: true
+  artifactName: Wird-${version}-${arch}.${ext}
+  # Apple Silicon only, on purpose. The top-level `electronDist` above pins every
+  # build to the locally installed Electron, which is host-arch, so an x64 target on
+  # an arm64 machine silently produces a dmg containing an arm64 binary that will not
+  # run on Intel. To ship Intel too, drop `electronDist` so electron-builder fetches
+  # the right Electron per arch — but that also changes how the Windows build
+  # resolves Electron, so it needs verifying on Windows first.
+  target:
+    - target: dmg
+      arch:
+        - arm64
+
 nsis:
   oneClick: false
   perMachine: false

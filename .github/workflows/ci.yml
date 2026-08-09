@@ -11,8 +11,12 @@ permissions:
 
 jobs:
   verify:
-    name: Build and verify local Quran data
-    runs-on: windows-latest
+    name: Build and verify local Quran data (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
     timeout-minutes: 20
 
     steps:
@@ -39,3 +43,7 @@ jobs:
 
       - name: Build application
         run: npm run build
+
+      - name: Test macOS launch agent builders
+        if: matrix.os == 'macos-latest'
+        run: npm run test:mac-scheduler

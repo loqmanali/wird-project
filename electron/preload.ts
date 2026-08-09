@@ -8,6 +8,7 @@ function invokeWhenReady<T>(channel: string, ...args: unknown[]): Promise<T> {
 
 contextBridge.exposeInMainWorld('wirdDesktop', {
   isElectron: true,
+  platform: process.platform,
   getVersion: (): Promise<string> => invokeWhenReady('wird:get-app-version'),
 })
 
